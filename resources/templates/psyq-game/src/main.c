@@ -12,6 +12,8 @@
  *     der CD. ps1lib/music streamt sie waehrend des Spiels (nur mit CD-Image)
  *   - Intro-Video aus einer MP4-Datei: wird beim Bauen zu STR (INTRO.STR auf der CD)
  *     und beim Start mit ps1lib/video abgespielt (X oder START ueberspringt es)
+ *   - Spielstand auf der Memory Card (ps1lib/card): Rekord und Optionen werden beim
+ *     Start geladen und nach einem neuen Rekord oder geaenderten Optionen gespeichert
  *
  * Steuerung: Steuerkreuz bewegen, START = Pause, X = Auswahl, Kreis = zurueck
  */
@@ -26,6 +28,7 @@
 #include "ps1lib/sound.h"
 #include "ps1lib/music.h"
 #include "ps1lib/video.h"
+#include "ps1lib/card.h"
 #include "assets.h"
 
 typedef enum { STATE_TITLE, STATE_OPTIONS, STATE_CREDITS, STATE_GAME, STATE_PAUSE, STATE_GAMEOVER } GameState;
@@ -71,13 +74,26 @@ static const MenuItem pauseItems[] = {
     { "QUIT TO TITLE" },
 };
 static Menu titleMenu, optionMenu, pauseMenu;
-static int  titleStream;
+static int  titleStream, msgStream;
 
 /* ---- Spielzustand --------------------------------------------------------------- */
 static Star   stars[MAX_STARS];
 static int    px, py;
 static int    score, lives, best, spawnTimer, gameFrame;
 static u_long seed = 0x1234567;
+
+/* ---- Spielstand (Memory Card) ----------------------------------------------------- */
+typedef struct {
+    int    best;
+    u_char difficulty, speed, soundOn, musicOn;
+} SaveData;
+
+/* Dateiname auf der Karte, Titel und Icon im Memory-Card-Menue der PlayStation */
+static const CardSave saveFile = { "BESLES-99999STARCTCH", "STAR CATCHER", (u_long *)ASSET_STAR };
+static int  savedBest;               /* Rekord, der zuletzt auf der Karte gelandet ist */
+static int  savedOptions;            /* Optionen beim Betreten des Optionsmenues        */
+static char cardText[40];            /* Meldung am unteren Bildrand                     */
+static int  cardTextTimer;
 
 /* Soundeffekt abspielen (wenn in den Optionen eingeschaltet) */
 static void sfx(const SoundSample *s)
@@ -99,6 +115,73 @@ static int menu_input(Menu *m)
     if (m->moved || m->changed) sfx(&sndMove);
     if (choice >= 0) sfx(&sndSelect);
     return choice;
+}
+
+/* ---- Memory Card -------------------------------------------------------------------- */
+static void card_text(const char *text)
+{
+    int n = 0, pad, i = 0;
+    while (text[n]) n++;
+    pad = n < 36 ? (36 - n) / 2 : 0;        /* 36 Zeichen passen in die Zeile: zentrieren */
+    while (i < pad) cardText[i++] = ' ';
+    while (*text && i < (int)sizeof cardText - 1) cardText[i++] = *text++;
+    cardText[i] = 0;
+    cardTextTimer = 180;                     /* drei Sekunden */
+}
+
+/* Text sofort zeigen: Kartenzugriffe halten das Programm kurz an */
+static void show_message(const char *text)
+{
+    int i;
+    card_text(text);
+    for (i = 0; i < 2; i++) {                /* zwei Bilder: Doppelpuffer */
+        FntPrint(msgStream, "%s", cardText);
+        gfx_frame_end();
+    }
+}
+
+static int options_packed(void)
+{
+    return difficulty | (speed << 2) | (soundOn << 5) | (musicOn << 6);
+}
+
+static void save_game(void)
+{
+    SaveData d;
+    int r;
+
+    d.best       = best;
+    d.difficulty = difficulty;
+    d.speed      = speed;
+    d.soundOn    = soundOn;
+    d.musicOn    = musicOn;
+    show_message("SAVING...");
+    r = card_save(CARD_SLOT1, &saveFile, &d, sizeof d);
+    if (r == CARD_OK) savedBest = best;
+    card_text(r == CARD_OK ? "SAVED" : card_message(r));
+}
+
+static void load_game(void)
+{
+    SaveData d;
+    int r;
+
+    show_message("CHECKING MEMORY CARD...");
+    card_init();
+    r = card_load(CARD_SLOT1, &saveFile, &d, sizeof d);
+    if (r == CARD_OK) {
+        best       = d.best > 0 ? d.best : 0;
+        difficulty = d.difficulty <= 2 ? d.difficulty : 1;
+        speed      = d.speed >= 1 && d.speed <= 5 ? d.speed : 3;
+        soundOn    = d.soundOn != 0;
+        musicOn    = d.musicOn != 0;
+        savedBest  = best;
+        card_text("SAVE DATA LOADED");
+    } else if (r == CARD_NOT_FOUND) {
+        cardTextTimer = 0;                   /* erster Start: nichts zu melden */
+    } else {
+        card_text(card_message(r));          /* z. B. NO MEMORY CARD */
+    }
 }
 
 static int rnd(int n)
@@ -207,6 +290,8 @@ static void game_update(void)
             if (--lives <= 0) {
                 state = STATE_GAMEOVER;
                 sfx(&sndGameOver);
+                if (best > savedBest) save_game();   /* neuer Rekord */
+                return;
             } else {
                 sfx(&sndMiss);
             }
@@ -259,9 +344,12 @@ int main(void)
 
     music_init();
     video_play(&intro, PADRdown | PADstart);   /* Intro, kehrt nach dem Video zurueck */
-    music_apply();
 
     titleStream = gfx_text_open(116, 56, 96, 16);
+    msgStream   = gfx_text_open(16, 220, 288, 16);
+    load_game();                               /* Rekord und Optionen von der Memory Card */
+    music_apply();
+
     menu_init(&titleMenu,  "MAIN MENU", titleItems,  3, 104, 120, 112);
     menu_init(&optionMenu, "OPTIONS",   optionItems, 5,  64,  80, 192);
     menu_init(&pauseMenu,  "PAUSE",     pauseItems,  2,  96,  88, 128);
@@ -273,7 +361,7 @@ int main(void)
         case STATE_TITLE:
             choice = menu_input(&titleMenu);
             if (choice == 0) game_start();
-            if (choice == 1) { optionMenu.cursor = 0; state = STATE_OPTIONS; }
+            if (choice == 1) { optionMenu.cursor = 0; savedOptions = options_packed(); state = STATE_OPTIONS; }
             if (choice == 2) state = STATE_CREDITS;
             FntPrint(titleStream, "STAR CATCHER");
             menu_draw(&titleMenu);
@@ -284,7 +372,10 @@ int main(void)
         case STATE_OPTIONS:
             choice = menu_input(&optionMenu);
             if (optionMenu.changed) music_apply();
-            if (choice == 4 || choice == MENU_BACK) state = STATE_TITLE;
+            if (choice == 4 || choice == MENU_BACK) {
+                if (options_packed() != savedOptions) save_game();
+                state = STATE_TITLE;
+            }
             menu_draw(&optionMenu);
             draw_background();
             break;
@@ -328,6 +419,10 @@ int main(void)
             break;
         }
 
+        if (cardTextTimer > 0 && state != STATE_GAME) {
+            cardTextTimer--;
+            FntPrint(msgStream, "%s", cardText);
+        }
         music_update();                       /* Ende des Stuecks erkennen, von vorn beginnen */
         gfx_frame_end();
     }

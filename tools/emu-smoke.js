@@ -8,8 +8,12 @@
  *
  * The BIOS boot takes about 300-400 frames before the program starts.
  *
- * --press frame:button[:frames held] (default 4 frames), e.g. 600:14:400 holds CROSS.
+ * --press frame:button[:frames held] (default 4 frames), e.g. 600:14:400 holds CROSS. Several presses:
+ * comma-separated or repeat --press.
  * Button bits: 3 START, 4 UP, 5 RIGHT, 6 DOWN, 7 LEFT, 12 TRIANGLE, 13 CIRCLE, 14 CROSS, 15 SQUARE
+ *
+ * Debugging: SMOKE_VERBOSE=1 prints the emulator output, SMOKE_ARGS="-logfile C:/x/emu.log" passes extra
+ * emulator arguments (the log shows BIOS messages such as "Unimplemented ... syscall").
  */
 const fs = require('fs');
 const path = require('path');
@@ -29,8 +33,8 @@ async function main() {
   const [projectDir, outPng] = process.argv.slice(2);
   // several screenshots: --frames 450,500,550 -> out-450.png, out-500.png, ... (all in one emulator run)
   const shots = String(arg('--frames', 480)).split(',').map(Number).sort((a, b) => a - b);
-  const presses = (arg('--press', '') || '')
-    .split(',')
+  const presses = process.argv
+    .flatMap((a, i) => (process.argv[i - 1] === '--press' ? a.split(',') : []))
     .filter(Boolean)
     .map((p) => p.split(':').map(Number))
     .map(([f, b, d]) => [f, b, d || 4]);
@@ -90,6 +94,8 @@ end)
   const bios = path.join(path.dirname(emu), 'openbios.bin');
   const args = ['-portable', work, '-cli', '-run', '-fastboot', '-iso', cue, '-dofile', luaFile];
   if (fs.existsSync(bios)) args.push('-bios', bios);
+  if (process.env.SMOKE_VERBOSE) args.push('-stdout');
+  if (process.env.SMOKE_ARGS) args.push(...process.env.SMOKE_ARGS.split(' '));
   const code = await new Promise((resolve) => {
     const child = spawn(emu, args, { cwd: work });
     let out = '';

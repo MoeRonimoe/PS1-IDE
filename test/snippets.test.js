@@ -55,6 +55,7 @@ const PRELUDE = `#include <sys/types.h>
 #include "ps1lib/hud.h"
 #include "ps1lib/music.h"
 #include "ps1lib/video.h"
+#include "ps1lib/card.h"
 #include "assets.h"
 typedef struct { char FileName[32]; int Xres; int Yres; int NumFrames; } STRFILE;
 extern int PlayStr(int xres, int yres, int xpos, int ypos, STRFILE *str);

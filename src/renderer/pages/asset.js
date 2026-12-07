@@ -32,7 +32,10 @@ function macroName(id) {
 function usageCode(a) {
   const M = macroName(a.id);
   if (a.type === 'tim' && a.embed) {
-    return `static GfxTexture ${a.id}Tex;\ngfx_load_tim(ASSET_${M}, &${a.id}Tex);      /* einmal laden */\ngfx_sprite(&${a.id}Tex, 100, 80, 2);        /* jeden Frame zeichnen */`;
+    const icon = a.options && Number(a.options.bpp) === 4
+      ? `\n/* Bei 16x16 Pixeln auch als Memory-Card-Icon: CardSave s = { "BESLES-99999NAME", "TITEL", (u_long *)ASSET_${M} }; */`
+      : '';
+    return `static GfxTexture ${a.id}Tex;\ngfx_load_tim(ASSET_${M}, &${a.id}Tex);      /* einmal laden */\ngfx_sprite(&${a.id}Tex, 100, 80, 2);        /* jeden Frame zeichnen */${icon}`;
   }
   if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit CdSearchFile(DISC_${M}) laden, dann gfx_load_tim() */`;
   if (a.type === 'vag') return `static SoundSample ${a.id}Snd;\nsound_init();                                       /* einmal */\nsound_load_vag((u_char *)ASSET_${M}, &${a.id}Snd);  /* einmal */\nsound_play(&${a.id}Snd, 0, 0x3fff);                  /* abspielen */`;

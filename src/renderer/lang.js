@@ -5,10 +5,10 @@ import { confirm, toast } from './dialogs.js';
 
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
-  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h',
+  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h', card: 'ps1lib/card.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'] };
+const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: [] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -51,6 +51,13 @@ const PS1LIB = [
   ['music_volume', 'void', 'int volume', 'Musiklautstärke 0–0x3fff.', 'ps1lib/music.h'],
   ['music_playing', 'int', 'void', '1, solange Musik läuft.', 'ps1lib/music.h'],
   ['video_play', 'int', 'const VideoFile *v, int skipButtons', 'STR-Video von der CD abspielen (wartet bis zum Ende). skipButtons z. B. PADRdown | PADstart bricht ab. Ergebnis: VIDEO_DONE, VIDEO_SKIPPED oder VIDEO_NOT_FOUND. Video mit VIDEO_<NAME> aus assets.h anlegen.', 'ps1lib/video.h'],
+  ['card_init', 'void', 'void', 'Memory-Card-Treiber starten (einmal, nach pad_init).', 'ps1lib/card.h'],
+  ['card_save', 'int', 'int slot, const CardSave *s, const void *data, int size', 'Spielstand speichern (legt die Datei bei Bedarf an). Ergebnis CARD_OK oder ein Fehlercode, Text dazu mit card_message().', 'ps1lib/card.h'],
+  ['card_load', 'int', 'int slot, const CardSave *s, void *data, int size', 'Spielstand laden. CARD_NOT_FOUND = noch nichts gespeichert, CARD_NO_CARD = keine Karte.', 'ps1lib/card.h'],
+  ['card_exists', 'int', 'int slot, const CardSave *s', '1, wenn der Spielstand auf der Karte liegt.', 'ps1lib/card.h'],
+  ['card_free_blocks', 'int', 'int slot', 'Freie Blöcke auf der Karte (0..15) oder ein Fehlercode < 0.', 'ps1lib/card.h'],
+  ['card_format', 'int', 'int slot', 'Karte formatieren - löscht ALLE Spielstände darauf. Für CARD_UNFORMATTED, nur nach Rückfrage.', 'ps1lib/card.h'],
+  ['card_message', 'const char *', 'int result', 'Kurzer Text zu einem Ergebnis von card_save/card_load (für FntPrint).', 'ps1lib/card.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
 /** Short German notes for the most used PSYQ functions (shown in hover). */
@@ -268,7 +275,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

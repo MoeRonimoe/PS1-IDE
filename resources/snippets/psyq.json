@@ -362,5 +362,45 @@
       "video_play(&${1:intro}, PADRdown | PADstart);   /* wartet bis zum Ende, X oder START bricht ab */$0"
     ],
     "needsAsset": true
+  },
+  {
+    "id": "card-save",
+    "category": "Memory Card",
+    "label": "Spielstand speichern und laden",
+    "prefix": "ps1card",
+    "description": "Spielstand-Struktur mit load_game()/save_game() für die Memory Card in Slot 1. Fügt das Modul ps1lib/card hinzu. Icon: TIM-Asset mit 16x16 Pixeln und 4 Bit, z. B. (u_long *)ASSET_ICON.",
+    "context": "file",
+    "modules": ["card"],
+    "body": [
+      "/* Spielstand: alles, was nach dem Ausschalten erhalten bleiben soll */",
+      "typedef struct {",
+      "    int ${2:best};",
+      "    int ${3:level};",
+      "} SaveData;",
+      "",
+      "static SaveData save;",
+      "/* Dateiname (max. 20 Zeichen), Titel im Memory-Card-Menue, Icon (TIM 16x16, 4 Bit) oder 0 */",
+      "static const CardSave ${1:saveFile} = { \"BESLES-99999${4:MYGAME}\", \"${5:MY GAME}\", 0 };",
+      "",
+      "/* Beim Start nach pad_init() aufrufen. Ergebnis: CARD_OK, CARD_NOT_FOUND (erster Start), CARD_NO_CARD ... */",
+      "static int load_game(void)",
+      "{",
+      "    int r;",
+      "    card_init();",
+      "    r = card_load(CARD_SLOT1, &${1:saveFile}, &save, sizeof save);",
+      "    if (r != CARD_OK) {",
+      "        save.${2:best} = 0;                  /* Standardwerte */",
+      "        save.${3:level} = 1;",
+      "    }",
+      "    return r;",
+      "}",
+      "",
+      "/* Speichert (dauert etwa eine halbe Sekunde) und gibt eine Meldung fuer FntPrint zurueck */",
+      "static const char *save_game(void)",
+      "{",
+      "    return card_message(card_save(CARD_SLOT1, &${1:saveFile}, &save, sizeof save));",
+      "}",
+      "$0"
+    ]
   }
 ]
