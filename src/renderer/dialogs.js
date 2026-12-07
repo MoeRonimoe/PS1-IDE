@@ -50,7 +50,8 @@ export function modal({ title, body, buttons = [{ label: 'OK', value: true, prim
     root.append(backdrop);
     document.addEventListener('keydown', onKey, true);
     if (onMount) onMount(dialog, close);
-    const first = dialog.querySelector('input, select, textarea');
+    // focus the first text field, never a checkbox: Enter would press the main button right away
+    const first = dialog.querySelector('input:not([type=checkbox]):not([type=radio]), select, textarea');
     if (first) setTimeout(() => first.focus(), 0);
   });
 }
