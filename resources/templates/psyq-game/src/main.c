@@ -35,6 +35,7 @@ typedef enum { STATE_TITLE, STATE_OPTIONS, STATE_CREDITS, STATE_GAME, STATE_PAUS
 
 typedef struct {
     int x, y, vy;
+    int land;          /* Spielbild, in dem der Stern die Hoehe des Spielers erreicht */
     int active;
 } Star;
 
@@ -75,7 +76,7 @@ static int  titleStream;
 /* ---- Spielzustand --------------------------------------------------------------- */
 static Star   stars[MAX_STARS];
 static int    px, py;
-static int    score, lives, best, spawnTimer;
+static int    score, lives, best, spawnTimer, gameFrame;
 static u_long seed = 0x1234567;
 
 /* Soundeffekt abspielen (wenn in den Optionen eingeschaltet) */
@@ -114,22 +115,56 @@ static void game_start(void)
     score = 0;
     lives = 3;
     spawnTimer = 30;
+    gameFrame = 0;
     for (i = 0; i < MAX_STARS; i++) stars[i].active = 0;
     state = STATE_GAME;
 }
 
-static void spawn_star(void)
+/*
+ * Fairness: der Spieler laeuft hoechstens (1 + speed) Pixel pro Bild. Ein neuer Stern darf nur
+ * dort landen, wo man ihn von jeder anderen Landung aus rechtzeitig erreicht - sonst fallen ein
+ * langsamer und ein schneller Stern gleichzeitig an beiden Bildschirmraendern und einer ist
+ * sicher verloren.
+ */
+static int reachable(int x, int land)
 {
-    int i;
+    int i, dx, dt;
+    int catchWidth = (texPlayer.w + texStar.w) / 2;   /* so weit daneben faengt man ihn noch */
+
     for (i = 0; i < MAX_STARS; i++) {
-        if (!stars[i].active) {
+        const Star *s = &stars[i];
+        if (!s->active) continue;
+        dx = x - s->x;
+        if (dx < 0) dx = -dx;
+        dt = land - s->land;
+        if (dt < 0) dt = -dt;
+        if (dx > dt * (1 + speed) + catchWidth) return 0;
+    }
+    return 1;
+}
+
+/* gibt 1 zurueck, wenn ein Stern erzeugt wurde */
+static int spawn_star(void)
+{
+    int i, tries, x, vy, land;
+
+    for (i = 0; i < MAX_STARS && stars[i].active; i++) ;
+    if (i == MAX_STARS) return 0;
+
+    vy   = 1 + difficulty + rnd(2);
+    land = gameFrame + (py + 6) / vy;          /* Start bei y = -Hoehe, gefangen ab py + 6 */
+    for (tries = 0; tries < 8; tries++) {
+        x = 8 + rnd(GFX_SCREEN_W - 16 - texStar.w);
+        if (reachable(x, land)) {
             stars[i].active = 1;
-            stars[i].x  = 8 + rnd(GFX_SCREEN_W - 16 - texStar.w);
-            stars[i].y  = -texStar.h;
-            stars[i].vy = 1 + difficulty + rnd(2);
-            return;
+            stars[i].x    = x;
+            stars[i].y    = -texStar.h;
+            stars[i].vy   = vy;
+            stars[i].land = land;
+            return 1;
         }
     }
+    return 0;                                   /* kein fairer Platz: gleich nochmal versuchen */
 }
 
 static void game_update(void)
@@ -149,9 +184,10 @@ static void game_update(void)
     if (px < 0) px = 0;
     if (px > GFX_SCREEN_W - texPlayer.w) px = GFX_SCREEN_W - texPlayer.w;
 
+    gameFrame++;
     if (--spawnTimer <= 0) {
-        spawn_star();
-        spawnTimer = 45 - difficulty * 12 + rnd(20);
+        if (spawn_star()) spawnTimer = 45 - difficulty * 12 + rnd(20);
+        else              spawnTimer = 4;
     }
 
     for (i = 0; i < MAX_STARS; i++) {
