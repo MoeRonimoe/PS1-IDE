@@ -1,0 +1,9 @@
+# cone materials
+newmtl orange
+Kd 1.000 0.450 0.050
+
+newmtl white
+Kd 0.950 0.950 0.950
+
+newmtl base
+Kd 0.150 0.150 0.150

@@ -1,0 +1,11 @@
+node_modules/
+.tools/
+dist/
+# portable toolchain downloaded by the IDE in dev mode
+toolchain/
+*.log
+# Electron crash reporter data
+.sentry-native/
+# self-update: staging folder and the installed version of a folder install
+.update/
+.ps1ide-version.json

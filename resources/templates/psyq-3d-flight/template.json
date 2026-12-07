@@ -1,0 +1,13 @@
+{
+  "name": "3D-Flugspiel",
+  "description": "Ringe-Parcours über einer Insel: Gelände aus einer Höhenkarte per Code (Höhenfarben, Licht, Detailtextur, Spyro-LOD und Nebel), Meer und Himmel als Horizont-Hintergrund, Flugzeug mit drehendem Propeller (Matrix-Verkettung), rollende Kamera, Wolken-Billboards, Pfeil zum nächsten Ring, Tacho und Höhenmesser. Nutzt ps1lib (r3d, hud, sound).",
+  "sdk": "psyq",
+  "order": 4,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "hud",
+    "sound"
+  ]
+}

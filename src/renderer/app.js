@@ -1,0 +1,648 @@
+// Renderer entry: layout, toolbar, status bar, commands and the build/run flow.
+import './styles.css';
+import { h, clear, icon, formatBytes, debounce, psLogo } from './dom.js';
+import { api, onMain, bus, state, errorMessage } from './api.js';
+import { modal, confirm, toast, newProjectDialog } from './dialogs.js';
+import {
+  initWorkbench, getEditor, saveActive, saveAll, dirtyTabs, closeTab, closeAllForProjectSwitch,
+  reloadChanged, openFile, activeTab,
+} from './workbench.js';
+import { initSidebar, showView, currentView, refreshFiles, importAssets, newFile } from './sidebar.js';
+import { initPanel, show as showPanelTab, log, emuLog, clearOutput, setDiagnostics, addDiagnostics } from './panel.js';
+import { registerLanguageFeatures, loadIndex, loadAssetMacros } from './lang.js';
+import { openWelcome } from './pages/welcome.js';
+import { openToolchainPage, refreshToolchain, initToolchainEvents } from './pages/toolchain.js';
+import { openVramPage } from './pages/vram.js';
+import { openSettingsPage } from './pages/settings.js';
+import { updateInfo, checkOnStart, showUpdateDialog } from './update.js';
+
+const $id = (id) => document.getElementById(id);
+const ui = {};
+let settings = {};
+let lastBuild = null; // { ok, stats, errors, warnings }
+let liveDiagnostics = false; // accept streamed diagnostics only while our build call is pending
+let sidebarVisible = true;
+let panelVisible = true;
+
+// ------------------------------------------------------------------------------------------
+// layout
+// ------------------------------------------------------------------------------------------
+
+function initLayout() {
+  const layout = settings.layout || {};
+  document.documentElement.style.setProperty('--sidebar-w', (layout.sidebar || 280) + 'px');
+  document.documentElement.style.setProperty('--panel-h', (layout.panel || 220) + 'px');
+  panelVisible = layout.panelVisible !== false;
+  applyPanelVisibility();
+
+  const saveLayout = debounce(() => {
+    const cs = getComputedStyle(document.documentElement);
+    settings.layout = {
+      sidebar: parseInt(cs.getPropertyValue('--sidebar-w'), 10),
+      panel: parseInt(cs.getPropertyValue('--panel-h'), 10),
+      panelVisible,
+    };
+    api('settings:set', 'layout', settings.layout);
+  }, 400);
+
+  const drag = (sash, onMove) => {
+    sash.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      sash.classList.add('dragging');
+      document.body.classList.add('resizing');
+      const move = (ev) => onMove(ev);
+      const up = () => {
+        sash.classList.remove('dragging');
+        document.body.classList.remove('resizing');
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', up);
+        saveLayout();
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+    });
+  };
+  drag($id('sash-sidebar'), (ev) => {
+    const left = $id('activitybar').getBoundingClientRect().right;
+    const w = Math.max(180, Math.min(600, ev.clientX - left));
+    document.documentElement.style.setProperty('--sidebar-w', w + 'px');
+  });
+  drag($id('sash-panel'), (ev) => {
+    const bottom = $id('statusbar').getBoundingClientRect().top;
+    const hgt = Math.max(80, Math.min(window.innerHeight - 200, bottom - ev.clientY));
+    document.documentElement.style.setProperty('--panel-h', hgt + 'px');
+  });
+  ui.saveLayout = saveLayout;
+}
+
+function applyPanelVisibility() {
+  document.body.classList.toggle('panel-hidden', !panelVisible);
+}
+
+function togglePanel(force) {
+  panelVisible = typeof force === 'boolean' ? force : !panelVisible;
+  applyPanelVisibility();
+  ui.saveLayout && ui.saveLayout();
+}
+
+function showPanel(tab) {
+  if (!panelVisible) togglePanel(true);
+  if (tab) showPanelTab(tab);
+}
+
+function setSidebar(view) {
+  if (sidebarVisible && currentView() === view) {
+    sidebarVisible = false;
+  } else {
+    sidebarVisible = true;
+    showView(view);
+  }
+  document.body.classList.toggle('sidebar-hidden', !sidebarVisible);
+  renderActivityBar();
+}
+
+// ------------------------------------------------------------------------------------------
+// activity bar, toolbar, status bar
+// ------------------------------------------------------------------------------------------
+
+function renderActivityBar() {
+  const el = $id('activitybar');
+  clear(el);
+  const item = (name, title, active, onclick, extra) =>
+    h('button', { class: `activity ${active ? 'active' : ''}`, title, onclick }, icon(name, 22), extra || null);
+  const view = sidebarVisible ? currentView() : null;
+  el.append(
+    item('files', 'Explorer (Strg+Umschalt+E)', view === 'explorer', () => setSidebar('explorer')),
+    item('assets', 'Assets (Strg+Umschalt+A)', view === 'assets', () => setSidebar('assets')),
+    item('snippets', 'Snippets (Strg+Umschalt+J)', view === 'snippets', () => setSidebar('snippets')),
+    item('vram', 'VRAM-Belegung', false, () => state.project ? openVramPage() : toast('Öffne zuerst ein Projekt.', 'warn')),
+    h('div', { class: 'spacer' }),
+    item('tools', 'Toolchain', false, () => openToolchainPage(), toolchainIncomplete() ? h('span', { class: 'dot' }) : null),
+    item('settings', 'Projekteinstellungen', false, () => state.project ? openSettingsPage() : toast('Öffne zuerst ein Projekt.', 'warn')),
+  );
+}
+
+function toolchainIncomplete() {
+  return state.toolchain.some((c) => c.required && !c.found);
+}
+
+function renderToolbar() {
+  const el = $id('toolbar');
+  clear(el);
+  const has = Boolean(state.project);
+  const btn = (name, label, title, onclick, opts = {}) =>
+    h('button', { class: `tb-btn ${opts.cls || ''}`, title, onclick, disabled: opts.disabled }, icon(name, 16), label ? h('span', null, label) : null);
+  const cfgSelect = h('select', {
+    class: 'tb-select',
+    title: 'Build-Konfiguration',
+    disabled: !has,
+    onchange: (e) => setBuildConfig(e.target.value),
+  }, h('option', { value: 'debug', selected: state.buildConfig === 'debug' }, 'Debug'), h('option', { value: 'release', selected: state.buildConfig === 'release' }, 'Release'));
+
+  el.append(
+    h('div', { class: 'tb-brand', title: 'PS1 IDE' }, psLogo()),
+    h('div', { class: 'tb-project', title: has ? state.project.dir : '' }, has ? state.project.name : 'Kein Projekt'),
+    h('div', { class: 'tb-group' },
+      btn('plus', null, 'Neues Projekt (Strg+Umschalt+N)', () => runCommand('newProject')),
+      btn('folder', null, 'Projekt öffnen (Strg+O)', () => runCommand('openProject')),
+      btn('check', null, 'Alles speichern (Strg+Umschalt+S)', () => saveAll(), { disabled: !has })),
+    h('div', { class: 'spacer' }),
+    h('div', { class: 'tb-group' },
+      cfgSelect,
+      state.building
+        ? btn('x', 'Abbrechen', 'Build abbrechen', () => api('build:cancel'), { cls: 'danger' })
+        : btn('build', 'Bauen', 'Bauen (F7)', () => build(), { disabled: !has }),
+      btn('play', 'Starten', 'Bauen & im Emulator starten (F5)', () => build({ run: true }), { cls: 'primary', disabled: !has || state.building }),
+      btn('disc', null, 'Nur EXE starten, ohne CD-Image (Strg+F5)', () => build({ run: true, mode: 'exe' }), { disabled: !has || state.building }),
+      btn('stop', null, 'Emulator beenden (Umschalt+F5)', () => stopEmu(), { disabled: !state.emuRunning, cls: state.emuRunning ? 'danger' : '' })),
+  );
+}
+
+function renderStatus() {
+  const el = $id('statusbar');
+  clear(el);
+  const left = h('div', { class: 'sb-left' });
+  const right = h('div', { class: 'sb-right' });
+  if (state.building) left.append(h('span', { class: 'sb-item busy' }, h('span', { class: 'spinner' }), 'Baue …'));
+  else if (lastBuild) {
+    if (lastBuild.ok) {
+      left.append(h('span', { class: 'sb-item ok', title: 'Letzter Build', onclick: () => showPanel('output') }, icon('check', 14), `Build ok (${(lastBuild.stats.ms / 1000).toFixed(1)} s)`));
+    } else {
+      left.append(h('span', { class: 'sb-item err', onclick: () => showPanel(lastBuild.errors ? 'problems' : 'output') }, icon('x', 14), lastBuild.errors ? `${lastBuild.errors} Fehler` : 'Build fehlgeschlagen'));
+    }
+    if (lastBuild.warnings) left.append(h('span', { class: 'sb-item warn', onclick: () => showPanel('problems') }, icon('warn', 14), `${lastBuild.warnings} Warnungen`));
+  }
+  if (state.emuRunning) left.append(h('span', { class: 'sb-item emu' }, icon('play', 12), 'Emulator läuft'));
+  if (updateInfo.available) {
+    left.append(h('span', { class: 'sb-item update', title: 'Neue Version der IDE – Details anzeigen', onclick: () => runCommand('checkUpdates') }, icon('refresh', 13), 'Update verfügbar'));
+  }
+  if (toolchainIncomplete()) {
+    left.append(h('span', { class: 'sb-item err', onclick: () => openToolchainPage() }, icon('warn', 14), 'Toolchain unvollständig – hier klicken'));
+  }
+
+  if (lastBuild && lastBuild.ok && lastBuild.stats.ramUsed) {
+    const total = 2 * 1024 * 1024;
+    const pct = Math.round((lastBuild.stats.ramUsed / total) * 100);
+    right.append(
+      h('span', { class: 'sb-item', title: `EXE ${formatBytes(lastBuild.stats.exeSize)}, BSS ${formatBytes(lastBuild.stats.bss)}, frei ${formatBytes(lastBuild.stats.ramFree)}` },
+        'RAM ', h('span', { class: 'ram-bar' }, h('i', { style: { width: Math.min(100, pct) + '%' } })), ` ${formatBytes(lastBuild.stats.ramUsed)} / 2 MB`),
+    );
+  }
+  if (state.project) right.append(h('span', { class: 'sb-item' }, state.project.config.sdk === 'psyq' ? 'PSYQ' : state.project.config.sdk), h('span', { class: 'sb-item' }, state.buildConfig === 'release' ? 'Release' : 'Debug'));
+  const t = activeTab();
+  if (t && t.kind === 'file' && ui.cursor) right.append(h('span', { class: 'sb-item' }, `Zeile ${ui.cursor.lineNumber}, Spalte ${ui.cursor.column}`));
+  if (t && t.kind === 'file') right.append(h('span', { class: 'sb-item' }, t.model.getLanguageId().toUpperCase()));
+  el.append(left, right);
+}
+
+function renderChrome() {
+  renderToolbar();
+  renderActivityBar();
+  renderStatus();
+}
+
+// ------------------------------------------------------------------------------------------
+// projects
+// ------------------------------------------------------------------------------------------
+
+/** Ask what to do with unsaved files. Resolves false if the user cancels. */
+async function resolveDirty(what) {
+  const dirty = dirtyTabs();
+  if (!dirty.length) return true;
+  const r = await modal({
+    title: 'Ungespeicherte Änderungen',
+    body: h('div', null, h('p', null, `Vor dem ${what} gibt es ungespeicherte Dateien:`), h('ul', null, dirty.map((t) => h('li', null, t.title)))),
+    buttons: [
+      { label: 'Abbrechen', value: 'cancel' },
+      { label: 'Verwerfen', value: 'discard', danger: true },
+      { label: 'Alle speichern', value: 'save', primary: true },
+    ],
+  });
+  if (!r || r === 'cancel') return false;
+  if (r === 'save') {
+    await saveAll();
+    if (dirtyTabs().length) return false;
+  }
+  return true;
+}
+
+async function enterProject(p) {
+  if (!p) return;
+  closeAllForProjectSwitch();
+  state.project = p;
+  state.diagnostics = [];
+  setDiagnostics([]);
+  lastBuild = null;
+  clearOutput();
+  await refreshFiles();
+  await loadAssetMacros();
+  bus.emit('project');
+  renderChrome();
+  const main = state.files.find((f) => /^src\/main\.c$/i.test(f)) || state.files.find((f) => /\.c$/i.test(f));
+  if (main) await openFile(main);
+  else openWelcome();
+  offerLibUpdate();
+}
+
+/** The project's copy of ps1lib is older than the IDE's: offer to update it (with backup). */
+async function offerLibUpdate() {
+  let status;
+  try {
+    status = await api('project:libStatus');
+  } catch {
+    return;
+  }
+  if (!status.length) return;
+  const modified = status.filter((s) => s.state === 'modified').map((s) => s.file);
+  const outdated = status.filter((s) => s.state !== 'modified').map((s) => s.file);
+  const ok = await modal({
+    title: 'ps1lib aktualisieren?',
+    body: h('div', null,
+      h('p', null, 'Die IDE bringt eine neuere ps1lib mit als dieses Projekt: Fehlerbehebungen und neue Funktionen.'),
+      outdated.length ? h('p', null, `Unverändert, werden ersetzt: ${outdated.join(', ')}.`) : null,
+      modified.length
+        ? h('p', null, `Weichen vom bekannten Stand ab (eigene Änderungen oder mit einer älteren IDE angelegt): ${modified.join(', ')}. Eigene Änderungen müssten danach neu eingetragen werden.`)
+        : null,
+      h('p', null, 'Die bisherigen Dateien werden vorher nach .ps1lib-backup/ gesichert.')),
+    buttons: [
+      { label: 'Später', value: false },
+      { label: 'Aktualisieren', value: true, primary: true },
+    ],
+  });
+  if (!ok) return;
+  try {
+    const res = await api('project:updateLib');
+    await refreshFiles();
+    bus.emit('filesChanged');
+    toast(`ps1lib aktualisiert (${res.updated.length} Dateien)${res.backup ? ` – Sicherung: ${res.backup.replace(/\\/g, '/')}` : ''}`, 'success', 6000);
+  } catch (err) {
+    toast(`Aktualisieren fehlgeschlagen: ${errorMessage(err)}`, 'error', 7000);
+  }
+}
+
+async function switchProject(loader) {
+  if (state.project && !(await resolveDirty('Projektwechsel'))) return;
+  try {
+    const p = await loader();
+    if (p) await enterProject(p);
+  } catch (err) {
+    toast(`Projekt kann nicht geöffnet werden: ${errorMessage(err)}`, 'error', 7000);
+  }
+}
+
+async function closeProject() {
+  if (!(await resolveDirty('Schließen'))) return;
+  await api('project:close');
+  closeAllForProjectSwitch();
+  state.project = null;
+  state.files = [];
+  state.diagnostics = [];
+  setDiagnostics([]);
+  lastBuild = null;
+  bus.emit('project');
+  renderChrome();
+  openWelcome();
+}
+
+async function reloadProjectInfo() {
+  const p = await api('project:current');
+  if (p) {
+    state.project = p;
+    bus.emit('project');
+    renderChrome();
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// build & run
+// ------------------------------------------------------------------------------------------
+
+async function setBuildConfig(cfg) {
+  state.buildConfig = await api('build:setConfig', cfg);
+  renderChrome();
+}
+
+async function build({ run = false, mode } = {}) {
+  if (!state.project || state.building) return null;
+  if (toolchainIncomplete()) {
+    const ok = await confirm('Toolchain unvollständig', 'Compiler oder PSYQ fehlen noch. Jetzt die Toolchain-Seite öffnen und installieren?', 'Toolchain öffnen');
+    if (ok) openToolchainPage();
+    return null;
+  }
+  await saveAll();
+  clearOutput();
+  setDiagnostics([]);
+  showPanel('output');
+  state.building = true;
+  liveDiagnostics = true;
+  renderChrome();
+  let r;
+  try {
+    r = await api('build:run', { buildConfig: state.buildConfig });
+  } catch (err) {
+    r = { ok: false, error: errorMessage(err), diagnostics: [] };
+  }
+  state.building = false;
+  // the result carries the complete list; streamed events may still arrive after it
+  liveDiagnostics = false;
+  setDiagnostics(r.diagnostics || []);
+  const errors = state.diagnostics.filter((d) => d.severity === 'error').length;
+  const warnings = state.diagnostics.filter((d) => d.severity === 'warning').length;
+  lastBuild = { ok: r.ok, stats: r.stats || { ms: 0 }, errors, warnings };
+  await loadAssetMacros();
+  bus.emit('assetsConverted');
+  renderChrome();
+
+  if (!r.ok) {
+    if (errors) showPanel('problems');
+    if (r.error && /Toolchain/.test(r.error)) {
+      toast(r.error, 'error', 8000);
+      openToolchainPage();
+    } else if (!errors && r.error) toast(r.error, 'error', 8000);
+    else toast(errors ? `Build fehlgeschlagen: ${errors} Fehler` : 'Build fehlgeschlagen', 'error');
+    return r;
+  }
+  if (run) await startEmu(mode);
+  return r;
+}
+
+async function startEmu(mode) {
+  const emu = state.toolchain.find((c) => c.id === 'pcsxredux');
+  if (emu && !emu.found) {
+    const ok = await confirm('Emulator fehlt', 'PCSX-Redux ist noch nicht installiert. Jetzt über die Toolchain-Seite installieren?', 'Toolchain öffnen');
+    if (ok) openToolchainPage();
+    return;
+  }
+  try {
+    const r = await api('emu:start', { mode: mode || state.project.config.run.mode, buildConfig: state.buildConfig });
+    emuLog(`> pcsx-redux ${r.args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}\n`);
+    if (r.biosMissing) {
+      emuLog('Hinweis: kein BIOS gefunden, der Emulator nutzt sein eingebautes HLE-BIOS.\n');
+    }
+  } catch (err) {
+    toast(`Emulator: ${errorMessage(err)}`, 'error', 7000);
+  }
+}
+
+async function stopEmu() {
+  await api('emu:stop');
+}
+
+async function convertAssets() {
+  if (!state.project) return;
+  showPanel('output');
+  log('== Assets werden konvertiert ==\n');
+  try {
+    const res = await api('assets:convert');
+    log(`${res.length} Asset(s) bereit.\n`);
+    await loadAssetMacros();
+    bus.emit('assetsConverted');
+  } catch (err) {
+    log(`Fehler: ${errorMessage(err)}\n`);
+    toast(errorMessage(err), 'error', 7000);
+  }
+}
+
+async function showAssetsHeader() {
+  if (!state.project) return;
+  const header = await api('assets:header');
+  if (!header) {
+    toast('assets.h entsteht beim ersten Bauen (F7).', 'warn');
+    return;
+  }
+  openFile({ abs: state.project.dir.replace(/\\/g, '/') + '/build/gen/assets.h' });
+}
+
+function about() {
+  Promise.all([api('app:info'), api('update:status').catch(() => null)]).then(([info, upd]) =>
+    modal({
+      title: 'Über PS1 IDE',
+      body: h('div', { class: 'about' },
+        psLogo(),
+        h('p', null, h('b', null, `PS1 IDE ${info.version}`), upd && upd.commit ? h('span', { class: 'muted' }, ` · Stand ${upd.commit.slice(0, 7)}`) : null),
+        h('p', { class: 'muted' }, 'Entwicklungsumgebung für PlayStation-1-Homebrew: Editor, Build-System, Asset-Konverter und Emulator-Start in einem Programm.'),
+        h('table', { class: 'kv' },
+          h('tr', null, h('td', null, 'Datenordner'), h('td', null, info.dataDir)),
+          h('tr', null, h('td', null, 'Editor'), h('td', null, 'Monaco')),
+          h('tr', null, h('td', null, 'Startcode/Linker'), h('td', null, 'nugget (MIT, pcsx-redux)')))),
+    }));
+}
+
+// ------------------------------------------------------------------------------------------
+// commands (menu, buttons, bus)
+// ------------------------------------------------------------------------------------------
+
+async function runCommand(name, arg) {
+  switch (name) {
+    case 'newProject':
+      return switchProject(() => newProjectDialog());
+    case 'openProject':
+      return switchProject(() => api('project:open'));
+    case 'openFolder':
+      return switchProject(() => api('project:openFolder'));
+    case 'openRecent':
+      return switchProject(() => api('project:open', arg));
+    case 'closeProject':
+      return closeProject();
+    case 'revealProject':
+      return state.project && api('fs:reveal', '');
+    case 'newFile':
+      return state.project && newFile('src');
+    case 'save':
+      return saveActive();
+    case 'saveAll':
+      return saveAll();
+    case 'closeTab':
+      return closeTab();
+    case 'editor': {
+      const ed = getEditor();
+      const t = activeTab();
+      if (!ed || !t || t.kind !== 'file') return;
+      ed.focus();
+      ed.trigger('menu', arg, null);
+      return;
+    }
+    case 'build':
+      return build();
+    case 'buildRun':
+      return build({ run: true });
+    case 'buildRunExe':
+      return build({ run: true, mode: 'exe' });
+    case 'stop':
+      return stopEmu();
+    case 'cancelBuild':
+      return api('build:cancel');
+    case 'setConfig':
+      return setBuildConfig(arg);
+    case 'clean':
+      if (!state.project) return;
+      showPanel('output');
+      lastBuild = null;
+      renderStatus();
+      return api('build:clean').catch((err) => toast(errorMessage(err), 'error'));
+    case 'convertAssets':
+      return convertAssets();
+    case 'view':
+      if (arg === 'vram') return runCommand('view:vram');
+      if (arg === 'toolchain') return openToolchainPage();
+      sidebarVisible = false; // setSidebar toggles: make sure it opens
+      return setSidebar(arg);
+    case 'view:vram':
+      return state.project ? openVramPage() : toast('Öffne zuerst ein Projekt.', 'warn');
+    case 'view:toolchain':
+      return openToolchainPage();
+    case 'showAssetsHeader':
+      return showAssetsHeader();
+    case 'togglePanel':
+      return togglePanel();
+    case 'welcome':
+      return openWelcome();
+    case 'about':
+      return about();
+    case 'checkUpdates':
+      return showUpdateDialog({ resolveDirty });
+    case 'requestClose':
+      if (await resolveDirty('Beenden')) {
+        if (state.emuRunning) await api('emu:stop');
+        api('app:closeConfirmed');
+      }
+      return;
+    default:
+      console.warn('Unbekannter Befehl', name);
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// drag & drop
+// ------------------------------------------------------------------------------------------
+
+function initDragDrop() {
+  const overlay = $id('drop-overlay');
+  let depth = 0;
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    depth++;
+    overlay.classList.add('show');
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (!hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (!depth) overlay.classList.remove('show');
+  });
+  window.addEventListener('dragover', (e) => {
+    if (hasFiles(e)) e.preventDefault();
+  }, true);
+  window.addEventListener('drop', async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    depth = 0;
+    overlay.classList.remove('show');
+    const paths = [...e.dataTransfer.files].map((f) => window.ps1.pathForFile(f)).filter(Boolean);
+    if (!paths.length) return;
+    const projectFile = paths.find((p) => /ps1project\.json$/i.test(p));
+    if (projectFile) return runCommand('openRecent', projectFile);
+    if (!state.project) {
+      toast('Öffne oder erstelle zuerst ein Projekt, dann kannst du Dateien hineinziehen.', 'warn');
+      return;
+    }
+    const root = state.project.dir.replace(/\\/g, '/').toLowerCase() + '/';
+    const code = [];
+    const assets = [];
+    for (const p of paths) {
+      const n = p.replace(/\\/g, '/');
+      if (/\.(c|h|s|txt|md|json)$/i.test(n) && n.toLowerCase().startsWith(root)) code.push(n.slice(root.length));
+      else assets.push(p);
+    }
+    for (const rel of code) await openFile(rel);
+    if (assets.length) await importAssets(assets);
+  }, true);
+}
+
+// ------------------------------------------------------------------------------------------
+// boot
+// ------------------------------------------------------------------------------------------
+
+async function boot() {
+  settings = await api('settings:get');
+  const info = await api('app:info');
+  state.buildConfig = info.buildConfig;
+  state.emuRunning = info.emulatorRunning;
+
+  initLayout();
+  initWorkbench({ tabs: $id('tabs'), editor: $id('editor'), page: $id('page') });
+  initSidebar($id('sidebar'));
+  initPanel($id('panel'));
+  initToolchainEvents();
+  registerLanguageFeatures();
+  initDragDrop();
+
+  // events from the main process
+  onMain('menu', ({ action, arg }) => runCommand(action, arg));
+  onMain('build:log', (t) => log(t));
+  onMain('build:diagnostics', (list) => liveDiagnostics && addDiagnostics(list));
+  onMain('build:state', ({ running }) => {
+    state.building = running;
+    renderChrome();
+  });
+  onMain('emu:output', (t) => emuLog(t));
+  onMain('emu:state', ({ running, code }) => {
+    state.emuRunning = running;
+    if (!running && code !== undefined && code !== null) emuLog(`Emulator beendet (Code ${code}).\n`);
+    renderChrome();
+  });
+  const refreshTree = debounce(() => refreshFiles(), 250);
+  onMain('fs:changed', (list) => {
+    refreshTree();
+    reloadChanged(list);
+    if (list.some((f) => /^ps1project\.json$/i.test(f))) reloadProjectInfo();
+  });
+
+  // events between UI modules
+  bus.on('command', (c) => (typeof c === 'string' ? runCommand(c) : runCommand(c.name, c.arg)));
+  bus.on('projectUpdated', () => {
+    bus.emit('project');
+    renderChrome();
+  });
+  bus.on('projectFileSaved', () => reloadProjectInfo());
+  bus.on('toolchain', () => {
+    renderActivityBar();
+    renderStatus();
+    // PSYQ just installed: load its headers for completion and hover help
+    const psyq = state.toolchain.find((c) => c.id === 'psyq');
+    if (psyq && psyq.found && state.psyq && !state.psyq.functions.length) loadIndex();
+  });
+  bus.on('sidebarView', () => renderActivityBar());
+  bus.on('update', () => renderStatus());
+  bus.on('cursor', (pos) => {
+    ui.cursor = pos;
+    renderStatus();
+  });
+  bus.on('activeTab', () => renderStatus());
+  bus.on('noTabs', () => {
+    if (!state.project) openWelcome();
+  });
+
+  renderChrome();
+  showView('explorer');
+
+  const [snippets, assetTypes] = await Promise.all([api('snippets:list').catch(() => []), api('assets:types').catch(() => ({}))]);
+  state.snippets = snippets;
+  state.assetTypes = assetTypes;
+  await refreshToolchain();
+  loadIndex(); // PSYQ header index for completion (runs in the background)
+
+  const current = await api('project:current');
+  if (current) await enterProject(current);
+  else openWelcome();
+  if (toolchainIncomplete()) openToolchainPage();
+  renderChrome();
+  document.body.classList.add('ready');
+  setTimeout(checkOnStart, 3000); // newer IDE version on GitHub? (quiet, see update.js)
+}
+
+boot().catch((err) => {
+  console.error(err);
+  document.body.append(h('pre', { class: 'fatal' }, `Start fehlgeschlagen:\n${err.stack || err}`));
+});

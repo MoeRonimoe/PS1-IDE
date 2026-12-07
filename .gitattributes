@@ -1,0 +1,11 @@
+# LF everywhere, so that every machine has the same bytes (e.g. for the ps1lib hashes in
+# projects); only Windows batch files need CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.wav binary
+*.tim binary
+*.vag binary
+*.ico binary

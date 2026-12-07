@@ -1,0 +1,139 @@
+// Self-update: look for a newer IDE version in the GitHub repository, show what changed and
+// install it (the main process does the work, see src/main/updater.js).
+import { h, clear, icon } from './dom.js';
+import { api, onMain, bus, errorMessage } from './api.js';
+import { modal, toast } from './dialogs.js';
+
+/** Result of the last check if it found something newer (for the status bar), else null. */
+export const updateInfo = { available: null };
+
+const MODE_LABEL = {
+  git: 'Git-Arbeitskopie (git pull)',
+  archive: 'Ordner ohne Git (lädt das ZIP von GitHub)',
+  packaged: 'Installierte Version',
+};
+
+const short = (sha) => (sha ? sha.slice(0, 7) : '–');
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function changes(res) {
+  if (!res.behind) return 'neuer Stand';
+  return res.behind === 1 ? '1 Änderung' : `${res.behind} Änderungen`;
+}
+
+function remember(res) {
+  updateInfo.available = res && !res.upToDate ? res : null;
+  bus.emit('update');
+}
+
+/** Quiet check after start: only a hint if there is something new, never an error message. */
+export async function checkOnStart() {
+  try {
+    const st = await api('update:status');
+    if (!st.checkOnStart || st.mode === 'packaged') return;
+    const res = await api('update:check');
+    remember(res);
+    if (!res.upToDate) toast(`Update verfügbar (${changes(res)}) – unten in der Statusleiste anklicken.`, 'info', 8000);
+  } catch {
+    /* offline or GitHub not reachable: next start tries again */
+  }
+}
+
+function renderResult(el, res) {
+  clear(el);
+  if (res.upToDate) {
+    el.append(h('p', { class: 'update-ok' }, icon('check', 14), ' Die IDE ist auf dem neuesten Stand.'));
+    if (res.reason) el.append(h('p', { class: 'muted' }, res.reason));
+    return;
+  }
+  el.append(h('p', null, h('b', null, `Neu: ${short(res.latest.commit)} vom ${fmtDate(res.latest.date)}`), ` – ${changes(res)}`));
+  if (!res.current.commit) {
+    el.append(h('p', { class: 'muted' }, 'Der installierte Stand ist unbekannt (z. B. aus einem ZIP entpackt). Das Update installiert den neuesten Stand.'));
+  }
+  if (res.commits.length) {
+    el.append(
+      h('ul', { class: 'update-commits' },
+        res.commits.slice(0, 40).map((c) =>
+          h('li', null, h('span', null, c.message), h('small', null, `${short(c.sha)} · ${fmtDate(c.date)}`)))),
+    );
+  }
+  if (res.reason) el.append(h('p', { class: 'update-warn' }, icon('warn', 14), ' ', res.reason));
+}
+
+/** Dialog: installed version, check result with the list of changes, install button. */
+export async function showUpdateDialog({ resolveDirty }) {
+  let st;
+  try {
+    st = await api('update:status');
+  } catch (err) {
+    toast(errorMessage(err), 'error', 7000);
+    return;
+  }
+  const result = h('div', { class: 'update-result' }, h('p', { class: 'muted' }, h('span', { class: 'spinner' }), ' Suche nach Updates …'));
+  const source = String(st.repo || '').replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '');
+  const body = h('div', { class: 'update' },
+    h('table', { class: 'kv' },
+      h('tr', null, h('td', null, 'Installiert'), h('td', null, `Version ${st.version} · ${short(st.commit)}${st.date ? ` vom ${fmtDate(st.date)}` : ''}`)),
+      h('tr', null, h('td', null, 'Quelle'), h('td', null, `${source || '–'} · Zweig ${st.branch}`)),
+      h('tr', null, h('td', null, 'Art'), h('td', null, MODE_LABEL[st.mode] || st.mode))),
+    result,
+    h('label', { class: 'check' },
+      h('input', { type: 'checkbox', checked: st.checkOnStart, onchange: (e) => api('update:setOptions', { checkOnStart: e.target.checked }) }),
+      h('span', null, 'Beim Start automatisch nach Updates suchen')));
+
+  let installBtn = null;
+  const closed = modal({
+    title: 'Updates',
+    body,
+    width: 600,
+    buttons: [
+      { label: 'Schließen', value: null },
+      { label: 'Aktualisieren & neu starten', value: 'install', primary: true },
+    ],
+    onMount: (dlg) => {
+      installBtn = dlg.querySelector('.modal-buttons .btn.primary');
+      installBtn.disabled = true;
+    },
+  });
+
+  let res = null;
+  try {
+    res = await api('update:check');
+    remember(res);
+    renderResult(result, res);
+    if (installBtn) installBtn.disabled = !res.canInstall;
+  } catch (err) {
+    clear(result);
+    result.append(h('p', { class: 'update-warn' }, icon('warn', 14), ' ', errorMessage(err)));
+  }
+  if ((await closed) !== 'install' || !res || !res.canInstall) return;
+  await install(resolveDirty);
+}
+
+async function install(resolveDirty) {
+  if (!(await resolveDirty('Update'))) return;
+  const out = h('pre', { class: 'update-log' });
+  let close = null;
+  modal({
+    title: 'Update wird installiert',
+    body: h('div', null, h('p', null, 'Bitte warten – die IDE startet danach von selbst neu.'), out),
+    buttons: [],
+    width: 560,
+    onMount: (_dlg, c) => (close = c),
+  });
+  const off = onMain('update:log', (t) => {
+    out.textContent += t;
+    out.scrollTop = out.scrollHeight;
+  });
+  try {
+    await api('update:install');
+  } catch (err) {
+    off();
+    if (close) close(null);
+    toast(`Update fehlgeschlagen: ${errorMessage(err)}`, 'error', 10000);
+  }
+}

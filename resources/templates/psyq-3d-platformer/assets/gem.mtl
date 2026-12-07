@@ -1,0 +1,6 @@
+# gem materials
+newmtl gem
+Kd 0.200 1.000 0.450
+
+newmtl gem2
+Kd 0.100 0.750 0.300

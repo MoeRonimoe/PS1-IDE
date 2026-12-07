@@ -1,0 +1,9 @@
+# tree_low materials
+newmtl trunk
+Kd 0.450 0.300 0.180
+
+newmtl leaves
+Kd 0.180 0.550 0.200
+
+newmtl leaves2
+Kd 0.130 0.450 0.170

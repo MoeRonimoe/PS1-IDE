@@ -1,0 +1,157 @@
+{
+  "assets": [
+    {
+      "id": "terrain_tex",
+      "type": "tim",
+      "source": "assets/terrain.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TERRAIN_.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "cloud_tex",
+      "type": "tim",
+      "source": "assets/cloud.png",
+      "embed": true,
+      "disc": false,
+      "discName": "CLOUD_TE.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "plane",
+      "type": "mesh",
+      "source": "assets/plane.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PLANE.PSM",
+      "options": {
+        "scale": 60,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "prop",
+      "type": "mesh",
+      "source": "assets/prop.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PROP.PSM",
+      "options": {
+        "scale": 60,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": true,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "ring",
+      "type": "mesh",
+      "source": "assets/ring.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "RING.PSM",
+      "options": {
+        "scale": 160,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "smooth",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "engine",
+      "type": "vag",
+      "source": "assets/engine.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ENGINE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": true
+      }
+    },
+    {
+      "id": "ring_snd",
+      "type": "vag",
+      "source": "assets/ring.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "RING_SND.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "crash",
+      "type": "vag",
+      "source": "assets/land.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "CRASH.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "go",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GO.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "done",
+      "type": "vag",
+      "source": "assets/collect.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DONE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    }
+  ],
+  "defines": [
+    "GFX_PRIMBUF_SIZE=131072"
+  ]
+}

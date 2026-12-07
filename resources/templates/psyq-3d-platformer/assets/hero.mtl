@@ -1,0 +1,18 @@
+# hero materials
+newmtl skin
+Kd 1.000 0.780 0.600
+
+newmtl shirt
+Kd 0.900 0.250 0.150
+
+newmtl pants
+Kd 0.150 0.250 0.600
+
+newmtl shoe
+Kd 0.250 0.150 0.100
+
+newmtl hair
+Kd 0.350 0.200 0.080
+
+newmtl eye
+Kd 0.050 0.050 0.100

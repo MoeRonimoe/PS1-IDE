@@ -1,0 +1,726 @@
+'use strict';
+// Electron main process: window, menu and the IPC API used by the renderer.
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, nativeImage, protocol, net } = require('electron');
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { Settings, defaultDataDir } = require('./settings');
+const { Toolchain } = require('./toolchain');
+const { Builder } = require('./builder');
+const { Runner } = require('./runner');
+const projectLib = require('./project');
+const assetsLib = require('./assets');
+const { decodeTim } = require('./convert/tim');
+const { encodePng } = require('./convert/png');
+const { readPsm, FACE_TEX } = require('./convert/obj');
+const { indexPsyq } = require('./psyqindex');
+const { Updater } = require('./updater');
+const { walk, exists, toPosix } = require('./util');
+
+const ROOT = path.join(__dirname, '..', '..');
+const RESOURCES = app.isPackaged ? path.join(process.resourcesPath, 'resources') : path.join(ROOT, 'resources');
+const RENDERER_DIR = path.join(ROOT, 'dist', 'renderer');
+
+// The UI is served from app://ide/ instead of file:// so that ES modules, web workers (Monaco)
+// and a strict Content-Security-Policy ('self') work as in a normal web page.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+]);
+
+app.setPath('userData', defaultDataDir());
+const settings = new Settings(app.getPath('userData'));
+const toolchain = new Toolchain(settings);
+const builder = new Builder({ toolchain, resourcesDir: RESOURCES });
+const runner = new Runner({ toolchain, settings });
+const updater = new Updater({ appDir: ROOT, settings, packaged: app.isPackaged });
+
+let win = null;
+let current = null; // { dir, file, config }
+let watcher = null;
+let buildAbort = null;
+let buildConfig = settings.get('buildConfig') || 'debug';
+
+function send(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+// --------------------------------------------------------------------------------------------
+// helpers
+// --------------------------------------------------------------------------------------------
+
+function requireProject() {
+  if (!current) throw new Error('Es ist kein Projekt geöffnet.');
+  return current;
+}
+
+/** Resolve a project-relative path and refuse anything outside the project folder. */
+function inProject(rel) {
+  const p = requireProject();
+  const abs = path.resolve(p.dir, rel);
+  if (abs !== p.dir && !abs.startsWith(p.dir + path.sep)) throw new Error(`Pfad liegt außerhalb des Projekts: ${rel}`);
+  return abs;
+}
+
+function projectInfo() {
+  if (!current) return null;
+  return { dir: current.dir, file: current.file, config: current.config, name: current.config.name };
+}
+
+async function decodeWithNativeImage(file) {
+  const img = nativeImage.createFromPath(file);
+  if (img.isEmpty()) throw new Error(`Bild kann nicht gelesen werden: ${path.basename(file)}`);
+  const { width, height } = img.getSize(1);
+  const bgra = img.toBitmap({ scaleFactor: 1 });
+  const rgba = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    rgba[i * 4] = bgra[i * 4 + 2];
+    rgba[i * 4 + 1] = bgra[i * 4 + 1];
+    rgba[i * 4 + 2] = bgra[i * 4];
+    rgba[i * 4 + 3] = bgra[i * 4 + 3];
+  }
+  return { width, height, rgba };
+}
+
+function updateTitle() {
+  if (!win) return;
+  win.setTitle(current ? `${current.config.name} – PS1 IDE` : 'PS1 IDE');
+}
+
+function watchProject() {
+  if (watcher) watcher.close();
+  watcher = null;
+  if (!current) return;
+  let timer = null;
+  const changed = new Set();
+  try {
+    watcher = fs.watch(current.dir, { recursive: true }, (_event, file) => {
+      if (!file) return;
+      const rel = toPosix(file);
+      if (/^(build|node_modules|\.git)(\/|$)/.test(rel)) return;
+      changed.add(rel);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        send('fs:changed', [...changed]);
+        changed.clear();
+      }, 200);
+    });
+  } catch {
+    watcher = null; // recursive watch unsupported: the UI still refreshes after its own actions
+  }
+}
+
+async function setProject(p) {
+  current = p;
+  settings.addRecent(p.file);
+  watchProject();
+  updateTitle();
+  buildMenu();
+  return projectInfo();
+}
+
+async function saveConfig(config) {
+  const p = requireProject();
+  p.config = projectLib.withDefaults(config);
+  await projectLib.saveProject(p);
+  updateTitle();
+  return projectInfo();
+}
+
+// --------------------------------------------------------------------------------------------
+// IPC
+// --------------------------------------------------------------------------------------------
+
+const handlers = {
+  'app:info': () => ({
+    version: app.getVersion(),
+    dataDir: settings.dataDir,
+    platform: process.platform,
+    buildConfig,
+    emulatorRunning: runner.running,
+  }),
+  'settings:get': () => settings.data,
+  'settings:set': (key, value) => {
+    settings.set(key, value);
+    return settings.data;
+  },
+
+  // ---- toolchain
+  'toolchain:status': () => toolchain.status(),
+  'toolchain:install': async (id) => {
+    const r = await toolchain.install(id, { onProgress: (p) => send('toolchain:progress', { id, ...p }) });
+    return r;
+  },
+  'toolchain:uninstall': (id) => toolchain.uninstall(id),
+  'toolchain:installArchive': async (id) => {
+    const def = toolchain.def(id);
+    const r = await dialog.showOpenDialog(win, {
+      title: `${def.name}: Archiv auswählen`,
+      properties: ['openFile'],
+      filters: [{ name: 'ZIP-Archiv', extensions: ['zip'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const onProgress = (p) => send('toolchain:progress', { id, ...p });
+    try {
+      return await toolchain.installFromArchive(id, r.filePaths[0], { onProgress });
+    } catch (err) {
+      if (err.code !== 'UNKNOWN_ARCHIVE') throw err;
+      const answer = await dialog.showMessageBox(win, {
+        type: 'warning',
+        message: 'Unbekanntes Archiv',
+        detail: `${err.message}\n\nDas kann eine andere Version sein. Die IDE prüft nach dem Entpacken, ob ${def.marker} enthalten ist. Trotzdem installieren?`,
+        buttons: ['Installieren', 'Abbrechen'],
+        defaultId: 1,
+        cancelId: 1,
+      });
+      if (answer.response !== 0) return null;
+      return toolchain.installFromArchive(id, r.filePaths[0], { force: true, onProgress });
+    }
+  },
+  'toolchain:exportOffline': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Ordner für das Offline-Paket', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const manifest = await toolchain.exportOffline(r.filePaths[0]);
+    return { dir: r.filePaths[0], ...manifest };
+  },
+  'toolchain:importOffline': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Offline-Paket (Ordner) auswählen', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return toolchain.importOffline(r.filePaths[0], { onProgress: (p) => send('toolchain:progress', p) });
+  },
+  'toolchain:mirrors': (list) => {
+    if (Array.isArray(list)) settings.set('downloadMirrors', list);
+    return toolchain.mirrors();
+  },
+  'toolchain:setPath': (id, p) => toolchain.setCustomPath(id, p || null),
+  'toolchain:browse': async (id) => {
+    const def = toolchain.def(id);
+    const isFile = def.marker.includes('.') && id !== 'psyq' && id !== 'gcc';
+    const r = await dialog.showOpenDialog(win, {
+      title: `${def.name}: Ordner oder Programm auswählen`,
+      properties: isFile ? ['openFile'] : ['openDirectory'],
+      filters: isFile ? [{ name: def.marker, extensions: [path.extname(def.marker).slice(1) || '*'] }] : undefined,
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return toolchain.setCustomPath(id, r.filePaths[0]);
+  },
+
+  // ---- projects
+  'project:current': () => projectInfo(),
+  'project:templates': () => projectLib.listTemplates(RESOURCES),
+  'project:recent': async () => {
+    const list = settings.get('recentProjects') || [];
+    const out = [];
+    for (const f of list) out.push({ file: f, dir: path.dirname(f), name: path.basename(path.dirname(f)), exists: await exists(f) });
+    return out;
+  },
+  'project:create': async (opts) => {
+    const p = await projectLib.createProject({ resourcesDir: RESOURCES, ...opts });
+    return setProject(p);
+  },
+  'project:open': async (target) => {
+    let file = target;
+    if (!file) {
+      const r = await dialog.showOpenDialog(win, {
+        title: 'Projekt öffnen',
+        properties: ['openFile'],
+        filters: [{ name: 'PS1-IDE-Projekt', extensions: ['json'] }],
+      });
+      if (r.canceled || !r.filePaths[0]) return null;
+      file = r.filePaths[0];
+    }
+    return setProject(await projectLib.loadProject(file));
+  },
+  'project:openFolder': async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Ordner als Projekt öffnen', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return setProject(await projectLib.initProjectInFolder(r.filePaths[0]));
+  },
+  'project:close': () => {
+    current = null;
+    watchProject();
+    updateTitle();
+    buildMenu();
+    return null;
+  },
+  'project:save': (config) => saveConfig(config),
+  'project:addModules': async (modules) => projectLib.addModules(RESOURCES, requireProject().dir, modules),
+  'project:libStatus': async () => projectLib.libStatus(RESOURCES, requireProject().dir),
+  'project:updateLib': async () => projectLib.updateLib(RESOURCES, requireProject().dir),
+
+  // ---- files
+  'fs:tree': async () => {
+    const p = requireProject();
+    const files = await walk(p.dir, new Set(['build', 'node_modules', '.git']));
+    return files;
+  },
+  'fs:read': (rel) => fsp.readFile(inProject(rel), 'utf8'),
+  'fs:write': async (rel, text) => {
+    const abs = inProject(rel);
+    await fsp.mkdir(path.dirname(abs), { recursive: true });
+    await fsp.writeFile(abs, text);
+    if (path.resolve(abs) === path.resolve(current.file)) current.config = (await projectLib.loadProject(current.file)).config;
+    return true;
+  },
+  // read-only access to headers outside the project (PSYQ, ps1lib), e.g. for "go to definition"
+  'fs:readAbs': (abs) => {
+    const target = path.resolve(abs);
+    const psyq = toolchain.resolve('psyq');
+    const allowed = [current && current.dir, psyq.found && psyq.path, RESOURCES].filter(Boolean).map((d) => path.resolve(d));
+    if (!allowed.some((d) => target === d || target.startsWith(d + path.sep))) throw new Error('Zugriff verweigert.');
+    return fsp.readFile(target, 'utf8');
+  },
+  'fs:create': async (rel, isDir) => {
+    const abs = inProject(rel);
+    if (await exists(abs)) throw new Error(`${rel} existiert bereits.`);
+    if (isDir) await fsp.mkdir(abs, { recursive: true });
+    else {
+      await fsp.mkdir(path.dirname(abs), { recursive: true });
+      await fsp.writeFile(abs, '');
+    }
+    return true;
+  },
+  'fs:rename': async (from, to) => {
+    const dst = inProject(to);
+    if (await exists(dst)) throw new Error(`${to} existiert bereits.`);
+    await fsp.mkdir(path.dirname(dst), { recursive: true });
+    await fsp.rename(inProject(from), dst);
+    return true;
+  },
+  'fs:delete': async (rel) => {
+    await shell.trashItem(inProject(rel));
+    return true;
+  },
+  'fs:reveal': (rel) => shell.showItemInFolder(inProject(rel || '.')),
+  'shell:openExternal': (url) => {
+    if (!/^https:\/\//.test(url)) throw new Error('Nur https-Links werden geöffnet.');
+    return shell.openExternal(url);
+  },
+
+  // ---- dialogs
+  'dialog:pickFolder': async (title) => {
+    const r = await dialog.showOpenDialog(win, { title: title || 'Ordner wählen', properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  },
+  'dialog:pickFiles': async (title, kind) => {
+    const filters = {
+      assets: [
+        { name: 'Alle unterstützten', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim', 'wav', 'mp3', 'ogg', 'flac', 'vag', 'xa', 'mp4', 'avi', 'mkv', 'mov', 'webm', 'str', 'obj', 'psm'] },
+        { name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim'] },
+        { name: 'Audio', extensions: ['wav', 'mp3', 'ogg', 'flac', 'vag', 'xa'] },
+        { name: 'Video', extensions: ['mp4', 'avi', 'mkv', 'mov', 'webm', 'str'] },
+        { name: '3D-Modelle', extensions: ['obj', 'psm'] },
+        { name: 'Alle Dateien', extensions: ['*'] },
+      ],
+    }[kind] || [{ name: 'Alle Dateien', extensions: ['*'] }];
+    const r = await dialog.showOpenDialog(win, { title: title || 'Dateien wählen', properties: ['openFile', 'multiSelections'], filters });
+    return r.canceled ? [] : r.filePaths;
+  },
+  'dialog:confirm': async (message, detail, buttons) => {
+    const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || ['OK', 'Abbrechen'], defaultId: 0, cancelId: (buttons || []).length - 1 || 1 });
+    return r.response;
+  },
+
+  // ---- assets
+  'assets:types': () =>
+    Object.fromEntries(Object.entries(assetsLib.TYPES).map(([k, t]) => [k, { label: t.label, inputs: t.inputs, ext: t.ext, embed: t.embed, disc: t.disc, discOnly: Boolean(t.discOnly) }])),
+  'assets:defaults': () => assetsLib.DEFAULT_OPTIONS,
+  'assets:import': async (files) => {
+    const p = requireProject();
+    const added = [];
+    for (const file of files) {
+      let rel = path.relative(p.dir, file);
+      if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        // copy outside files into assets/<type>/
+        const type = assetsLib.suggestType(file);
+        const folder = { tim: 'images', vag: 'sounds', xa: 'music', str: 'video', raw: 'data' }[type];
+        let target = path.join(p.dir, 'assets', folder, path.basename(file));
+        for (let i = 2; await exists(target); i++) {
+          const ext = path.extname(file);
+          target = path.join(p.dir, 'assets', folder, `${path.basename(file, ext)}_${i}${ext}`);
+        }
+        await fsp.mkdir(path.dirname(target), { recursive: true });
+        await fsp.copyFile(file, target);
+        rel = path.relative(p.dir, target);
+      }
+      const asset = assetsLib.createAsset(p.config, rel);
+      p.config.assets.push(asset);
+      added.push(asset);
+    }
+    await saveConfig(p.config);
+    return { project: projectInfo(), added };
+  },
+  'assets:update': async (asset) => {
+    const p = requireProject();
+    const i = p.config.assets.findIndex((a) => a.id === asset.originalId || a.id === asset.id);
+    if (i < 0) throw new Error(`Asset ${asset.id} nicht gefunden.`);
+    const clean = { ...asset };
+    delete clean.originalId;
+    if (clean.id !== p.config.assets[i].id && p.config.assets.some((a) => a.id === clean.id)) throw new Error(`Die ID „${clean.id}“ ist schon vergeben.`);
+    p.config.assets[i] = clean;
+    return saveConfig(p.config);
+  },
+  'assets:remove': async (id) => {
+    const p = requireProject();
+    p.config.assets = p.config.assets.filter((a) => a.id !== id);
+    return saveConfig(p.config);
+  },
+  'assets:convert': async () => {
+    const p = requireProject();
+    const st = toolchain.resolve('psxavenc');
+    const results = await assetsLib.processAssets(p, {
+      log: (t) => send('build:log', t),
+      decodeImage: decodeWithNativeImage,
+      tools: { psxavenc: st.found ? st.path : null },
+    });
+    return results.map((r) => ({ id: r.asset.id, meta: r.meta }));
+  },
+  'assets:preview': async (id) => {
+    const p = requireProject();
+    const asset = p.config.assets.find((a) => a.id === id);
+    if (!asset) throw new Error(`Asset ${id} nicht gefunden.`);
+    const meta = await assetsLib.readMeta(p.dir, asset);
+    const src = path.join(p.dir, asset.source);
+    const out = { meta, sourceExists: await exists(src), output: null, source: null };
+    if (asset.type === 'tim') {
+      const file = assetsLib.outputPath(p.dir, asset);
+      if (await exists(file)) {
+        try {
+          const tim = decodeTim(await fsp.readFile(file));
+          out.output = 'data:image/png;base64,' + encodePng(tim).toString('base64');
+          out.tim = { bpp: tim.bpp, width: tim.width, height: tim.height, x: tim.x, y: tim.y, clutX: tim.clutX, clutY: tim.clutY, colors: tim.clut ? tim.clut.length : 0 };
+        } catch {
+          /* not converted yet */
+        }
+      }
+      const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.bmp': 'image/bmp' }[path.extname(src).toLowerCase()];
+      if (out.sourceExists && mime) out.source = `data:${mime};base64,` + (await fsp.readFile(src)).toString('base64');
+    }
+    if (asset.type === 'mesh') {
+      const file = assetsLib.outputPath(p.dir, asset);
+      if (await exists(file)) {
+        try {
+          const m = readPsm(await fsp.readFile(file));
+          out.mesh = {
+            frames: m.frames.slice(0, 120),
+            radius: m.radius,
+            bones: m.bones,
+            // textured faces: the corner colour modulates the texture (128 = unchanged), so show lod * col / 128
+            faces: m.faces.map((f) => ({
+              v: f.v,
+              flags: f.flags,
+              col: f.flags & FACE_TEX ? f.col.map((c) => c.map((x, k) => Math.min(255, Math.round((x * f.lod[k]) / 128)))) : f.col,
+            })),
+          };
+        } catch {
+          /* not converted yet */
+        }
+      }
+    }
+    return out;
+  },
+  'assets:vram': () => assetsLib.vramMap(requireProject()),
+  'assets:header': async () => {
+    const f = path.join(requireProject().dir, 'build', 'gen', 'assets.h');
+    return (await exists(f)) ? fsp.readFile(f, 'utf8') : null;
+  },
+
+  // ---- build & run
+  'build:setConfig': (cfg) => {
+    buildConfig = cfg === 'release' ? 'release' : 'debug';
+    settings.set('buildConfig', buildConfig);
+    buildMenu();
+    return buildConfig;
+  },
+  'build:run': async (opts = {}) => {
+    const p = requireProject();
+    if (buildAbort) throw new Error('Es läuft bereits ein Build.');
+    buildAbort = new AbortController();
+    send('build:state', { running: true });
+    if (runner.running) {
+      // the emulator keeps the disc image open; F5 restarts it after the build anyway
+      runner.stop();
+      send('emu:state', { running: false });
+      send('build:log', 'Der laufende Emulator wurde beendet, damit das CD-Image neu geschrieben werden kann.\n');
+    }
+    try {
+      const res = await builder.build(p, {
+        buildConfig: opts.buildConfig || buildConfig,
+        signal: buildAbort.signal,
+        decodeImage: decodeWithNativeImage,
+        log: (t) => send('build:log', t),
+        onDiagnostics: (d) => send('build:diagnostics', d),
+      });
+      return { ok: res.ok, outputs: res.outputs, stats: res.stats, diagnostics: res.diagnostics };
+    } catch (err) {
+      send('build:log', `\nFehler: ${err.message}\n`);
+      return { ok: false, error: err.message, diagnostics: [] };
+    } finally {
+      buildAbort = null;
+      send('build:state', { running: false });
+    }
+  },
+  'build:cancel': () => {
+    if (buildAbort) buildAbort.abort();
+    return true;
+  },
+  'build:clean': async () => {
+    await builder.clean(requireProject());
+    send('build:log', 'build/ wurde gelöscht.\n');
+    return true;
+  },
+  'emu:start': (opts = {}) => {
+    const p = requireProject();
+    const out = builder.outputs(p, opts.buildConfig || buildConfig);
+    const mode = opts.mode || p.config.run.mode || 'iso';
+    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
+    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
+    const r = runner.start({
+      mode,
+      cue: out.cue,
+      exe: out.exe,
+      projectDir: p.dir,
+      gdb: Boolean(opts.gdb),
+      onOutput: (t) => send('emu:output', t),
+      onExit: (code) => send('emu:state', { running: false, code }),
+    });
+    send('emu:state', { running: true });
+    return { ...r, biosMissing: !r.bios };
+  },
+  'emu:stop': () => {
+    runner.stop();
+    send('emu:state', { running: false });
+    return true;
+  },
+
+  // ---- language support
+  'psyq:index': async () => {
+    const st = toolchain.resolve('psyq');
+    if (!st.found) return { functions: [], macros: [], types: [] };
+    return indexPsyq(path.join(st.path, 'include'));
+  },
+  'psyq:includeDir': () => {
+    const st = toolchain.resolve('psyq');
+    return st.found ? path.join(st.path, 'include') : null;
+  },
+  // ---- self-update from the GitHub repository (see updater.js)
+  'update:status': () => updater.current(),
+  'update:check': () => updater.check(),
+  'update:setOptions': (opts) => updater.setOptions(opts),
+  'update:install': async () => {
+    const log = (t) => send('update:log', t);
+    const res = await updater.install({ log });
+    log('Die IDE startet neu …\n');
+    runner.stop();
+    if (watcher) watcher.close();
+    settings.save();
+    if (!updater.restart({ depsChanged: res.depsChanged })) {
+      await updater.prepareRelaunch({ depsChanged: res.depsChanged, nodeExe: process.execPath, log });
+      app.relaunch();
+    }
+    setTimeout(() => app.exit(0), 500);
+    return res;
+  },
+
+  'snippets:list': async () => {
+    const dir = path.join(RESOURCES, 'snippets');
+    const out = [];
+    for (const f of (await fsp.readdir(dir)).filter((n) => n.endsWith('.json')).sort()) {
+      out.push(...JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')));
+    }
+    return out;
+  },
+};
+
+for (const [channel, fn] of Object.entries(handlers)) {
+  ipcMain.handle(channel, async (_e, ...args) => fn(...args));
+}
+
+// --------------------------------------------------------------------------------------------
+// menu
+// --------------------------------------------------------------------------------------------
+
+function action(name, arg) {
+  return () => send('menu', { action: name, arg });
+}
+
+function buildMenu() {
+  const recent = (settings.get('recentProjects') || []).slice(0, 8);
+  const hasProject = Boolean(current);
+  const template = [
+    {
+      label: '&Datei',
+      submenu: [
+        { label: 'Neues Projekt …', accelerator: 'CmdOrCtrl+Shift+N', click: action('newProject') },
+        { label: 'Projekt öffnen …', accelerator: 'CmdOrCtrl+O', click: action('openProject') },
+        { label: 'Ordner als Projekt öffnen …', click: action('openFolder') },
+        {
+          label: 'Zuletzt geöffnet',
+          enabled: recent.length > 0,
+          submenu: recent.map((f) => ({ label: path.dirname(f), click: action('openRecent', f) })),
+        },
+        { type: 'separator' },
+        { label: 'Neue Datei …', accelerator: 'CmdOrCtrl+N', enabled: hasProject, click: action('newFile') },
+        { label: 'Speichern', accelerator: 'CmdOrCtrl+S', enabled: hasProject, click: action('save') },
+        { label: 'Alles speichern', accelerator: 'CmdOrCtrl+Shift+S', enabled: hasProject, click: action('saveAll') },
+        { label: 'Datei schließen', accelerator: 'CmdOrCtrl+W', enabled: hasProject, click: action('closeTab') },
+        { type: 'separator' },
+        { label: 'Projekt schließen', enabled: hasProject, click: action('closeProject') },
+        { label: 'Projektordner im Explorer zeigen', enabled: hasProject, click: action('revealProject') },
+        { type: 'separator' },
+        { label: 'Beenden', role: 'quit' },
+      ],
+    },
+    {
+      label: '&Bearbeiten',
+      submenu: [
+        { label: 'Rückgängig', accelerator: 'CmdOrCtrl+Z', registerAccelerator: false, click: action('editor', 'undo') },
+        { label: 'Wiederholen', accelerator: 'CmdOrCtrl+Y', registerAccelerator: false, click: action('editor', 'redo') },
+        { type: 'separator' },
+        { role: 'cut', label: 'Ausschneiden' },
+        { role: 'copy', label: 'Kopieren' },
+        { role: 'paste', label: 'Einfügen' },
+        { type: 'separator' },
+        { label: 'Suchen …', accelerator: 'CmdOrCtrl+F', registerAccelerator: false, click: action('editor', 'actions.find') },
+        { label: 'Ersetzen …', accelerator: 'CmdOrCtrl+H', registerAccelerator: false, click: action('editor', 'editor.action.startFindReplaceAction') },
+        { label: 'Gehe zu Zeile …', accelerator: 'CmdOrCtrl+G', registerAccelerator: false, click: action('editor', 'editor.action.gotoLine') },
+        { label: 'Befehlspalette …', accelerator: 'F1', registerAccelerator: false, click: action('editor', 'editor.action.quickCommand') },
+      ],
+    },
+    {
+      label: 'B&uild',
+      submenu: [
+        { label: 'Bauen', accelerator: 'F7', enabled: hasProject, click: action('build') },
+        { label: 'Bauen && Starten', accelerator: 'F5', enabled: hasProject, click: action('buildRun') },
+        { label: 'Nur EXE starten (ohne CD, mit PCdrv)', accelerator: 'CmdOrCtrl+F5', enabled: hasProject, click: action('buildRunExe') },
+        { label: 'Emulator beenden', accelerator: 'Shift+F5', click: action('stop') },
+        { label: 'Build abbrechen', accelerator: 'CmdOrCtrl+Pause', click: action('cancelBuild') },
+        { type: 'separator' },
+        { label: 'Debug', type: 'radio', checked: buildConfig === 'debug', click: action('setConfig', 'debug') },
+        { label: 'Release', type: 'radio', checked: buildConfig === 'release', click: action('setConfig', 'release') },
+        { type: 'separator' },
+        { label: 'Aufräumen (build/ löschen)', enabled: hasProject, click: action('clean') },
+        { label: 'Assets konvertieren', enabled: hasProject, click: action('convertAssets') },
+      ],
+    },
+    {
+      label: '&Ansicht',
+      submenu: [
+        { label: 'Explorer', accelerator: 'CmdOrCtrl+Shift+E', click: action('view', 'explorer') },
+        { label: 'Assets', accelerator: 'CmdOrCtrl+Shift+A', click: action('view', 'assets') },
+        { label: 'Snippets', accelerator: 'CmdOrCtrl+Shift+J', click: action('view', 'snippets') },
+        { label: 'VRAM-Belegung', click: action('view', 'vram') },
+        { label: 'Toolchain', click: action('view', 'toolchain') },
+        { type: 'separator' },
+        { label: 'Ausgabe-Bereich ein/aus', accelerator: 'CmdOrCtrl+J', click: action('togglePanel') },
+        { type: 'separator' },
+        { role: 'zoomIn', label: 'Vergrößern' },
+        { role: 'zoomOut', label: 'Verkleinern' },
+        { role: 'resetZoom', label: 'Originalgröße' },
+        { type: 'separator' },
+        { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
+        { role: 'reload', label: 'Neu laden' },
+      ],
+    },
+    {
+      label: '&Hilfe',
+      submenu: [
+        { label: 'Willkommen', click: action('welcome') },
+        { type: 'separator' },
+        { label: 'PSX-Dev-Wiki (psx-spx)', click: () => shell.openExternal('https://psx-spx.consoledev.net/') },
+        { label: 'PCSX-Redux-Dokumentation', click: () => shell.openExternal('https://pcsx-redux.consoledev.net/') },
+        { label: 'nolibgs Hello Worlds', click: () => shell.openExternal('https://github.com/ABelliqueux/nolibgs_hello_worlds') },
+        { type: 'separator' },
+        { label: 'Nach Updates suchen …', click: action('checkUpdates') },
+        { label: 'Über PS1 IDE', click: action('about') },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// --------------------------------------------------------------------------------------------
+// window
+// --------------------------------------------------------------------------------------------
+
+function createWindow() {
+  const bounds = settings.get('windowBounds') || { width: 1440, height: 900 };
+  win = new BrowserWindow({
+    ...bounds,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: '#14121c',
+    title: 'PS1 IDE',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  if (settings.get('windowMaximized')) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  win.loadURL('app://ide/index.html');
+
+  // links open in the system browser, never inside the IDE
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  // the window only ever shows the IDE itself (reloading it is fine)
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== 'app://ide/index.html') e.preventDefault();
+  });
+
+  const saveBounds = () => {
+    if (!win || win.isDestroyed()) return;
+    settings.data.windowMaximized = win.isMaximized();
+    if (!win.isMaximized()) settings.data.windowBounds = win.getBounds();
+  };
+  win.on('resize', saveBounds);
+  win.on('move', saveBounds);
+  win.on('close', (e) => {
+    saveBounds();
+    settings.save();
+    if (win.__forceClose) return;
+    e.preventDefault();
+    send('menu', { action: 'requestClose' });
+  });
+  win.on('closed', () => {
+    win = null;
+  });
+}
+
+ipcMain.handle('app:closeConfirmed', () => {
+  if (win) {
+    win.__forceClose = true;
+    win.close();
+  }
+});
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+  app.whenReady().then(() => {
+    protocol.handle('app', (req) => {
+      const { pathname } = new URL(req.url);
+      const file = path.normalize(path.join(RENDERER_DIR, decodeURIComponent(pathname)));
+      if (!file.startsWith(RENDERER_DIR + path.sep)) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).toString());
+    });
+    buildMenu();
+    createWindow();
+  });
+  app.on('window-all-closed', () => {
+    runner.stop();
+    if (watcher) watcher.close();
+    app.quit();
+  });
+}

@@ -1,0 +1,15 @@
+# plane materials
+newmtl white
+Kd 0.920 0.920 0.900
+
+newmtl blue
+Kd 0.120 0.300 0.750
+
+newmtl red
+Kd 0.850 0.120 0.100
+
+newmtl glass
+Kd 0.200 0.350 0.500
+
+newmtl dark
+Kd 0.150 0.150 0.150

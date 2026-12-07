@@ -1,0 +1,7 @@
+{
+  "name": "Hallo Welt",
+  "description": "Eine einzige, ausführlich kommentierte main.c: Text, ein bewegliches Rechteck und Controller-Eingabe. Ideal zum Kennenlernen.",
+  "sdk": "psyq",
+  "order": 1,
+  "modules": []
+}

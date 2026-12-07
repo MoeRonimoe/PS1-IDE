@@ -1,0 +1,24 @@
+# car_green materials
+newmtl paint
+Kd 0.100 0.600 0.250
+
+newmtl stripe
+Kd 0.950 0.950 0.950
+
+newmtl glass
+Kd 0.150 0.200 0.300
+
+newmtl tyre
+Kd 0.080 0.080 0.080
+
+newmtl rim
+Kd 0.600 0.600 0.620
+
+newmtl light
+Kd 1.000 0.950 0.700
+
+newmtl rear
+Kd 0.900 0.100 0.050
+
+newmtl dark
+Kd 0.120 0.120 0.120

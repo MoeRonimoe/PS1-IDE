@@ -1,0 +1,534 @@
+[
+  {
+    "id": "r3d-main",
+    "category": "3D",
+    "label": "3D-Grundgerüst (Kamera, Mesh, Nebel)",
+    "prefix": "ps13d",
+    "description": "main() mit r3d: Kamera, ein OBJ-Mesh aus den Assets, Nebel und Himmel. Fügt die Module gfx, pad und r3d hinzu.",
+    "context": "file",
+    "modules": [
+      "gfx",
+      "pad",
+      "r3d"
+    ],
+    "needsAsset": true,
+    "body": [
+      "#include <sys/types.h>",
+      "#include <libgte.h>",
+      "#include <libgpu.h>",
+      "#include <libetc.h>",
+      "#include \"assets.h\"",
+      "#include \"ps1lib/gfx.h\"",
+      "#include \"ps1lib/pad.h\"",
+      "#include \"ps1lib/r3d.h\"",
+      "",
+      "static Mesh ${1:model};",
+      "",
+      "int main(void)",
+      "{",
+      "    VECTOR eye = {0, -400, -1200}, target = {0, -100, 0}, pos = {0, 0, 0};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "",
+      "    gfx_init(0);",
+      "    pad_init();",
+      "    r3d_init();",
+      "    mesh_load(&${1:model}, ${2:ASSET_CAR});          /* OBJ-Asset, Name siehe build/gen/assets.h */",
+      "    r3d_set_fog(${3:2000}, ${4:6000}, 170, 190, 215); /* Nebel ab 2000, voll bei 6000 */",
+      "",
+      "    while (1) {",
+      "        pad_update();",
+      "        if (pad_held(0, PADLleft)) rot.vy -= 32;      /* 4096 = 360 Grad */",
+      "        if (pad_held(0, PADLright)) rot.vy += 32;",
+      "        r3d_camera_lookat(&eye, &target);",
+      "        r3d_horizon(70, 120, 200, 80, 140, 60);     /* Himmel und Boden als Hintergrund */",
+      "        r3d_draw_mesh(&${1:model}, &pos, &rot);",
+      "        $0",
+      "        gfx_frame_end();",
+      "    }",
+      "    return 0;",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-mesh",
+    "category": "3D",
+    "label": "OBJ-Mesh laden und zeichnen",
+    "prefix": "ps1mesh",
+    "description": "Zeichnet ein OBJ-Modell aus den Assets (die IDE wandelt OBJ/MTL beim Build ins PSM-Format). Position in Welteinheiten, Drehung 4096 = 360 Grad.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:car};",
+    "setup": "mesh_load(&${1:car}, ${2:ASSET_CAR});   /* Name siehe build/gen/assets.h */",
+    "body": [
+      "{",
+      "    VECTOR pos = {${3:0}, ${4:0}, ${5:0}};",
+      "    SVECTOR rot = {0, ${6:0}, 0};",
+      "    r3d_draw_mesh(&${1:car}, &pos, &rot);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-mesh-textured",
+    "category": "3D",
+    "label": "Texturiertes Mesh (OBJ + TIM)",
+    "prefix": "ps1meshtex",
+    "description": "OBJ-Mesh mit Textur: Im Asset des Meshes die Textur (TIM-Asset) auswählen, dann zur Laufzeit dieselbe TIM laden und zuweisen.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:crate};\nstatic GfxTexture ${1:crate}Tex;",
+    "setup": "gfx_load_tim(${2:ASSET_CRATE_TEX}, &${1:crate}Tex);\nmesh_load(&${1:crate}, ${3:ASSET_CRATE});\nmesh_set_texture(&${1:crate}, &${1:crate}Tex);",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, 0, 0};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "    r3d_draw_mesh(&${1:crate}, &pos, &rot);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-vertex-anim",
+    "category": "3D",
+    "label": "Vertex-Animation (OBJ-Sequenz)",
+    "prefix": "ps1vanim",
+    "description": "Mesh aus mehreren OBJ-Dateien (flag_01.obj, flag_02.obj, … – im Asset \"Bilder: Sequenz\" wählen). Zwischen zwei Bildern wird weich überblendet.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:flag};\nstatic int ${1:flag}Time;",
+    "setup": "mesh_load(&${1:flag}, ${2:ASSET_FLAG});",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, 0, 0};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "    int speed = ${3:8};                               /* Frames pro Bild */",
+      "    int frame = ${1:flag}Time / speed;",
+      "    int blend = ((${1:flag}Time % speed) << 12) / speed; /* 0..4096 zwischen frame und frame+1 */",
+      "    ${1:flag}Time++;",
+      "    r3d_draw_mesh_anim(&${1:flag}, frame, frame + 1, blend, &pos, &rot);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-skeleton",
+    "category": "3D",
+    "label": "Figur mit Bones (Skelett-Animation)",
+    "prefix": "ps1bones",
+    "description": "OBJ mit einer Gruppe pro Körperteil (Asset-Option \"OBJ-Objekte/Gruppen als Bones\"). Gelenke und eine Laufanimation aus zwei Posen; Stehen und Laufen lassen sich mit skel_play_blend mischen.",
+    "context": "function",
+    "modules": [
+      "skel"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:hero}Mesh;\nstatic Skeleton ${1:hero};\n/* je Bone: Eltern-Bone (-1 = Wurzel) und Gelenkpunkt im Modell (y nach unten!) */\nstatic const SkelBone ${1:hero}Bones[] = {\n    { -1, {0, -75, 0} },     /* 0 Koerper: Huefte  */\n    {  0, {0, -145, 0} },    /* 1 Kopf: Hals       */\n    {  0, {-42, -140, 0} },  /* 2 Arm links        */\n    {  0, {42, -140, 0} },   /* 3 Arm rechts       */\n    {  0, {-15, -68, 0} },   /* 4 Bein links       */\n    {  0, {15, -68, 0} },    /* 5 Bein rechts      */\n};\n/* zwei Posen, je Bone eine Drehung {x, y, z}; x > 0 schwingt nach vorne */\nstatic const SVECTOR ${1:hero}WalkKeys[] = {\n    {0, 0, 0}, {0, 0, 0}, { 500, 0, 0}, {-500, 0, 0}, {-500, 0, 0}, { 500, 0, 0},\n    {0, 0, 0}, {0, 0, 0}, {-500, 0, 0}, { 500, 0, 0}, { 500, 0, 0}, {-500, 0, 0},\n};\nstatic const SkelAnim ${1:hero}Walk = { 6, 2, 20, 1, ${1:hero}WalkKeys };   /* 6 Bones, 2 Posen, 20 Frames je Pose, Schleife */\nstatic int ${1:hero}Time;",
+    "setup": "mesh_load(&${1:hero}Mesh, ${2:ASSET_HERO});\nskel_init(&${1:hero}, &${1:hero}Mesh, ${1:hero}Bones, 6);",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, 0, 0};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "    skel_play(&${1:hero}, &${1:hero}Walk, ${1:hero}Time++);",
+      "    ${1:hero}.rot[1].vy = ${3:0};                     /* einzelne Bones auch direkt drehen (Kopf) */",
+      "    skel_draw(&${1:hero}, &pos, &rot);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-lod",
+    "category": "3D",
+    "label": "LOD-Stufen (wie in Spyro)",
+    "prefix": "ps1lod",
+    "description": "Nah das detaillierte Modell, fern ein einfaches, ganz fern nichts. r3d_set_lod zeichnet zusätzlich texturierte Flächen ab einer Entfernung einfarbig – so laufen sie sauber in den Nebel.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:tree}High, ${1:tree}Low;\nstatic MeshLod ${1:tree}Lod;",
+    "setup": "mesh_load(&${1:tree}High, ${2:ASSET_TREE});\nmesh_load(&${1:tree}Low, ${3:ASSET_TREE_LOW});\n${1:tree}Lod.mesh[0] = &${1:tree}High;   /* nah     */\n${1:tree}Lod.mesh[1] = &${1:tree}Low;    /* mittel  */\n${1:tree}Lod.mesh[2] = 0;                /* fern: weglassen */\n${1:tree}Lod.dist[0] = ${4:2000};          /* ab dieser Tiefe Stufe 1 */\n${1:tree}Lod.dist[1] = ${5:6000};          /* ab dieser Tiefe Stufe 2 */\n${1:tree}Lod.count = 3;\nr3d_set_lod(${6:3000});                  /* Texturen ab 3000 einfarbig */",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, 0, 3000};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "    r3d_draw_lod(&${1:tree}Lod, &pos, &rot);   /* waehlt die Stufe mit Hysterese */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-fog",
+    "category": "3D",
+    "label": "Nebel, Sichtweite und Himmel",
+    "prefix": "ps1fog",
+    "description": "Nebel per GTE-Depth-Cueing, Sichtweite (dahinter wird nichts gezeichnet) und ein Himmel/Boden-Hintergrund, der Neigen und Rollen der Kamera folgt.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "setup": "r3d_set_fog(${1:2600}, ${2:6200}, ${3:170}, ${4:190}, ${5:215});   /* near, far, Nebelfarbe */\nr3d_set_draw_distance(${2:6200} + 300);\nr3d_set_ground_level(0);                 /* Boden bei y = 0 */",
+    "body": [
+      "r3d_horizon(${6:70}, ${7:120}, ${8:200}, ${9:85}, ${10:150}, ${11:58});   /* Himmel- und Bodenfarbe, vor den Meshes aufrufen */$0"
+    ]
+  },
+  {
+    "id": "r3d-chase-camera",
+    "category": "3D",
+    "label": "Verfolgerkamera",
+    "prefix": "ps1chasecam",
+    "description": "Kamera hinter einem Objekt (Position + Blickrichtung), weich nachgeführt. Vor dem Zeichnen der Meshes aufrufen.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "static VECTOR ${1:playerPos};\nstatic int ${2:playerYaw};\nstatic VECTOR camEye;",
+    "body": [
+      "{",
+      "    VECTOR want, look;",
+      "    want.vx = ${1:playerPos}.vx - ((isin(${2:playerYaw}) * ${3:700}) >> 12);   /* Abstand hinter dem Ziel */",
+      "    want.vy = ${1:playerPos}.vy - ${4:300};                                 /* Hoehe (y nach unten!) */",
+      "    want.vz = ${1:playerPos}.vz - ((icos(${2:playerYaw}) * ${3:700}) >> 12);",
+      "    camEye.vx += (want.vx - camEye.vx) / ${5:8};                            /* weich folgen */",
+      "    camEye.vy += (want.vy - camEye.vy) / ${5:8};",
+      "    camEye.vz += (want.vz - camEye.vz) / ${5:8};",
+      "    look = ${1:playerPos};",
+      "    look.vy -= 100;",
+      "    r3d_camera_lookat(&camEye, &look);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-orbit-camera",
+    "category": "3D",
+    "label": "Kamera mit dem Pad drehen (Orbit)",
+    "prefix": "ps1orbit",
+    "description": "Kreist mit dem Steuerkreuz um einen Punkt, L1/R1 zoomen. Praktisch, um Modelle anzusehen.",
+    "context": "function",
+    "modules": [
+      "r3d",
+      "pad"
+    ],
+    "globals": "static int orbitYaw, orbitPitch = 300, orbitDist = 1200;",
+    "body": [
+      "{",
+      "    VECTOR target = {0, -100, 0}, eye;",
+      "    if (pad_held(0, PADLleft)) orbitYaw -= 24;",
+      "    if (pad_held(0, PADLright)) orbitYaw += 24;",
+      "    if (pad_held(0, PADLup) && orbitPitch < 1000) orbitPitch += 16;",
+      "    if (pad_held(0, PADLdown) && orbitPitch > -1000) orbitPitch -= 16;",
+      "    if (pad_held(0, PADL1) && orbitDist > 300) orbitDist -= 16;",
+      "    if (pad_held(0, PADR1)) orbitDist += 16;",
+      "    eye.vx = target.vx - ((((isin(orbitYaw) * icos(orbitPitch)) >> 12) * orbitDist) >> 12);",
+      "    eye.vy = target.vy - ((isin(orbitPitch) * orbitDist) >> 12);",
+      "    eye.vz = target.vz - ((((icos(orbitYaw) * icos(orbitPitch)) >> 12) * orbitDist) >> 12);",
+      "    r3d_camera_lookat(&eye, &target);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-attach",
+    "category": "3D",
+    "label": "Teil an Objekt hängen (Propeller, Rad, Waffe)",
+    "prefix": "ps1attach",
+    "description": "Matrix-Verkettung: das Teil dreht sich lokal (z. B. Propeller um die Längsachse) und bewegt sich mit dem Elternobjekt. Teil-Position in Modellkoordinaten des Elternobjekts.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:plane}, ${2:prop};\nstatic int ${2:prop}Angle;",
+    "setup": "mesh_load(&${1:plane}, ${3:ASSET_PLANE});\nmesh_load(&${2:prop}, ${4:ASSET_PROP});",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, -500, 0}, offset = {${5:0}, ${6:0}, ${7:150}};   /* Teil sitzt vorne an der Nase */",
+      "    SVECTOR rot = {0, 0, 0}, spin = {0, 0, 0};",
+      "    MATRIX parent, local, world;",
+      "    r3d_object_matrix(&parent, &pos, &rot);",
+      "    r3d_draw_mesh_matrix(&${1:plane}, 0, &parent);",
+      "    ${2:prop}Angle = (${2:prop}Angle + 400) & 4095;",
+      "    spin.vz = ${2:prop}Angle;                          /* lokale Drehung des Teils */",
+      "    r3d_object_matrix(&local, &offset, &spin);",
+      "    r3d_matrix_compose(&parent, &local, &world);     /* world = parent * local */",
+      "    r3d_draw_mesh_matrix(&${2:prop}, 0, &world);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-procedural",
+    "category": "3D",
+    "label": "Mesh per Code erzeugen (Boden-Gitter)",
+    "prefix": "ps1gridmesh",
+    "description": "Baut ein texturiertes Gitter aus Vierecken – Grundlage für Gelände, Strecken und Böden. Ecken von oben gesehen: v0 oben links, v1 oben rechts, v2 unten links, v3 unten rechts.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "#define GRID_N 8\n#define GRID_CELL 256\nstatic SVECTOR gridVerts[(GRID_N + 1) * (GRID_N + 1)];\nstatic PsmFace gridFaces[GRID_N * GRID_N];\nstatic Mesh gridMesh;\n\nstatic void grid_build(void)\n{\n    int a, b, n = 0;\n    for (b = 0; b <= GRID_N; b++)\n        for (a = 0; a <= GRID_N; a++) {\n            SVECTOR *v = &gridVerts[b * (GRID_N + 1) + a];\n            v->vx = (a - GRID_N / 2) * GRID_CELL;\n            v->vy = 0;                                   /* Hoehe: hier z. B. aus einer Hoehenkarte */\n            v->vz = (b - GRID_N / 2) * GRID_CELL;\n        }\n    for (b = 0; b < GRID_N; b++)\n        for (a = 0; a < GRID_N; a++) {\n            int i = b * (GRID_N + 1) + a;\n            PsmFace *f = &gridFaces[n++];\n            /* von oben: oben = +z, rechts = +x; 128 = Textur unveraendert */\n            mesh_quad(f, i + GRID_N + 1, i + GRID_N + 2, i, i + 1, 128, 128, 128);\n            if ((a + b) & 1) mesh_face_color(f, 0, 100, 100, 100);   /* Eckfarbe: Schachbrett-Schatten */\n            mesh_face_uv(f, 0, 0, 63, 0, 0, 63, 63, 63, 120, 120, 120);   /* Texel + LOD-Farbe */\n        }\n    mesh_init(&gridMesh, gridVerts, (GRID_N + 1) * (GRID_N + 1), gridFaces, n);\n}",
+    "setup": "grid_build();\nmesh_set_texture(&gridMesh, &tex);   /* GfxTexture aus gfx_load_tim(); ohne Textur weglassen */",
+    "body": [
+      "{",
+      "    VECTOR pos = {0, 0, 0};",
+      "    SVECTOR rot = {0, 0, 0};",
+      "    r3d_draw_mesh(&gridMesh, &pos, &rot);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-billboard",
+    "category": "3D",
+    "label": "Billboard (Wolke, Explosion, Baum)",
+    "prefix": "ps1billboard",
+    "description": "Textur, die immer zur Kamera zeigt; Größe in Welteinheiten. Farbe 128 = Textur unverändert, 255 = doppelt hell – so lässt sich eine weiße Textur einfärben (Feuer, Rauch).",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static GfxTexture ${1:cloud}Tex;",
+    "setup": "gfx_load_tim(${2:ASSET_CLOUD_TEX}, &${1:cloud}Tex);   /* TIM mit Transparenz (Alpha) */",
+    "body": [
+      "{",
+      "    VECTOR pos = {${3:0}, ${4:-2000}, ${5:4000}};",
+      "    r3d_billboard(&${1:cloud}Tex, &pos, ${6:2000}, 128, 128, 128);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-shadow",
+    "category": "3D",
+    "label": "Runder Schatten unter einer Figur",
+    "prefix": "ps1shadow",
+    "description": "Dunkler Kreis auf dem Boden unter der Figur – je höher die Figur, desto kleiner und blasser. Hilft enorm beim Einschätzen von Sprüngen.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "static VECTOR ${1:playerPos};",
+    "body": [
+      "{",
+      "    long groundY = ${2:0};                              /* Bodenhoehe unter der Figur */",
+      "    int height = groundY - ${1:playerPos}.vy;           /* y nach unten: Hoehe ueber dem Boden */",
+      "    VECTOR s = ${1:playerPos};",
+      "    s.vy = groundY;",
+      "    if (height < 0) height = 0;",
+      "    r3d_shadow(&s, ${3:60} - height / 20 > 20 ? ${3:60} - height / 20 : 20, 110 - height / 6 > 30 ? 110 - height / 6 : 30);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-sort",
+    "category": "3D",
+    "label": "Tiefensortierung für Böden und Plattformen",
+    "prefix": "ps1sort",
+    "description": "Die PS1 hat keinen Z-Buffer: Eine große Bodenfläche wird sonst über eine Figur gemalt, die hinten darauf steht. Sortiert das Mesh nach seinem hintersten Eckpunkt ein – einmal nach mesh_load/mesh_init aufrufen.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "static Mesh ${1:meshGround};",
+    "body": [
+      "/* nach dem hintersten Eckpunkt einsortieren, plus etwas Abstand (z. B. halbe",
+      "   Figurenbreite): was darauf steht, wird immer davor gezeichnet */",
+      "mesh_set_sort(&${1:meshGround}, R3D_SORT_FAR, ${2:40});$0"
+    ]
+  },
+  {
+    "id": "r3d-project",
+    "category": "3D",
+    "label": "Weltpunkt auf den Bildschirm (Namensschild, Zielmarker)",
+    "prefix": "ps1project",
+    "description": "Rechnet einen 3D-Punkt in Bildschirmkoordinaten um, z. B. für Text über einer Figur oder einen Zielrahmen. Nach dem Setzen der Kamera aufrufen.",
+    "context": "function",
+    "modules": [
+      "r3d",
+      "hud"
+    ],
+    "body": [
+      "{",
+      "    VECTOR p = {${1:0}, ${2:-250}, ${3:1000}};",
+      "    int sx, sy, depth = r3d_project(&p, &sx, &sy);",
+      "    if (depth > 0 && sx >= 0 && sx < 320 && sy >= 0 && sy < 240) {",
+      "        hud_line(sx - 8, sy, sx + 8, sy, 255, 255, 0, 1);   /* kleines Fadenkreuz */",
+      "        hud_line(sx, sy - 8, sx, sy + 8, 255, 255, 0, 1);$0",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-collision",
+    "category": "3D",
+    "label": "Kollision: Kugeln und Boxen",
+    "prefix": "ps1collide",
+    "description": "Einfache Tests in Festkomma ohne Wurzel: Abstand zweier Kugeln (quadriert) und Punkt/Kugel in achsparalleler Box. Ergebnis 1 = Treffer.",
+    "context": "function",
+    "globals": "/* Kugel gegen Kugel: Abstand^2 < (r1 + r2)^2 (Werte klein halten: |d| < 46000) */\nstatic int hit_spheres(const VECTOR *a, int ra, const VECTOR *b, int rb)\n{\n    long dx = a->vx - b->vx, dy = a->vy - b->vy, dz = a->vz - b->vz, r = ra + rb;\n    if (dx > r || dx < -r || dy > r || dy < -r || dz > r || dz < -r) return 0;   /* schneller Vortest */\n    return dx * dx + dy * dy + dz * dz < r * r;\n}\n\n/* Kugel (Mittelpunkt p, Radius r) gegen Box min/max */\nstatic int hit_box(const VECTOR *p, int r, const VECTOR *min, const VECTOR *max)\n{\n    return p->vx + r > min->vx && p->vx - r < max->vx &&\n           p->vy + r > min->vy && p->vy - r < max->vy &&\n           p->vz + r > min->vz && p->vz - r < max->vz;\n}",
+    "body": [
+      "{",
+      "    VECTOR player = {0, -100, 0}, coin = {50, -120, 30};",
+      "    VECTOR boxMin = {-100, -200, 400}, boxMax = {100, 0, 600};",
+      "    if (hit_spheres(&player, ${1:60}, &coin, ${2:40})) {",
+      "        /* einsammeln */$0",
+      "    }",
+      "    if (hit_box(&player, ${1:60}, &boxMin, &boxMax)) {",
+      "        /* zurueckschieben, Schaden, ... */",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-move-heading",
+    "category": "3D",
+    "label": "Bewegen in Blickrichtung (Festkomma)",
+    "prefix": "ps1heading",
+    "description": "Drehen mit links/rechts, fahren mit X – Position mit 8 Bit Nachkomma, damit auch langsame Bewegung glatt ist. isin/icos liefern -4096..4096 (= -1..1).",
+    "context": "function",
+    "modules": [
+      "pad",
+      "gfx"
+    ],
+    "globals": "static long ${1:ship}X, ${1:ship}Z;          /* Position * 256 */\nstatic int ${1:ship}Yaw, ${1:ship}Speed;    /* Winkel 0..4095, Tempo * 256 */",
+    "body": [
+      "if (pad_held(0, PADLleft)) ${1:ship}Yaw = (${1:ship}Yaw - ${2:32}) & 4095;",
+      "if (pad_held(0, PADLright)) ${1:ship}Yaw = (${1:ship}Yaw + ${2:32}) & 4095;",
+      "if (pad_held(0, PADRdown) && ${1:ship}Speed < ${3:20} * 256) ${1:ship}Speed += 64;   /* Gas */",
+      "else ${1:ship}Speed -= ${1:ship}Speed >> 5;                                   /* ausrollen */",
+      "${1:ship}X += (isin(${1:ship}Yaw) * ${1:ship}Speed) >> 12;   /* vorne = (sin, cos) */",
+      "${1:ship}Z += (icos(${1:ship}Yaw) * ${1:ship}Speed) >> 12;",
+      "/* zum Zeichnen: pos.vx = ${1:ship}X >> 8; pos.vz = ${1:ship}Z >> 8; rot.vy = ${1:ship}Yaw; */$0"
+    ]
+  },
+  {
+    "id": "r3d-turn-to",
+    "category": "3D",
+    "label": "Zum Ziel drehen (atan2, Winkeldifferenz)",
+    "prefix": "ps1turnto",
+    "description": "Winkel zu einem Zielpunkt bestimmen und den kürzesten Weg dorthin drehen – für KI, Geschütze oder einen Kompass.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "static int ${1:enemy}Yaw;",
+    "body": [
+      "{",
+      "    long dx = ${2:1000} - ${3:0}, dz = ${4:2000} - ${5:0};       /* Ziel - eigene Position (x, z) */",
+      "    int want = r3d_atan2(dx, dz);                       /* 0 = +z, 1024 = +x */",
+      "    int diff = r3d_angle_diff(want, ${1:enemy}Yaw);       /* -2048..2047, kuerzester Weg */",
+      "    if (diff > ${6:24}) diff = ${6:24};                     /* hoechstens so schnell drehen */",
+      "    if (diff < -${6:24}) diff = -${6:24};",
+      "    ${1:enemy}Yaw = (${1:enemy}Yaw + diff) & 4095;$0",
+      "}"
+    ]
+  },
+  {
+    "id": "hud-speedometer",
+    "category": "HUD",
+    "label": "Tacho (Rundinstrument + Ziffern)",
+    "prefix": "ps1tacho",
+    "description": "Rundinstrument mit Skala, roter Bereich ab einem Wert, darunter große 7-Segment-Ziffern. z = OT-Eintrag (klein = vorne).",
+    "context": "function",
+    "modules": [
+      "hud"
+    ],
+    "globals": "static int ${1:speed};   /* z. B. km/h */",
+    "body": [
+      "hud_gauge(${2:268}, ${3:196}, ${4:38}, ${1:speed}, ${5:200}, ${6:160}, 2);   /* Mitte, Radius, Wert, Maximum, rot ab */",
+      "hud_number(${2:268} - 16, ${3:196} + 12, ${1:speed}, 3, 255, 255, 255, 1);$0"
+    ]
+  },
+  {
+    "id": "hud-compass",
+    "category": "HUD",
+    "label": "Richtungspfeil zum Ziel",
+    "prefix": "ps1compass",
+    "description": "Pfeil zeigt, wo ein Ziel relativ zur Blickrichtung liegt (oben = geradeaus), mit Entfernung in Metern.",
+    "context": "function",
+    "modules": [
+      "hud",
+      "r3d"
+    ],
+    "globals": "static VECTOR ${1:playerPos}, ${2:goalPos};\nstatic int ${3:playerYaw};",
+    "body": [
+      "{",
+      "    int dir = r3d_angle_diff(r3d_atan2(${2:goalPos}.vx - ${1:playerPos}.vx, ${2:goalPos}.vz - ${1:playerPos}.vz), ${3:playerYaw}) & 4095;",
+      "    hud_arrow(${4:160}, ${5:30}, 14, dir, 255, 220, 40, 1);",
+      "    hud_number(${4:160} + 22, ${5:30} - 7, r3d_distance(&${1:playerPos}, &${2:goalPos}) / 100, 3, 255, 220, 40, 1);   /* 100 Einheiten = 1 m */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "hud-bar",
+    "category": "HUD",
+    "label": "Energie-/Turbo-Balken",
+    "prefix": "ps1bar",
+    "description": "Balken mit Rahmen und dunklem Hintergrund, z. B. für Lebensenergie oder Turbo.",
+    "context": "function",
+    "modules": [
+      "hud"
+    ],
+    "globals": "static int ${1:energy} = 100;",
+    "body": [
+      "hud_bar(${2:16}, ${3:220}, ${4:100}, ${5:8}, ${1:energy}, ${6:100}, ${7:80}, ${8:255}, ${9:120}, 1);$0"
+    ]
+  },
+  {
+    "id": "loop-vblanks",
+    "category": "Grundgerüst",
+    "label": "Spiellogik unabhängig von der Bildrate",
+    "prefix": "ps1fixedstep",
+    "description": "Die Logik läuft so oft, wie VBlanks vergangen sind: Fällt das Spiel bei vielen Polygonen auf 30 fps, bleibt das Tempo gleich. In die Hauptschleife statt eines einzelnen update().",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "static void update(void)\n{\n    /* ein Logik-Schritt (1/60 s) */\n}",
+    "body": [
+      "{",
+      "    int i, steps = gfx_frame_vblanks();   /* 1 = 60 fps, 2 = 30 fps, ... */",
+      "    for (i = 0; i < steps; i++) {",
+      "        update();",
+      "        if (i + 1 < steps) pad_update();   /* 'gerade gedrueckt' nur im ersten Schritt */",
+      "    }$0",
+      "}"
+    ]
+  },
+  {
+    "id": "debug-perf",
+    "category": "Debug",
+    "label": "Leistungsanzeige (Flächen, CPU-Zeit)",
+    "prefix": "ps1perf",
+    "description": "Zeigt gezeichnete/geprüfte Flächen, belegten Primitive-Puffer und die CPU-Zeit in Bildzeilen (263 = ein ganzes NTSC-Bild). Direkt vor gfx_frame_end() einfügen.",
+    "context": "function",
+    "modules": [
+      "r3d",
+      "gfx"
+    ],
+    "body": [
+      "#ifdef DEBUG",
+      "FntPrint(\"%d/%d FL %d KB %d ZL\\n\", r3d_faces_drawn(), r3d_faces_tested(), gfx_prim_used() >> 10, VSync(1));",
+      "if (gfx_prim_overflow()) FntPrint(\"PRIM-PUFFER VOLL: GFX_PRIMBUF_SIZE erhoehen\\n\");",
+      "#endif$0"
+    ]
+  },
+  {
+    "id": "sound-engine",
+    "category": "Audio",
+    "label": "Motorsound mit Drehzahl",
+    "prefix": "ps1engine",
+    "description": "Ein geloopter Motorklang (VAG-Asset mit \"Schleife\") auf eigener Stimme; die Tonhöhe folgt dem Tempo. 4096 = Originaltonhöhe.",
+    "context": "function",
+    "modules": [
+      "sound"
+    ],
+    "needsAsset": true,
+    "globals": "static SoundSample ${1:engine}Snd;\nstatic int ${2:speed};",
+    "setup": "sound_init();\nsound_load_vag((u_char *)${3:ASSET_ENGINE}, &${1:engine}Snd);\nsound_play(&${1:engine}Snd, SOUND_FX_VOICES, 0x1c00);   /* eigene Stimme hinter den Effekt-Stimmen */",
+    "body": [
+      "sound_set_speed(SOUND_FX_VOICES, &${1:engine}Snd, ${4:2600} + ${2:speed} * ${5:16});   /* Drehzahl = Tonhoehe */$0"
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+# flag_08 materials
+newmtl pole
+Kd 0.750 0.750 0.780
+
+newmtl a
+Kd 1.000 0.850 0.100
+
+newmtl b
+Kd 0.900 0.150 0.100

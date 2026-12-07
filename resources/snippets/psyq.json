@@ -1,0 +1,352 @@
+[
+  {
+    "id": "main-ps1lib",
+    "category": "Grundgerüst",
+    "label": "Hauptschleife mit ps1lib",
+    "prefix": "ps1main",
+    "description": "main() mit Grafik-Initialisierung, Controller und Frame-Schleife.",
+    "context": "file",
+    "modules": ["gfx", "pad"],
+    "body": [
+      "#include <sys/types.h>",
+      "#include <libgte.h>",
+      "#include <libgpu.h>",
+      "#include <libetc.h>",
+      "#include \"ps1lib/gfx.h\"",
+      "#include \"ps1lib/pad.h\"",
+      "",
+      "int main(void)",
+      "{",
+      "    gfx_init(${1:0});                 /* 0 = NTSC, 1 = PAL */",
+      "    gfx_set_clear_color(${2:20}, ${3:20}, ${4:40});",
+      "    pad_init();",
+      "",
+      "    while (1) {",
+      "        pad_update();",
+      "        $0",
+      "        FntPrint(\"FRAME %d\\n\", gfx_frame_count());",
+      "        gfx_frame_end();",
+      "    }",
+      "    return 0;",
+      "}"
+    ]
+  },
+  {
+    "id": "state-machine",
+    "category": "Grundgerüst",
+    "label": "Spielzustände (State Machine)",
+    "prefix": "ps1state",
+    "description": "enum + switch für Titel, Spiel, Pause, Game Over. In die Hauptschleife einsetzen.",
+    "context": "function",
+    "body": [
+      "switch (${1:state}) {",
+      "case STATE_TITLE:",
+      "    /* Titelbildschirm */",
+      "    break;",
+      "case STATE_GAME:",
+      "    /* Spiel aktualisieren und zeichnen */",
+      "    $0",
+      "    break;",
+      "case STATE_PAUSE:",
+      "    break;",
+      "case STATE_GAMEOVER:",
+      "    break;",
+      "}"
+    ],
+    "globals": "typedef enum { STATE_TITLE, STATE_GAME, STATE_PAUSE, STATE_GAMEOVER } GameState;\nstatic GameState state = STATE_TITLE;"
+  },
+  {
+    "id": "pad-ps1lib",
+    "category": "Eingabe",
+    "label": "Controller abfragen (ps1lib)",
+    "prefix": "ps1pad",
+    "description": "Gedrückt halten, einmal drücken und Tastenwiederholung. pad_update() einmal pro Frame aufrufen.",
+    "context": "function",
+    "modules": ["pad"],
+    "body": [
+      "if (pad_held(0, PADLleft))  ${1:x} -= ${2:2};",
+      "if (pad_held(0, PADLright)) ${1:x} += ${2:2};",
+      "if (pad_held(0, PADLup))    ${3:y} -= ${2:2};",
+      "if (pad_held(0, PADLdown))  ${3:y} += ${2:2};",
+      "if (pad_pressed(0, PADRdown)) {   /* X */",
+      "    $0",
+      "}",
+      "if (pad_pressed(0, PADstart)) {",
+      "    /* Pause */",
+      "}"
+    ]
+  },
+  {
+    "id": "pad-raw",
+    "category": "Eingabe",
+    "label": "Controller ohne ps1lib (PadRead)",
+    "prefix": "ps1padraw",
+    "description": "PadInit/PadRead aus libetc mit Erkennung neuer Tastendrücke.",
+    "context": "function",
+    "body": [
+      "static u_long oldPad = 0;",
+      "u_long pad = PadRead(0);              /* Controller 1 = untere 16 Bit */",
+      "u_long pressed = pad & ~oldPad;       /* nur neu gedrueckte Tasten */",
+      "oldPad = pad;",
+      "",
+      "if (pad & PADLleft) { /* links gehalten */ }",
+      "if (pressed & PADRdown) {",
+      "    /* X wurde gerade gedrueckt */",
+      "    $0",
+      "}"
+    ],
+    "setup": "PadInit(0);  /* einmal beim Start */"
+  },
+  {
+    "id": "tim-sprite",
+    "category": "Grafik",
+    "label": "Sprite aus Asset laden und zeichnen",
+    "prefix": "ps1sprite",
+    "description": "TIM-Asset (aus assets.h) in den VRAM laden und jeden Frame als Sprite zeichnen.",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "static GfxTexture ${1:playerTex};",
+      "static int ${1:playerTex}Loaded = 0;",
+      "if (!${1:playerTex}Loaded) {",
+      "    gfx_load_tim(${2:ASSET_PLAYER}, &${1:playerTex});   /* Name siehe build/gen/assets.h */",
+      "    ${1:playerTex}Loaded = 1;",
+      "}",
+      "gfx_sprite(&${1:playerTex}, ${3:100}, ${4:80}, ${5:2});   /* x, y, Tiefe (0 = vorne) */",
+      "$0"
+    ],
+    "needsAsset": true
+  },
+  {
+    "id": "sprite-anim",
+    "category": "Grafik",
+    "label": "Sprite-Animation (Spritesheet)",
+    "prefix": "ps1anim",
+    "description": "Zeigt das aktuelle Einzelbild aus einem horizontalen Spritesheet an.",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "{",
+      "    int frameW  = ${1:32};                              /* Breite eines Einzelbilds */",
+      "    int frames  = ${2:4};                               /* Anzahl Einzelbilder      */",
+      "    int speed   = ${3:6};                               /* VSyncs pro Bild          */",
+      "    int current = (gfx_frame_count() / speed) % frames;",
+      "    gfx_sprite_part(&${4:tex}, ${5:x}, ${6:y}, current * frameW, 0, frameW, ${4:tex}.h, ${7:2});",
+      "}$0"
+    ]
+  },
+  {
+    "id": "rect",
+    "category": "Grafik",
+    "label": "Farbiges Rechteck (TILE)",
+    "prefix": "ps1rect",
+    "description": "Einfarbiges Rechteck über ps1lib, optional halbtransparent.",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "gfx_rect(${1:x}, ${2:y}, ${3:32}, ${4:32}, ${5:255}, ${6:255}, ${7:255}, ${8:5});$0"
+    ]
+  },
+  {
+    "id": "poly-g4",
+    "category": "Grafik",
+    "label": "Farbverlauf-Viereck (POLY_G4)",
+    "prefix": "ps1polyg4",
+    "description": "Viereck mit vier Eckfarben (Gouraud). Gut für Hintergründe und Balken.",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "{",
+      "    POLY_G4 *p = (POLY_G4 *)gfx_alloc(sizeof(POLY_G4));",
+      "    setPolyG4(p);",
+      "    setXYWH(p, ${1:0}, ${2:0}, ${3:GFX_SCREEN_W}, ${4:GFX_SCREEN_H});",
+      "    setRGB0(p, ${5:40}, ${6:20}, ${7:80});      /* oben links  */",
+      "    setRGB1(p, ${5:40}, ${6:20}, ${7:80});      /* oben rechts */",
+      "    setRGB2(p, ${8:10}, ${9:10}, ${10:20});     /* unten links */",
+      "    setRGB3(p, ${8:10}, ${9:10}, ${10:20});     /* unten rechts */",
+      "    addPrim(gfx_ot() + ${11:GFX_OT_LEN - 1}, p);",
+      "}$0"
+    ]
+  },
+  {
+    "id": "fade",
+    "category": "Grafik",
+    "label": "Bildschirm abdunkeln (Fade)",
+    "prefix": "ps1fade",
+    "description": "Legt ein halbtransparentes schwarzes Rechteck über alles. Mit einem Zähler mehrfach für stärkeres Abdunkeln.",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "{",
+      "    int i;",
+      "    for (i = 0; i < ${1:fadeSteps}; i++)",
+      "        gfx_rect_alpha(0, 0, GFX_SCREEN_W, GFX_SCREEN_H, 0, 0, 0, 0);",
+      "}$0"
+    ]
+  },
+  {
+    "id": "print",
+    "category": "Text",
+    "label": "Text ausgeben (FntPrint)",
+    "prefix": "ps1print",
+    "description": "Text in den Debug-Textbereich schreiben (erscheint beim nächsten gfx_frame_end).",
+    "context": "function",
+    "body": [
+      "FntPrint(\"${1:SCORE} %d\\n\", ${2:score});$0"
+    ]
+  },
+  {
+    "id": "textbox",
+    "category": "Text",
+    "label": "Eigener Textbereich",
+    "prefix": "ps1textbox",
+    "description": "Text an fester Position (max. 8 Bereiche). Stream einmal öffnen, dann FntPrint(id, ...).",
+    "context": "function",
+    "modules": ["gfx"],
+    "body": [
+      "static int ${1:hud} = -1;",
+      "if (${1:hud} < 0) ${1:hud} = gfx_text_open(${2:16}, ${3:200}, ${4:288}, ${5:16});   /* x, y, Breite, Hoehe */",
+      "FntPrint(${1:hud}, \"${6:LIVES} %d\", ${7:lives});$0"
+    ]
+  },
+  {
+    "id": "menu-main",
+    "category": "Menüs",
+    "label": "Hauptmenü",
+    "prefix": "ps1menu",
+    "description": "Fertiges Menü mit Auswahlbalken: Einträge, Steuerung (Steuerkreuz/X/Kreis) und Zeichnen. Fügt das Modul ps1lib/menu hinzu.",
+    "context": "function",
+    "modules": ["menu"],
+    "globals": "static const MenuItem mainMenuItems[] = {\n    { \"START GAME\" },\n    { \"OPTIONS\" },\n    { \"CREDITS\" },\n};\nstatic Menu mainMenu;",
+    "setup": "menu_init(&mainMenu, \"MAIN MENU\", mainMenuItems, 3, 104, 96, 112);   /* einmal beim Start */",
+    "body": [
+      "{",
+      "    int choice = menu_update(&${1:mainMenu});",
+      "    if (choice == 0) { /* START GAME */ $0 }",
+      "    if (choice == 1) { /* OPTIONS */ }",
+      "    if (choice == 2) { /* CREDITS */ }",
+      "    menu_draw(&${1:mainMenu});",
+      "}"
+    ]
+  },
+  {
+    "id": "menu-options",
+    "category": "Menüs",
+    "label": "Optionsmenü mit Werten",
+    "prefix": "ps1options",
+    "description": "Menü mit Einträgen, die man mit links/rechts ändert (z. B. Schwierigkeit, Lautstärke).",
+    "context": "function",
+    "modules": ["menu"],
+    "globals": "static int difficulty = 1;\nstatic int volume = 8;\nstatic const char *const difficultyNames[] = { \"EASY\", \"NORMAL\", \"HARD\" };\nstatic const MenuItem optionItems[] = {\n    { \"DIFFICULTY\", &difficulty, 0, 2, difficultyNames },\n    { \"VOLUME\",     &volume,     0, 10, 0 },\n    { \"BACK\" },\n};\nstatic Menu optionMenu;",
+    "setup": "menu_init(&optionMenu, \"OPTIONS\", optionItems, 3, 64, 96, 192);   /* einmal beim Start */",
+    "body": [
+      "{",
+      "    int choice = menu_update(&${1:optionMenu});",
+      "    if (${1:optionMenu}.changed) { /* ein Wert wurde geaendert */ }",
+      "    if (choice == 2 || choice == MENU_BACK) { /* zurueck */ $0 }",
+      "    menu_draw(&${1:optionMenu});",
+      "}"
+    ]
+  },
+  {
+    "id": "menu-yesno",
+    "category": "Menüs",
+    "label": "Ja/Nein-Abfrage",
+    "prefix": "ps1yesno",
+    "description": "Kleine Bestätigungsabfrage (z. B. „Spiel beenden?“).",
+    "context": "function",
+    "modules": ["menu"],
+    "globals": "static const MenuItem yesNoItems[] = { { \"YES\" }, { \"NO\" } };\nstatic Menu yesNoMenu;",
+    "setup": "menu_init(&yesNoMenu, \"QUIT GAME?\", yesNoItems, 2, 112, 96, 96);",
+    "body": [
+      "{",
+      "    int choice = menu_update(&yesNoMenu);",
+      "    if (choice == 0) { /* JA */ $0 }",
+      "    if (choice == 1 || choice == MENU_BACK) { /* NEIN */ }",
+      "    menu_draw(&yesNoMenu);",
+      "}"
+    ]
+  },
+  {
+    "id": "menu-raw",
+    "category": "Menüs",
+    "label": "Menü ohne ps1lib",
+    "prefix": "ps1menuraw",
+    "description": "Minimal-Menü nur mit FntPrint und PadRead, ohne Hilfsbibliothek.",
+    "context": "function",
+    "body": [
+      "{",
+      "    static const char *items[] = { \"${1:START}\", \"${2:OPTIONS}\", \"${3:QUIT}\" };",
+      "    static int cursor = 0;",
+      "    static u_long old = 0;",
+      "    u_long pad = PadRead(0), hit = pad & ~old;",
+      "    int i;",
+      "    old = pad;",
+      "    if (hit & PADLdown) cursor = (cursor + 1) % 3;",
+      "    if (hit & PADLup)   cursor = (cursor + 2) % 3;",
+      "    for (i = 0; i < 3; i++) FntPrint(\"%s %s\\n\\n\", i == cursor ? \">\" : \" \", items[i]);",
+      "    if (hit & PADRdown) {",
+      "        /* Eintrag 'cursor' wurde gewaehlt */",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "cd-read",
+    "category": "CD",
+    "label": "Datei von CD laden",
+    "prefix": "ps1cdread",
+    "description": "Sucht eine Datei auf der CD und liest sie in einen Puffer. Dateiname z. B. DISC_LEVEL1 aus assets.h oder \"\\\\LEVEL1.BIN;1\".",
+    "context": "file",
+    "body": [
+      "#include <libcd.h>",
+      "",
+      "/* Liest eine CD-Datei in buf (Groesse auf 2048 Byte aufgerundet). Gibt die Dateigroesse zurueck, 0 bei Fehler. */",
+      "static int ${1:cd_load_file}(char *name, u_long *buf)",
+      "{",
+      "    CdlFILE file;",
+      "    int sectors;",
+      "",
+      "    if (CdSearchFile(&file, name) == 0) return 0;         /* nicht gefunden */",
+      "    sectors = (file.size + 2047) / 2048;",
+      "    CdControl(CdlSetloc, (u_char *)&file.pos, 0);",
+      "    CdRead(sectors, buf, CdlModeSpeed);",
+      "    if (CdReadSync(0, 0) < 0) return 0;                    /* warten bis fertig */",
+      "    return file.size;",
+      "}",
+      "$0"
+    ],
+    "setup": "CdInit();   /* einmal beim Start, nach ResetGraph/gfx_init */"
+  },
+  {
+    "id": "vag-play",
+    "category": "Audio",
+    "label": "Soundeffekt (VAG) abspielen",
+    "prefix": "ps1sound",
+    "description": "Lädt einen VAG-Soundeffekt aus assets.h in den Soundspeicher und spielt ihn ab. Fügt das Modul ps1lib/sound hinzu.",
+    "context": "function",
+    "modules": ["sound", "pad"],
+    "globals": "static SoundSample ${1:sfx};",
+    "setup": "sound_init();\nsound_load_vag((u_char *)${2:ASSET_JUMP}, &${1:sfx});   /* Name siehe build/gen/assets.h */",
+    "body": [
+      "if (pad_pressed(0, PADRdown)) sound_play(&${1:sfx}, ${3:0}, ${4:0x3fff});   /* Stimme 0-23, Lautstaerke */$0"
+    ],
+    "needsAsset": true
+  },
+  {
+    "id": "str-file",
+    "category": "Video",
+    "label": "Video-Eintrag (STRFILE)",
+    "prefix": "ps1strfile",
+    "description": "Erzeugt den STRFILE-Eintrag für ein Video-Asset (Auflösung und Bildanzahl stammen automatisch aus dem Build). Zum Abspielen wird ein STR-Player wie strplay.c benötigt.",
+    "context": "function",
+    "body": [
+      "/* Makro aus build/gen/assets.h: { \"\\\\INTRO.STR;1\", Breite, Hoehe, Bilder } */",
+      "/* benoetigt strplay.c/strplay.h (STRFILE, PlayStr) von Lameguy64 */",
+      "static STRFILE ${1:intro} = STRFILE_${2:INTRO};",
+      "PlayStr(${1:intro}.Xres, ${1:intro}.Yres, 0, 0, &${1:intro});$0"
+    ],
+    "needsAsset": true
+  }
+]

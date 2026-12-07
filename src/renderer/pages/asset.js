@@ -1,0 +1,366 @@
+// Asset editor page: conversion options per type, preview and ready-to-use code.
+import { h, icon, formatBytes, debounce } from '../dom.js';
+import { api, bus, state, errorMessage } from '../api.js';
+import { openPage, closePage, refreshPage, insertIntoLastFile } from '../workbench.js';
+import { confirm, toast } from '../dialogs.js';
+
+export function openAssetPage(id) {
+  openPage('asset:' + id, id, (el) => render(el, id), 'assets');
+}
+
+function field(label, control, hint) {
+  return h('label', { class: 'field' }, h('span', null, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
+}
+
+function select(value, options, onchange) {
+  return h('select', { class: 'ui-input', onchange: (e) => onchange(e.target.value) },
+    options.map(([v, l]) => h('option', { value: v, selected: String(v) === String(value) }, l)));
+}
+
+function number(value, onchange, attrs = {}) {
+  return h('input', { class: 'ui-input', type: 'number', value, ...attrs, oninput: (e) => onchange(Number(e.target.value)) });
+}
+
+function checkbox(checked, label, onchange) {
+  return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked, onchange: (e) => onchange(e.target.checked) }), h('span', null, label));
+}
+
+function macroName(id) {
+  return id.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
+}
+
+function usageCode(a) {
+  const M = macroName(a.id);
+  if (a.type === 'tim' && a.embed) {
+    return `static GfxTexture ${a.id}Tex;\ngfx_load_tim(ASSET_${M}, &${a.id}Tex);      /* einmal laden */\ngfx_sprite(&${a.id}Tex, 100, 80, 2);        /* jeden Frame zeichnen */`;
+  }
+  if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit CdSearchFile(DISC_${M}) laden, dann gfx_load_tim() */`;
+  if (a.type === 'vag') return `static SoundSample ${a.id}Snd;\nsound_init();                                       /* einmal */\nsound_load_vag((u_char *)ASSET_${M}, &${a.id}Snd);  /* einmal */\nsound_play(&${a.id}Snd, 0, 0x3fff);                  /* abspielen */`;
+  if (a.type === 'xa') return `/* XA-Musik auf der CD: DISC_${M}\n   File ${a.options.file}, Channel ${a.options.channel} - mit CdlSetfilter auswählen und CdlReadS abspielen. */`;
+  if (a.type === 'mesh' && a.embed) {
+    const tex = a.options.texture ? `\nmesh_set_texture(&${a.id}Mesh, &${a.options.texture}Tex);   /* Textur vorher mit gfx_load_tim laden */` : '';
+    const draw = a.options.frames && a.options.frames !== 'none'
+      ? `r3d_draw_mesh_anim(&${a.id}Mesh, bild, naechstes, t, &pos, &rot);  /* Vertex-Animation, t = 0..4096 */`
+      : a.options.bones
+        ? `skel_draw(&${a.id}Skel, &pos, &rot);   /* Bones: siehe Snippet „Skelett-Animation“ */`
+        : `r3d_draw_mesh(&${a.id}Mesh, &pos, &rot);         /* jeden Frame */`;
+    return `#include "ps1lib/r3d.h"\nstatic Mesh ${a.id}Mesh;\nmesh_load(&${a.id}Mesh, ASSET_${M});              /* einmal */${tex}\n${draw}`;
+  }
+  if (a.type === 'str') return `static STRFILE ${a.id}Video = STRFILE_${M};   /* Größe und Bildanzahl automatisch */\nPlayStr(${a.id}Video.Xres, ${a.id}Video.Yres, 0, 0, &${a.id}Video);`;
+  return a.embed ? `extern: ASSET_${M} (Daten), ASSET_${M}_SIZE (Größe in Byte)` : `/* Auf der CD: DISC_${M} */`;
+}
+
+function render(el, id) {
+  const project = state.project;
+  const original = project && project.config.assets.find((a) => a.id === id);
+  if (!original) {
+    el.append(h('div', { class: 'page' }, h('p', null, 'Dieses Asset existiert nicht mehr.')));
+    return;
+  }
+  const a = JSON.parse(JSON.stringify(original));
+  const types = state.assetTypes;
+  const preview = h('div', { class: 'asset-preview' }, h('div', { class: 'muted' }, 'Lade Vorschau …'));
+  const status = h('div', { class: 'asset-status muted' });
+  let currentId = a.id;
+
+  const save = debounce(async () => {
+    try {
+      const p = await api('assets:update', { ...a, originalId: currentId });
+      state.project = p;
+      if (a.id !== currentId) {
+        const oldId = currentId;
+        currentId = a.id;
+        bus.emit('projectUpdated');
+        closePage('asset:' + oldId);
+        openAssetPage(a.id);
+        return;
+      }
+      bus.emit('projectUpdated');
+      status.textContent = 'Gespeichert. Wird beim nächsten Build konvertiert.';
+      codeBox.textContent = usageCode(a);
+    } catch (err) {
+      status.textContent = errorMessage(err);
+    }
+  }, 400);
+
+  const set = (path, value) => {
+    if (path.startsWith('options.')) a.options[path.slice(8)] = value;
+    else a[path] = value;
+    save();
+  };
+
+  const opts = a.options;
+  const typeFields = [];
+  if (a.type === 'tim') {
+    const manual = opts.placement === 'manual';
+    const posFields = h('div', { class: 'grid4', style: { display: manual ? '' : 'none' } },
+      field('X (VRAM)', number(opts.x, (v) => set('options.x', v), { min: 0, max: 1023, step: 16 })),
+      field('Y (VRAM)', number(opts.y, (v) => set('options.y', v), { min: 0, max: 511 })),
+      field('CLUT X', number(opts.clutX, (v) => set('options.clutX', v), { min: 0, max: 1008, step: 16 })),
+      field('CLUT Y', number(opts.clutY, (v) => set('options.clutY', v), { min: 0, max: 511 })));
+    typeFields.push(
+      h('div', { class: 'grid2' },
+        field('Farbtiefe', select(opts.bpp, [[4, '4 bpp – 16 Farben (sparsam)'], [8, '8 bpp – 256 Farben'], [16, '16 bpp – Direktfarbe']], (v) => set('options.bpp', Number(v)))),
+        field('Transparenz', select(opts.transparency, [['alpha', 'Alpha-Kanal des Bildes'], ['black', 'Schwarz = durchsichtig'], ['magenta', 'Magenta (#FF00FF) = durchsichtig'], ['none', 'keine']], (v) => set('options.transparency', v)))),
+      h('div', { class: 'grid2' },
+        field('VRAM-Platzierung', select(opts.placement || 'auto', [['auto', 'Automatisch (empfohlen)'], ['manual', 'Manuell']], (v) => { set('options.placement', v); posFields.style.display = v === 'manual' ? '' : 'none'; })),
+        h('div', { class: 'checks' },
+          checkbox(Boolean(opts.dither), 'Dithering bei Farbreduktion', (v) => set('options.dither', v)),
+          checkbox(Boolean(opts.semiTransparent), 'Halbtransparent (STP-Bit)', (v) => set('options.semiTransparent', v)))),
+      posFields,
+    );
+  } else if (a.type === 'vag') {
+    typeFields.push(h('div', { class: 'grid2' },
+      field('Abtastrate', select(opts.rate, [[44100, '44100 Hz (beste Qualität)'], [32000, '32000 Hz'], [22050, '22050 Hz (empfohlen)'], [11025, '11025 Hz (klein)'], [8000, '8000 Hz']], (v) => set('options.rate', Number(v))), 'Niedriger = weniger Soundspeicher (512 KB gesamt).'),
+      h('div', { class: 'checks' }, checkbox(Boolean(opts.loop), 'In Schleife abspielen', (v) => set('options.loop', v)))));
+  } else if (a.type === 'xa') {
+    typeFields.push(h('div', { class: 'grid4' },
+      field('Abtastrate', select(opts.rate, [[37800, '37800 Hz'], [18900, '18900 Hz']], (v) => set('options.rate', Number(v)))),
+      field('Kanäle', select(opts.channels, [[2, 'Stereo'], [1, 'Mono']], (v) => set('options.channels', Number(v)))),
+      field('XA-File', number(opts.file, (v) => set('options.file', v), { min: 0, max: 255 })),
+      field('XA-Channel', number(opts.channel, (v) => set('options.channel', v), { min: 0, max: 31 }))));
+  } else if (a.type === 'str') {
+    const preset = `${opts.width}x${opts.height}`;
+    typeFields.push(
+      h('div', { class: 'grid4' },
+        field('Auflösung', select(preset, [['320x240', '320 × 240'], ['256x240', '256 × 240'], ['320x224', '320 × 224'], ['160x120', '160 × 120'], ['640x480', '640 × 480']], (v) => { const [w, hh] = v.split('x').map(Number); a.options.width = w; set('options.height', hh); })),
+        field('Bilder/s', select(opts.fps, [[15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30']], (v) => set('options.fps', Number(v)))),
+        field('CD-Geschwindigkeit', select(opts.speed, [[2, '2× (empfohlen)'], [1, '1×']], (v) => set('options.speed', Number(v)))),
+        field('Audio', select(`${opts.rate}/${opts.channels}`, [['37800/2', '37800 Hz Stereo'], ['37800/1', '37800 Hz Mono'], ['18900/2', '18900 Hz Stereo'], ['18900/1', '18900 Hz Mono']], (v) => { const [r, c] = v.split('/').map(Number); a.options.rate = r; set('options.channels', c); }))),
+      h('small', { class: 'muted' }, 'Höhere Auflösung oder Bildrate braucht mehr Datenrate; 2× CD-Geschwindigkeit erlaubt ca. 300 KB/s.'),
+    );
+  } else if (a.type === 'mesh' && !/\.psm$/i.test(a.source)) {
+    const textures = project.config.assets.filter((x) => x.type === 'tim');
+    typeFields.push(
+      h('div', { class: 'grid4' },
+        field('Skalierung', number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), 'OBJ-Einheit → PS1-Einheiten'),
+        field('Achsen', select(opts.axis, [['y-up', 'Y oben (Blender u. a.)'], ['none', 'unverändert']], (v) => set('options.axis', v))),
+        field('Ursprung', select(opts.origin, [['keep', 'wie in der Datei'], ['center', 'Mittelpunkt'], ['bottom', 'Mitte, auf dem Boden']], (v) => set('options.origin', v))),
+        field('Textur', select(opts.texture || '', [['', 'keine (Materialfarben)'], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v)))),
+      h('div', { class: 'grid4' },
+        field('Beleuchtung', select(opts.lighting, [['baked', 'eingebacken'], ['none', 'keine']], (v) => set('options.lighting', v))),
+        field('Schattierung', select(opts.shading, [['smooth', 'weich (Gouraud)'], ['flat', 'flach']], (v) => set('options.shading', v))),
+        field('Umgebungslicht %', number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
+        field('Vertex-Animation', select(Array.isArray(opts.frames) ? 'list' : opts.frames || 'none',
+          [['none', 'keine'], ['sequence', 'Bildfolge (name_0001.obj …)'], ...(Array.isArray(opts.frames) ? [['list', `Liste (${opts.frames.length} Dateien)`]] : [])],
+          (v) => { if (v !== 'list') set('options.frames', v); }))),
+      h('div', { class: 'checks' },
+        checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v)),
+        checkbox(Boolean(opts.bones), 'OBJ-Objekte/Gruppen als Bones', (v) => set('options.bones', v))),
+      h('small', { class: 'muted' }, 'Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest.'),
+    );
+  }
+
+  const discOnly = types[a.type] && types[a.type].discOnly;
+  const codeBox = h('pre', { class: 'code-box' }, usageCode(a));
+
+  // types that can be made from this source file (e.g. a WAV can become a VAG sound effect or XA music)
+  const srcExt = (/\.[^./\\]+$/.exec(a.source) || [''])[0].toLowerCase();
+  const typeChoices = Object.entries(types).filter(([k, t]) => k === a.type || k === 'raw' || (t.inputs || []).includes(srcExt));
+  const changeType = async (v) => {
+    if (v === a.type) return;
+    try {
+      const defaults = await api('assets:defaults');
+      const t = types[v];
+      a.type = v;
+      a.options = { ...(defaults[v] || {}) };
+      a.embed = Boolean(t.embed) && !t.discOnly;
+      a.disc = Boolean(t.disc) || Boolean(t.discOnly);
+      const ext = t.ext || srcExt.slice(1) || 'BIN';
+      a.discName = a.discName.replace(/\.[^.]*$/, '') + '.' + ext.toUpperCase();
+      state.project = await api('assets:update', { ...a, originalId: currentId });
+      bus.emit('projectUpdated');
+      refreshPage('asset:' + currentId);
+    } catch (err) {
+      status.textContent = errorMessage(err);
+    }
+  };
+
+  el.append(
+    h('div', { class: 'page asset-page' },
+      h('div', { class: 'page-head' },
+        h('h1', null, a.id),
+        h('span', { class: 'chip' }, (types[a.type] || {}).label || a.type),
+        h('div', { class: 'spacer' }),
+        h('button', { class: 'btn', onclick: () => bus.emit('command', 'convertAssets') }, icon('refresh'), 'Jetzt konvertieren'),
+        h('button', { class: 'btn danger', onclick: async () => {
+          if (!(await confirm('Asset entfernen', `${a.id} aus dem Projekt entfernen? Die Quelldatei bleibt erhalten.`, 'Entfernen', true))) return;
+          state.project = await api('assets:remove', currentId);
+          bus.emit('projectUpdated');
+          closePage('asset:' + currentId);
+        } }, icon('trash'), 'Entfernen')),
+      h('div', { class: 'asset-layout' },
+        h('div', { class: 'form' },
+          h('div', { class: 'grid2' },
+            field('Name (ID im Code)', h('input', { class: 'ui-input', value: a.id, onchange: (e) => { const v = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '_'); if (v) set('id', v); } }), `Im Code: ASSET_${macroName(a.id)} / DISC_${macroName(a.id)}`),
+            field('Quelle', h('input', { class: 'ui-input', value: a.source, readonly: true }))),
+          typeChoices.length > 1
+            ? h('div', { class: 'grid2' },
+              field('Verwenden als', select(a.type, typeChoices.map(([k, t]) => [k, t.label]), changeType),
+                a.type === 'vag' ? 'Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.' : a.type === 'xa' ? 'XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher.' : null))
+            : null,
+          h('div', { class: 'grid2' },
+            h('div', { class: 'checks' },
+              checkbox(Boolean(a.embed) && !discOnly, 'In die EXE einbetten', (v) => set('embed', v)),
+              checkbox(Boolean(a.disc) || discOnly, 'Als Datei auf die CD', (v) => set('disc', v))),
+            field('Dateiname auf der CD', h('input', { class: 'ui-input', value: a.discName, maxlength: 12, onchange: (e) => set('discName', e.target.value.toUpperCase()) }), '8.3-Format, z. B. INTRO.STR')),
+          discOnly ? h('small', { class: 'muted' }, `${(types[a.type] || {}).label}: wird immer von der CD gestreamt.`) : null,
+          h('h3', null, 'Konvertierung'),
+          typeFields,
+          status,
+          h('h3', null, 'So verwendest du es'),
+          codeBox,
+          h('div', { class: 'row' },
+            h('button', { class: 'btn small', onclick: () => { navigator.clipboard.writeText(codeBox.textContent); toast('Kopiert', 'success', 1500); } }, 'Kopieren'),
+            h('button', { class: 'btn small', onclick: () => insertIntoLastFile(codeBox.textContent.replace(/[$}\\]/g, '\\$&')) }, 'In zuletzt geöffnete Datei einfügen')),
+        ),
+        preview,
+      ),
+    ),
+  );
+
+  api('assets:preview', currentId).then((p) => {
+    preview.textContent = '';
+    if (!p.sourceExists) {
+      preview.append(h('div', { class: 'warn-box' }, icon('warn'), `Quelldatei fehlt: ${a.source}`));
+      return;
+    }
+    const m = p.meta || {};
+    if (a.type === 'tim') {
+      const imgs = h('div', { class: 'img-compare' });
+      if (p.source) imgs.append(h('figure', null, h('img', { src: p.source, class: 'pixelated' }), h('figcaption', null, 'Original')));
+      if (p.output) imgs.append(h('figure', null, h('img', { src: p.output, class: 'pixelated' }), h('figcaption', null, `PS1 (${p.tim.bpp} bpp)`)));
+      preview.append(imgs);
+      if (p.tim) {
+        preview.append(h('table', { class: 'kv' },
+          h('tr', null, h('td', null, 'Größe'), h('td', null, `${m.width || p.tim.width} × ${m.height || p.tim.height} px`)),
+          h('tr', null, h('td', null, 'VRAM'), h('td', null, `${p.tim.x}, ${p.tim.y}` + (p.tim.bpp !== 16 ? `  ·  CLUT ${p.tim.clutX}, ${p.tim.clutY}` : ''))),
+          m.colors !== undefined ? h('tr', null, h('td', null, 'Farben'), h('td', null, m.reduced ? `${m.sourceColors} → ${m.colors} (reduziert)` : `${m.colors}`)) : null,
+          m.size ? h('tr', null, h('td', null, 'Dateigröße'), h('td', null, formatBytes(m.size))) : null));
+      } else {
+        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+      }
+      for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
+    } else if (a.type === 'mesh') {
+      if (!p.mesh) {
+        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+        return;
+      }
+      preview.append(meshViewer(p.mesh));
+      const rows = [
+        ['Flächen', `${m.faces} (${m.quads ?? '?'} Vierecke, ${m.triangles ?? '?'} Dreiecke)`],
+        ['Vertices', String(m.vertices)],
+      ];
+      if (m.textured !== undefined) rows.push(['Texturiert', m.texture ? `${m.textured} Flächen, Textur ${m.texture.width} × ${m.texture.height}` : 'nein']);
+      if (m.frames > 1) rows.push(['Animationsbilder', String(m.frames)]);
+      if ((m.bones || []).length) rows.push(['Bones', m.bones.map((b, i) => `${i} ${b.name} (${b.count})`).join(', ')]);
+      rows.push(['Radius', String(m.radius)]);
+      if (m.bbox) rows.push(['Begrenzung', `${m.bbox[0].join(', ')} … ${m.bbox[1].join(', ')}`]);
+      if (m.size || p.size) rows.push(['Dateigröße', formatBytes(m.size || p.size)]);
+      preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
+      for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
+    } else {
+      const rows = [];
+      if (m.size) rows.push(['Größe', formatBytes(m.size)]);
+      if (m.frames) rows.push(['Bilder', `${m.frames} (${(m.frames / (a.options.fps || 15)).toFixed(1)} s)`]);
+      if (m.width) rows.push(['Video', `${m.width} × ${m.height}`]);
+      if (a.type === 'vag' && m.size) rows.push(['Soundspeicher', `${((m.size / (512 * 1024)) * 100).toFixed(1)} % von 512 KB`]);
+      preview.append(rows.length ? h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))) : h('div', { class: 'muted' }, 'Noch nicht konvertiert.'));
+    }
+  }).catch((err) => {
+    preview.textContent = errorMessage(err);
+  });
+
+  const off = bus.on('assetsConverted', () => refreshPage('asset:' + currentId));
+  return off;
+}
+
+/** Small software renderer for PSM meshes: painter's algorithm, baked colours, drag to rotate, plays vertex animation. */
+function meshViewer(mesh) {
+  const W = 360;
+  const H = 280;
+  const canvas = h('canvas', { width: W, height: H, class: 'mesh-view', title: 'Ziehen zum Drehen' });
+  const ctx = canvas.getContext('2d');
+  let yaw = 0.6;
+  let pitch = 0.35;
+  let drag = null;
+  let auto = true;
+  let wire = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+    auto = false;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+    pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + (e.clientY - drag.y) * 0.01));
+  });
+  canvas.addEventListener('pointerup', () => (drag = null));
+  canvas.addEventListener('dblclick', () => (wire = !wire));
+  const radius = Math.max(1, mesh.radius);
+  const dist = radius * 2.6;
+  const focal = (H / 2) / Math.tan(0.45);
+  const start = performance.now();
+  const frame = () => {
+    if (!canvas.isConnected) {
+      if (performance.now() - start > 2000) return;
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (auto) yaw += 0.01;
+    const t = (performance.now() - start) / 1000;
+    const nf = mesh.frames.length;
+    const ft = nf > 1 ? (t * 10) % nf : 0;
+    const fa = mesh.frames[Math.floor(ft)];
+    const fb = mesh.frames[(Math.floor(ft) + 1) % nf];
+    const k = ft - Math.floor(ft);
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    // PS1 axes (y down, z forward): rotate around y, then tilt around x, camera looks along +z
+    const pts = fa.map((a, i) => {
+      const b = fb[i];
+      const x0 = a[0] + (b[0] - a[0]) * k;
+      const y0 = a[1] + (b[1] - a[1]) * k;
+      const z0 = a[2] + (b[2] - a[2]) * k;
+      const x1 = x0 * cy - z0 * sy;
+      const z1 = x0 * sy + z0 * cy;
+      const y2 = y0 * cp - z1 * sp;
+      const z2 = y0 * sp + z1 * cp + dist;
+      return [W / 2 + (x1 * focal) / z2, H / 2 + (y2 * focal) / z2, z2];
+    });
+    const list = [];
+    for (const f of mesh.faces) {
+      const q = f.v.map((i) => pts[i]);
+      const nclip = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]);
+      if (nclip <= 0 && !(f.flags & 8) && !wire) continue;
+      list.push({ f, q, z: q.reduce((s, p) => s + p[2], 0) / q.length });
+    }
+    list.sort((p1, p2) => p2.z - p1.z);
+    ctx.fillStyle = '#1b1d23';
+    ctx.fillRect(0, 0, W, H);
+    for (const { f, q } of list) {
+      const c = f.col.reduce((s, x) => [s[0] + x[0], s[1] + x[1], s[2] + x[2]], [0, 0, 0]).map((x) => Math.round(x / f.col.length));
+      ctx.beginPath();
+      // PS1 quad order 0 1 3 2 around the outline
+      const outline = q.length === 4 ? [q[0], q[1], q[3], q[2]] : q;
+      outline.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      if (wire) {
+        ctx.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+        ctx.fill();
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return h('figure', { class: 'mesh-figure' }, canvas, h('figcaption', null, 'Vorschau mit eingebackenen Farben – ziehen zum Drehen, Doppelklick: Drahtgitter'));
+}

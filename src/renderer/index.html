@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'">
+  <title>PS1 IDE</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header id="toolbar"></header>
+  <div id="workbench">
+    <nav id="activitybar"></nav>
+    <aside id="sidebar"></aside>
+    <div id="sash-sidebar" class="sash v"></div>
+    <main id="main">
+      <div id="tabs"></div>
+      <div id="editor-area">
+        <div id="editor" style="display:none"></div>
+        <div id="page" style="display:none"></div>
+      </div>
+      <div id="sash-panel" class="sash h"></div>
+      <section id="panel"></section>
+    </main>
+  </div>
+  <footer id="statusbar"></footer>
+  <div id="drop-overlay"><div>Dateien hier ablegen – Bilder, Sounds und Videos werden als Assets aufgenommen</div></div>
+  <div id="modal-root"></div>
+  <div id="toasts"></div>
+</body>
+</html>

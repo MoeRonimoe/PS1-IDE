@@ -1,0 +1,214 @@
+{
+  "assets": [
+    {
+      "id": "platform_tex",
+      "type": "tim",
+      "source": "assets/platform.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PLATFORM.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "crate_tex",
+      "type": "tim",
+      "source": "assets/crate.png",
+      "embed": true,
+      "disc": false,
+      "discName": "CRATE_TE.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "hero",
+      "type": "mesh",
+      "source": "assets/hero.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "HERO.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "platform",
+      "type": "mesh",
+      "source": "assets/platform.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PLATFORM.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "platform_tex",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "platform_big",
+      "type": "mesh",
+      "source": "assets/platform.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PLATFORM.PSM",
+      "options": {
+        "scale": 200,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "platform_tex",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "crate",
+      "type": "mesh",
+      "source": "assets/crate.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CRATE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "crate_tex",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "gem",
+      "type": "mesh",
+      "source": "assets/gem.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GEM.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "flag",
+      "type": "mesh",
+      "source": "assets/flag_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FLAG.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence"
+      }
+    },
+    {
+      "id": "jump",
+      "type": "vag",
+      "source": "assets/jump.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "JUMP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "land",
+      "type": "vag",
+      "source": "assets/land.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "LAND.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "collect",
+      "type": "vag",
+      "source": "assets/collect.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "COLLECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "goal",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GOAL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "fall",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FALL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "ps1ide",
+  "productName": "PS1 IDE",
+  "version": "0.1.0",
+  "description": "All-in-one development environment for PlayStation 1 homebrew (PSYQ / PSn00bSDK)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MoeRonimoe/PS1-IDE.git"
+  },
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "build:renderer": "node scripts/build-renderer.mjs",
+    "watch:renderer": "node scripts/build-renderer.mjs --watch",
+    "start": "node scripts/build-renderer.mjs && electron .",
+    "dev": "node scripts/build-renderer.mjs --dev && electron .",
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "monaco-editor": "^0.58.0",
+    "yauzl": "^3.4.0"
+  },
+  "allowScripts": {
+    "electron@45.6.1": true,
+    "esbuild@0.28.2": true
+  }
+}

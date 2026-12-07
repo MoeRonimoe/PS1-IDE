@@ -1,0 +1,199 @@
+{
+  "assets": [
+    {
+      "id": "track_tex",
+      "type": "tim",
+      "source": "assets/track.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TRACK_TE.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "car_red",
+      "type": "mesh",
+      "source": "assets/car_red.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CAR_RED.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "car_blue",
+      "type": "mesh",
+      "source": "assets/car_blue.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CAR_BLUE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "car_green",
+      "type": "mesh",
+      "source": "assets/car_green.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CAR_GREE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "mesh",
+      "source": "assets/tree.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TREE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "smooth",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "tree_low",
+      "type": "mesh",
+      "source": "assets/tree_low.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TREE_LOW.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "cone",
+      "type": "mesh",
+      "source": "assets/cone.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CONE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "engine",
+      "type": "vag",
+      "source": "assets/engine.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ENGINE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": true
+      }
+    },
+    {
+      "id": "beep",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BEEP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "go",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GO.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "bump",
+      "type": "vag",
+      "source": "assets/land.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BUMP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "lap",
+      "type": "vag",
+      "source": "assets/collect.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "LAP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    }
+  ]
+}

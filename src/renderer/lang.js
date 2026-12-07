@@ -1,0 +1,323 @@
+// C language support: PSYQ/ps1lib completions, hover, signature help and smart snippet insertion.
+import { monaco } from './workbench.js';
+import { api, state, bus, errorMessage } from './api.js';
+import { confirm, toast } from './dialogs.js';
+
+const LIB_HEADERS = {
+  gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
+  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h',
+};
+// keep in sync with MODULE_DEPS in src/main/project.js
+const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'] };
+
+let index = { functions: [], macros: [], types: [] };
+let byName = new Map();
+let assetMacros = [];
+
+/** ps1lib API (documented here so hover works even before the module is in the project). */
+const PS1LIB = [
+  ['gfx_init', 'void', 'int pal', 'Grafik initialisieren: Double-Buffer, Ordering Table, Debug-Font. pal: 0 = NTSC, 1 = PAL.', 'ps1lib/gfx.h'],
+  ['gfx_set_clear_color', 'void', 'u_char r, u_char g, u_char b', 'Hintergrundfarbe, mit der jeder Frame gelöscht wird.', 'ps1lib/gfx.h'],
+  ['gfx_frame_end', 'void', 'void', 'Frame abschließen: zeichnen, auf VSync warten, Puffer tauschen.', 'ps1lib/gfx.h'],
+  ['gfx_ot', 'u_long *', 'void', 'Ordering Table des aktuellen Frames (für eigene Primitive mit addPrim).', 'ps1lib/gfx.h'],
+  ['gfx_alloc', 'void *', 'int size', 'Speicher für ein Primitive im aktuellen Frame reservieren.', 'ps1lib/gfx.h'],
+  ['gfx_frame_count', 'int', 'void', 'Anzahl der bisher gezeichneten Frames.', 'ps1lib/gfx.h'],
+  ['gfx_text_open', 'int', 'int x, int y, int w, int h', 'Eigenen Textbereich öffnen; Rückgabe = Stream-ID für FntPrint(id, …).', 'ps1lib/gfx.h'],
+  ['gfx_load_tim', 'int', 'u_long *tim, GfxTexture *tex', 'TIM aus dem Speicher (z. B. ASSET_PLAYER) in den VRAM laden.', 'ps1lib/gfx.h'],
+  ['gfx_rect', 'void', 'int x, int y, int w, int h, u_char r, u_char g, u_char b, int z', 'Einfarbiges Rechteck. z: 0 = vorne.', 'ps1lib/gfx.h'],
+  ['gfx_rect_alpha', 'void', 'int x, int y, int w, int h, u_char r, u_char g, u_char b, int z', 'Halbtransparentes Rechteck (50 %).', 'ps1lib/gfx.h'],
+  ['gfx_sprite', 'void', 'const GfxTexture *t, int x, int y, int z', 'Textur 1:1 als Sprite zeichnen.', 'ps1lib/gfx.h'],
+  ['gfx_sprite_part', 'void', 'const GfxTexture *t, int x, int y, int u, int v, int w, int h, int z', 'Ausschnitt einer Textur zeichnen (Spritesheets).', 'ps1lib/gfx.h'],
+  ['gfx_sprite_scaled', 'void', 'const GfxTexture *t, int x, int y, int w, int h, u_char r, u_char g, u_char b, int z', 'Skaliert und eingefärbt zeichnen (128 = Originalfarbe).', 'ps1lib/gfx.h'],
+  ['pad_init', 'void', 'void', 'Controller initialisieren.', 'ps1lib/pad.h'],
+  ['pad_update', 'void', 'void', 'Controller einlesen, einmal pro Frame aufrufen.', 'ps1lib/pad.h'],
+  ['pad_held', 'int', 'int port, u_short mask', 'Taste wird gehalten.', 'ps1lib/pad.h'],
+  ['pad_pressed', 'int', 'int port, u_short mask', 'Taste wurde in diesem Frame gedrückt.', 'ps1lib/pad.h'],
+  ['pad_released', 'int', 'int port, u_short mask', 'Taste wurde in diesem Frame losgelassen.', 'ps1lib/pad.h'],
+  ['pad_repeat', 'int', 'int port, u_short mask', 'Gedrückt mit Tastenwiederholung (für Menüs).', 'ps1lib/pad.h'],
+  ['menu_init', 'void', 'Menu *m, const char *title, const MenuItem *items, int count, int x, int y, int w', 'Menü einrichten (einmal).', 'ps1lib/menu.h'],
+  ['menu_update', 'int', 'Menu *m', 'Eingabe auswerten. Rückgabe: Index des gewählten Eintrags, MENU_NONE oder MENU_BACK.', 'ps1lib/menu.h'],
+  ['menu_draw', 'void', 'Menu *m', 'Menü zeichnen (jeden Frame).', 'ps1lib/menu.h'],
+  ['sound_init', 'void', 'void', 'Soundchip (SPU) initialisieren.', 'ps1lib/sound.h'],
+  ['sound_load_vag', 'int', 'const u_char *vag, SoundSample *out', 'VAG-Sample in den Soundspeicher laden.', 'ps1lib/sound.h'],
+  ['sound_play', 'void', 'const SoundSample *s, int voice, int volume', 'Sample auf Stimme 0–23 abspielen (Lautstärke bis 0x3fff).', 'ps1lib/sound.h'],
+  ['sound_stop', 'void', 'int voice', 'Stimme stoppen.', 'ps1lib/sound.h'],
+].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
+
+/** Short German notes for the most used PSYQ functions (shown in hover). */
+const PSYQ_DOCS = {
+  ResetGraph: 'Setzt die GPU zurück. 0 = kompletter Reset (am Programmstart).',
+  SetDefDispEnv: 'Standard-Anzeigebereich festlegen (welcher VRAM-Ausschnitt angezeigt wird).',
+  SetDefDrawEnv: 'Standard-Zeichenbereich festlegen.',
+  PutDispEnv: 'Anzeigebereich aktivieren.',
+  PutDrawEnv: 'Zeichenbereich aktivieren (löscht ihn, wenn isbg = 1).',
+  DrawSync: 'Wartet, bis die GPU alle Zeichenbefehle ausgeführt hat (0 = warten).',
+  VSync: 'Wartet auf den nächsten vertikalen Bildaufbau (0 = warten).',
+  DrawOTag: 'Zeichnet alle Primitive einer Ordering Table.',
+  ClearOTagR: 'Leert eine Ordering Table (rückwärts verkettet, für DrawOTag(&ot[len-1])).',
+  FntLoad: 'Lädt den Debug-Font in den VRAM.',
+  FntOpen: 'Öffnet einen Textbereich (max. 8, zusammen max. 1024 Zeichen).',
+  FntPrint: 'Gibt Text in einen Textbereich aus (printf-ähnlich). Optional erst die Stream-ID.',
+  FntFlush: 'Zeichnet den gesammelten Text.',
+  LoadImage: 'Kopiert Pixeldaten aus dem RAM in den VRAM.',
+  PadInit: 'Initialisiert die einfache Controller-Abfrage (libetc).',
+  PadRead: 'Liest beide Controller. Controller 1 = untere 16 Bit, Controller 2 = obere 16 Bit.',
+  CdInit: 'Initialisiert das CD-Laufwerk.',
+  CdSearchFile: 'Sucht eine Datei auf der CD, z. B. "\\\\DATA.BIN;1".',
+  CdRead: 'Liest Sektoren von der CD (asynchron, mit CdReadSync warten).',
+  SpuInit: 'Initialisiert den Soundchip.',
+  SpuSetKey: 'Startet (SpuOn) oder stoppt (SpuOff) Stimmen.',
+  OpenTIM: 'Öffnet TIM-Daten im Speicher zum Lesen mit ReadTIM.',
+  ReadTIM: 'Liest die Infos (Position, CLUT) einer TIM-Datei.',
+  GetTPage: 'Berechnet die Texture-Page-ID aus Farbtiefe, Mischmodus und VRAM-Position.',
+  GetClut: 'Berechnet die CLUT-ID aus der VRAM-Position.',
+  RotMatrix: 'Erzeugt eine Rotationsmatrix aus Winkeln (4096 = 360°).',
+  TransMatrix: 'Setzt den Verschiebungsanteil einer Matrix.',
+  SetRotMatrix: 'Lädt die Rotationsmatrix in die GTE.',
+  SetTransMatrix: 'Lädt den Verschiebungsvektor in die GTE.',
+  RotTransPers: 'Transformiert einen 3D-Punkt und projiziert ihn auf den Bildschirm (GTE).',
+  InitGeom: 'Initialisiert die Geometrie-Einheit (GTE).',
+  SetGeomOffset: 'Bildschirmmitte für die Projektion.',
+  SetGeomScreen: 'Abstand zur Projektionsebene (Brennweite).',
+};
+
+function signature(f) {
+  return `${f.ret} ${f.name}(${f.params || 'void'})`;
+}
+
+function rebuildLookup() {
+  byName = new Map();
+  for (const f of [...index.functions, ...PS1LIB]) byName.set(f.name, { kind: 'function', ...f });
+  for (const m of index.macros) if (!byName.has(m.name)) byName.set(m.name, { kind: 'macro', ...m });
+  for (const t of index.types) if (!byName.has(t.name)) byName.set(t.name, { kind: 'type', ...t });
+}
+
+export async function loadIndex() {
+  try {
+    index = await api('psyq:index');
+  } catch {
+    index = { functions: [], macros: [], types: [] };
+  }
+  state.psyq = index;
+  rebuildLookup();
+}
+
+export async function loadAssetMacros() {
+  assetMacros = [];
+  if (!state.project) return;
+  try {
+    const header = await api('assets:header');
+    if (!header) return;
+    const re = /^#define\s+((?:ASSET|DISC|STR|STRFILE)_\w+)\s+(.*)$/gm;
+    let m;
+    while ((m = re.exec(header))) assetMacros.push({ name: m[1], value: m[2] });
+  } catch {
+    /* no header yet */
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// snippet insertion helpers
+// ------------------------------------------------------------------------------------------
+
+function expandPlaceholders(text) {
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/\$\{\d+:([^{}]*)\}/g, '$1');
+  } while (text !== prev);
+  return text.replace(/\$\{\d+\}|\$\d+/g, '');
+}
+
+function escapeSnippet(text) {
+  return text.replace(/\\/g, '\\\\').replace(/\$/g, '\\$').replace(/\}/g, '\\}');
+}
+
+function allModules(mods) {
+  const out = new Set();
+  const add = (m) => {
+    if (out.has(m)) return;
+    out.add(m);
+    (MODULE_DEPS[m] || []).forEach(add);
+  };
+  (mods || []).forEach(add);
+  return [...out];
+}
+
+/**
+ * Work out what a snippet needs in `model`: missing #includes and globals go after the last
+ * #include; one-time setup code is wrapped in a static guard so the snippet works where it is.
+ */
+export function prepareSnippet(model, snippet) {
+  const text = model.getValue();
+  const lines = text.split('\n');
+  let lastInclude = 0;
+  lines.forEach((l, i) => {
+    if (/^\s*#\s*include\b/.test(l)) lastInclude = i + 1;
+  });
+  const top = [];
+  for (const m of snippet.modules || []) {
+    const hdr = LIB_HEADERS[m];
+    if (hdr && !text.includes(hdr)) top.push(`#include "${hdr}"`);
+  }
+  if (snippet.globals) {
+    const globals = expandPlaceholders(snippet.globals);
+    const firstLine = globals.split('\n')[0];
+    if (!text.includes(firstLine)) top.push('', globals);
+  }
+  const edits = [];
+  if (top.length) {
+    const line = lastInclude + 1;
+    edits.push({ range: new monaco.Range(line, 1, line, 1), text: top.join('\n') + '\n' + (lastInclude ? '' : '\n') });
+  }
+  let body = snippet.body.join('\n');
+  if (snippet.setup && snippet.context !== 'file') {
+    const guard = `${snippet.id.replace(/[^A-Za-z0-9]/g, '_')}_ready`;
+    const setup = escapeSnippet(expandPlaceholders(snippet.setup))
+      .split('\n')
+      .map((l) => '    ' + l)
+      .join('\n');
+    body = `static int ${guard} = 0;\nif (!${guard}) {   /* einmalige Einrichtung - kann auch nach main() */\n${setup}\n    ${guard} = 1;\n}\n` + body;
+  } else if (snippet.setup) {
+    body = `/* Beim Start ausführen: ${escapeSnippet(expandPlaceholders(snippet.setup))} */\n` + body;
+  }
+  return { body, edits };
+}
+
+/** Copy missing ps1lib modules into the project (asks first). */
+export async function ensureModules(modules) {
+  if (!state.project || !modules || !modules.length) return true;
+  const need = allModules(modules).filter((m) => !state.files.includes(`src/ps1lib/${m}.c`));
+  if (!need.length) return true;
+  const ok = await confirm(
+    'Modul hinzufügen',
+    `Dieses Snippet nutzt ps1lib (${need.join(', ')}). Die Dateien werden nach src/ps1lib/ kopiert und automatisch mitgebaut.`,
+    'Hinzufügen',
+  );
+  if (!ok) return false;
+  try {
+    const added = await api('project:addModules', need);
+    bus.emit('filesChanged');
+    if (added.length) toast(`Hinzugefügt: ${added.join(', ')}`, 'success');
+    return true;
+  } catch (err) {
+    toast(errorMessage(err), 'error');
+    return false;
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// providers
+// ------------------------------------------------------------------------------------------
+
+export function registerLanguageFeatures() {
+  monaco.editor.registerCommand('ps1.ensureModules', (_accessor, modules) => ensureModules(modules));
+
+  for (const lang of ['c', 'cpp']) {
+    monaco.languages.registerCompletionItemProvider(lang, {
+      triggerCharacters: ['_'],
+      provideCompletionItems(model, position) {
+        const word = model.getWordUntilPosition(position);
+        const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+        const prefix = word.word.toLowerCase();
+        const items = [];
+        const K = monaco.languages.CompletionItemKind;
+
+        for (const s of state.snippets) {
+          const prep = prepareSnippet(model, s);
+          items.push({
+            label: { label: s.prefix, description: s.label },
+            kind: K.Snippet,
+            detail: `Snippet · ${s.category}`,
+            documentation: { value: s.description + '\n\n```c\n' + expandPlaceholders(s.body.join('\n')) + '\n```' },
+            insertText: prep.body,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            additionalTextEdits: prep.edits,
+            range,
+            sortText: '0' + s.prefix,
+            command: s.modules ? { id: 'ps1.ensureModules', title: 'Module', arguments: [s.modules] } : undefined,
+          });
+        }
+        if (prefix.length < 1) return { suggestions: items };
+
+        const add = (name, kind, detail, doc, insertText, isSnippet) => {
+          if (!name.toLowerCase().startsWith(prefix) && !name.toLowerCase().includes(prefix)) return;
+          items.push({
+            label: name,
+            kind,
+            detail,
+            documentation: doc ? { value: doc } : undefined,
+            insertText: insertText || name,
+            insertTextRules: isSnippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+            range,
+            sortText: (name.toLowerCase().startsWith(prefix) ? '1' : '2') + name,
+          });
+        };
+        for (const f of [...PS1LIB, ...index.functions]) {
+          add(f.name, K.Function, `${signature(f)}  — ${f.header}`, f.doc || PSYQ_DOCS[f.name], `${f.name}($0)`, true);
+        }
+        for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
+        for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
+        for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample']) add(t, K.Struct, 'ps1lib');
+        return { suggestions: items.slice(0, 400) };
+      },
+    });
+
+    monaco.languages.registerHoverProvider(lang, {
+      provideHover(model, position) {
+        const word = model.getWordAtPosition(position);
+        if (!word) return null;
+        const asset = assetMacros.find((m) => m.name === word.word);
+        if (asset) return { contents: [{ value: `**${asset.name}** = \`${asset.value}\`` }, { value: 'Erzeugt aus deinen Assets (build/gen/assets.h).' }] };
+        const e = byName.get(word.word);
+        if (!e) return null;
+        const contents = [];
+        if (e.kind === 'function') contents.push({ value: '```c\n' + signature(e) + '\n```' });
+        else if (e.kind === 'macro') contents.push({ value: '```c\n#define ' + e.name + (e.params || '') + ' ' + e.value + '\n```' });
+        else contents.push({ value: '```c\ntypedef ' + e.name + '\n```' });
+        const doc = e.doc || PSYQ_DOCS[e.name];
+        if (doc) contents.push({ value: doc });
+        contents.push({ value: `_${e.header}_` });
+        return { range: new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn), contents };
+      },
+    });
+
+    monaco.languages.registerSignatureHelpProvider(lang, {
+      signatureHelpTriggerCharacters: ['(', ','],
+      signatureHelpRetriggerCharacters: [','],
+      provideSignatureHelp(model, position) {
+        const before = model.getValueInRange(new monaco.Range(Math.max(1, position.lineNumber - 5), 1, position.lineNumber, position.column));
+        let depth = 0;
+        let commas = 0;
+        for (let i = before.length - 1; i >= 0; i--) {
+          const c = before[i];
+          if (c === ')') depth++;
+          else if (c === '(') {
+            if (depth === 0) {
+              const m = /([A-Za-z_]\w*)\s*$/.exec(before.slice(0, i));
+              const f = m && byName.get(m[1]);
+              if (!f || f.kind !== 'function') return null;
+              const params = (f.params || '').split(',').map((p) => p.trim()).filter((p) => p && p !== 'void');
+              return {
+                value: {
+                  signatures: [{
+                    label: signature(f),
+                    documentation: f.doc || PSYQ_DOCS[f.name] || f.header,
+                    parameters: params.map((p) => ({ label: p })),
+                  }],
+                  activeSignature: 0,
+                  activeParameter: Math.min(commas, Math.max(0, params.length - 1)),
+                },
+                dispose() {},
+              };
+            }
+            depth--;
+          } else if (c === ',' && depth === 0) commas++;
+          else if (c === ';' || c === '{' || c === '}') break;
+        }
+        return null;
+      },
+    });
+  }
+}

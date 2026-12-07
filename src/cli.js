@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+'use strict';
+// Command-line front end for the PS1 IDE build system (useful for CI and scripting).
+const path = require('path');
+const { Settings } = require('./main/settings');
+const { Toolchain } = require('./main/toolchain');
+const { Builder } = require('./main/builder');
+const project = require('./main/project');
+const { formatBytes } = require('./main/util');
+
+const RESOURCES = path.join(__dirname, '..', 'resources');
+
+const HELP = `PS1 IDE - Kommandozeile
+
+  ps1ide status                         Toolchain-Status anzeigen
+  ps1ide install <komponente|all>       Komponente herunterladen (gcc, psyq, mkpsxiso, psxavenc, pcsxredux)
+  ps1ide install <komponente> --archive <datei.zip> [--force]
+                                        Aus einem selbst besorgten Archiv installieren
+  ps1ide set-path <komponente> <pfad>   Eigene Installation verwenden ("-" = zuruecksetzen)
+  ps1ide export-offline <ordner>        Alle geladenen Archive + Pruefsummen in einen Ordner sichern
+  ps1ide import-offline <ordner>        Toolchain aus so einem Ordner installieren (ohne Internet)
+  ps1ide mirrors [url ...]              Eigene Download-Spiegel anzeigen/setzen ("-" = keine)
+  ps1ide templates                      Projektvorlagen auflisten
+  ps1ide new <ordner> <name> [vorlage]  Neues Projekt anlegen
+  ps1ide build <projekt> [--release] [--no-disc] [--force]
+  ps1ide clean <projekt>
+  ps1ide update-lib <projekt> [--check]  ps1lib-Kopie im Projekt auf den Stand der IDE bringen
+                                        (alte Dateien landen in .ps1lib-backup/)
+  ps1ide self-update [--check] [--branch <zweig>]
+                                        IDE aus dem GitHub-Repository aktualisieren
+`;
+
+async function main(argv) {
+  const [cmd, ...args] = argv;
+  const flags = new Set(args.filter((a) => a.startsWith('--')));
+  const archiveAt = args.indexOf('--archive');
+  const archive = archiveAt >= 0 ? args[archiveAt + 1] : null;
+  const pos = args.filter((a, i) => !a.startsWith('--') && !(archiveAt >= 0 && i === archiveAt + 1));
+  const settings = new Settings();
+  const toolchain = new Toolchain(settings);
+
+  switch (cmd) {
+    case 'status': {
+      console.log(`Datenordner: ${settings.dataDir}\n`);
+      for (const c of await toolchain.status()) {
+        const mark = c.found ? '✓' : c.required ? '✗' : '–';
+        console.log(`${mark} ${c.name.padEnd(28)} ${c.found ? `${c.path}  [${c.source}]` : c.error || 'nicht gefunden'}`);
+        if (c.version) console.log(`    ${c.version}`);
+      }
+      return 0;
+    }
+    case 'install': {
+      const ids = pos[0] === 'all' ? toolchain.components().map((c) => c.id) : pos;
+      if (!ids.length) throw new Error('Welche Komponente? (oder "all")');
+      if (archive) {
+        const r = await toolchain.installFromArchive(ids[0], path.resolve(archive), { force: flags.has('--force') });
+        console.log(`${ids[0]}: installiert aus ${r.installedFrom}${r.verified ? ' (Prüfsumme bekannt)' : ' (unbekannte Prüfsumme)'} → ${r.path}`);
+        return 0;
+      }
+      for (const id of ids) {
+        process.stdout.write(`${id}: `);
+        let last = '';
+        const r = await toolchain.install(id, {
+          onProgress: (p) => {
+            let line = '';
+            if (p.phase === 'download' && p.total) line = `Download ${Math.floor((p.received / p.total) * 100)}%`;
+            else if (p.phase === 'extract') line = 'Entpacken';
+            if (line && line !== last) {
+              last = line;
+              process.stdout.write(`\r${id}: ${line}      `);
+            }
+          },
+        });
+        console.log(`\r${id}: installiert → ${r.path}                `);
+      }
+      return 0;
+    }
+    case 'set-path': {
+      const [id, p] = pos;
+      const r = toolchain.setCustomPath(id, p === '-' ? null : path.resolve(p));
+      console.log(r.found ? `${id} → ${r.path}` : `${id}: ${r.error || 'nicht gefunden'}`);
+      return r.found || p === '-' ? 0 : 1;
+    }
+    case 'export-offline': {
+      if (!pos[0]) throw new Error('Aufruf: export-offline <ordner>');
+      const m = await toolchain.exportOffline(path.resolve(pos[0]));
+      for (const c of m.components) console.log(`${c.id.padEnd(10)} ${c.file}  ${formatBytes(c.size)}`);
+      console.log(`${m.components.length} Archive gesichert in ${path.resolve(pos[0])}`);
+      return 0;
+    }
+    case 'import-offline': {
+      if (!pos[0]) throw new Error('Aufruf: import-offline <ordner>');
+      const results = await toolchain.importOffline(path.resolve(pos[0]));
+      for (const r of results) console.log(`${r.ok ? '✓' : '–'} ${r.name.padEnd(12)} ${r.message}`);
+      return results.some((r) => r.ok) ? 0 : 1;
+    }
+    case 'mirrors': {
+      if (pos.length) settings.set('downloadMirrors', pos[0] === '-' ? [] : pos);
+      const list = toolchain.mirrors();
+      console.log(list.length ? list.join('\n') : 'Keine eigenen Download-Spiegel eingetragen.');
+      return 0;
+    }
+    case 'templates': {
+      for (const t of await project.listTemplates(RESOURCES)) console.log(`${t.id.padEnd(16)} ${t.name} - ${t.description}`);
+      return 0;
+    }
+    case 'new': {
+      const [parent, name, template] = pos;
+      if (!parent || !name) throw new Error('Aufruf: new <ordner> <name> [vorlage]');
+      const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: path.resolve(parent), name, template: template || 'psyq-hello' });
+      console.log(`Projekt angelegt: ${p.dir}`);
+      return 0;
+    }
+    case 'update-lib': {
+      const dir = path.resolve(pos[0] || '.');
+      await project.loadProject(dir);
+      const status = await project.libStatus(RESOURCES, dir);
+      if (!status.length) {
+        console.log('ps1lib ist aktuell.');
+        return 0;
+      }
+      for (const s of status) console.log(`  ${s.file.padEnd(10)} ${s.state === 'modified' ? 'im Projekt geändert' : 'veraltet'}`);
+      if (flags.has('--check')) return 0;
+      const res = await project.updateLib(RESOURCES, dir);
+      console.log(`Aktualisiert: ${res.updated.join(', ')}`);
+      if (res.backup) console.log(`Alte Dateien gesichert in ${res.backup}`);
+      if (res.added.length) console.log(`Ergänzt: ${res.added.join(', ')}`);
+      return 0;
+    }
+    case 'self-update': {
+      const { Updater } = require('./main/updater');
+      const updater = new Updater({ appDir: path.join(__dirname, '..'), settings });
+      const b = args.indexOf('--branch');
+      if (b >= 0 && args[b + 1]) updater.setOptions({ branch: args[b + 1] });
+      const res = await updater.check();
+      const cur = res.current;
+      const short = (sha) => (sha ? sha.slice(0, 7) : 'unbekannt');
+      console.log(`Installiert: ${cur.version} @ ${short(cur.commit)} (${cur.mode === 'git' ? 'Git-Arbeitskopie' : cur.mode === 'archive' ? 'Ordner ohne Git' : cur.mode})`);
+      if (res.upToDate) {
+        console.log('Die IDE ist auf dem neuesten Stand.');
+        if (res.reason) console.log(res.reason);
+        return 0;
+      }
+      console.log(`Neu: ${short(res.latest.commit)} vom ${res.latest.date}${res.behind ? ` (${res.behind} Änderungen)` : ''}`);
+      for (const c of res.commits.slice(0, 20)) console.log(`  ${short(c.sha)}  ${c.message}`);
+      if (res.reason) console.log(`\n${res.reason}`);
+      if (flags.has('--check')) return 0;
+      if (!res.canInstall) return 1;
+      const done = await updater.install({ log: (t) => process.stdout.write(t) });
+      console.log(`Aktualisiert auf ${short(done.commit)}.`);
+      console.log(done.depsChanged
+        ? 'Die npm-Abhängigkeiten haben sich geändert: start.cmd installiert sie beim nächsten Start (oder "npm install").'
+        : 'start.cmd baut die Oberfläche beim nächsten Start neu.');
+      return 0;
+    }
+    case 'build':
+    case 'clean': {
+      const p = await project.loadProject(path.resolve(pos[0] || '.'));
+      const builder = new Builder({ toolchain, resourcesDir: RESOURCES });
+      if (cmd === 'clean') {
+        await builder.clean(p);
+        console.log('build/ gelöscht.');
+        return 0;
+      }
+      if (flags.has('--force')) await builder.clean(p);
+      const res = await builder.build(p, {
+        buildConfig: flags.has('--release') ? 'release' : 'debug',
+        disc: !flags.has('--no-disc'),
+        log: (t) => process.stdout.write(t),
+      });
+      if (res.ok && res.stats.exeSize) console.log(`EXE: ${formatBytes(res.stats.exeSize)}`);
+      const errors = res.diagnostics.filter((d) => d.severity === 'error').length;
+      const warnings = res.diagnostics.filter((d) => d.severity === 'warning').length;
+      console.log(`${errors} Fehler, ${warnings} Warnungen`);
+      return res.ok ? 0 : 1;
+    }
+    default:
+      console.log(HELP);
+      return cmd ? 1 : 0;
+  }
+}
+
+main(process.argv.slice(2)).then(
+  (code) => process.exit(code),
+  (err) => {
+    console.error(`Fehler: ${err.message}`);
+    process.exit(2);
+  },
+);

@@ -1,0 +1,65 @@
+# PS1 IDE
+
+Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) mit PSYQ-Vervollständigung
+und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
+OBJ → 3D-Modell) und Start im Emulator PCSX-Redux – alles in einem Programm.
+
+Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
+
+## Installation auf einem neuen Rechner
+
+**Mit Git**
+
+```
+git clone https://github.com/MoeRonimoe/PS1-IDE.git
+cd PS1-IDE
+start.cmd
+```
+
+**Ohne Git:** Auf GitHub „Code › Download ZIP“, entpacken und `start.cmd` doppelklicken.
+
+`start.cmd` erledigt beim ersten Start alles Nötige:
+
+- Ist kein Node.js ab Version 18 installiert, lädt es eine portable Version nach `.tools\node`
+  (Prüfsumme wird kontrolliert, am System wird nichts verändert).
+- `npm install` für die Abhängigkeiten (Electron, Monaco, esbuild).
+- Baut die Oberfläche und startet die IDE.
+
+Die PS1-Toolchain (GCC für MIPS, PSYQ, mkpsxiso, psxavenc, PCSX-Redux) lädt die IDE beim ersten Start
+selbst herunter (Seite „Toolchain“). Ohne Internet geht das über ein Offline-Paket
+(`node src/cli.js export-offline` / `import-offline`).
+
+Einstellungen, Toolchain und Downloads liegen in `%APPDATA%\PS1IDE`, nicht im Programmordner.
+
+## Updates
+
+**Hilfe › Nach Updates suchen …** zeigt die Änderungen seit dem installierten Stand und installiert sie;
+die IDE startet danach von selbst neu. Beim Start wird automatisch gesucht (abschaltbar im selben Dialog),
+ein neuer Stand erscheint unten in der Statusleiste.
+
+- Git-Arbeitskopie: `git fetch` + Fast-Forward. Lokal geänderte Dateien oder eigene Commits
+  verhindern das Update (die IDE sagt dann, was zu tun ist).
+- Ordner ohne Git (ZIP): lädt den neuesten Stand als ZIP von GitHub und kopiert ihn über die Installation.
+  `node_modules`, `.tools` und eigene Dateien bleiben unberührt.
+- Haben sich die npm-Abhängigkeiten geändert, installiert `start.cmd` sie beim Neustart.
+
+Auf der Kommandozeile: `node src/cli.js self-update [--check] [--branch <zweig>]`.
+
+## Entwicklung
+
+```
+npm test                    # Tests (Node ab 18; .tools\node in den PATH nehmen, falls nötig)
+npm run dev                 # Oberfläche mit Sourcemaps bauen und starten
+node src/cli.js --help      # Kommandozeile: Projekte anlegen, bauen, Toolchain installieren
+node tools/emu-smoke.js     # Projekt bauen, im Emulator starten, Screenshot speichern
+```
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/main` | Electron-Hauptprozess: Build, Assets, Toolchain, Emulator, Updates |
+| `src/renderer` | Oberfläche (Editor, Seiten, Dialoge) |
+| `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD) |
+| `resources/templates` | Projektvorlagen |
+| `resources/snippets` | Snippets für den Editor |
+| `resources/sdk/nugget` | Startcode und Linker-Skript aus PCSX-Redux (MIT-Lizenz) |
+| `tools` | Testhelfer (UI-Steuerung, Emulator-Screenshots, Asset-Generator) |

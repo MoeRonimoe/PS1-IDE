@@ -1,0 +1,6 @@
+# ring materials
+newmtl gold
+Kd 1.000 0.780 0.100
+
+newmtl orange
+Kd 1.000 0.450 0.050

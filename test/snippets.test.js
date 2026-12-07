@@ -1,0 +1,108 @@
+'use strict';
+// Compiles every snippet (with default placeholder values) against PSYQ + ps1lib using the real toolchain.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { Settings } = require('../src/main/settings');
+const { Toolchain } = require('../src/main/toolchain');
+const { run, EXE } = require('../src/main/util');
+
+const ROOT = path.join(__dirname, '..');
+const SNIPPET_DIR = path.join(ROOT, 'resources', 'snippets');
+const snippets = fs
+  .readdirSync(SNIPPET_DIR)
+  .filter((f) => f.endsWith('.json'))
+  .flatMap((f) => JSON.parse(fs.readFileSync(path.join(SNIPPET_DIR, f), 'utf8')));
+
+// stand-in for the generated build/gen/assets.h (names used by the snippets' default values)
+const ASSET_NAMES = ['player_tim', 'jump_vag', 'car_psm', 'crate_psm', 'crate_tex_tim', 'flag_psm', 'hero_psm', 'tree_psm',
+  'tree_low_psm', 'plane_psm', 'prop_psm', 'cloud_tex_tim', 'engine_vag'];
+const ASSETS_H = [
+  '#ifndef ASSETS_H',
+  '#define ASSETS_H',
+  ...ASSET_NAMES.map((n) =>
+    `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm)$/, '').toUpperCase()} _binary_${n}_start`),
+  '#endif',
+  '',
+].join('\n');
+
+function expand(text) {
+  // ${1:default} -> default, $0 / ${1} -> ''
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/\$\{\d+:([^{}]*)\}/g, '$1');
+  } while (text !== prev);
+  return text.replace(/\$\{\d+\}/g, '').replace(/\$\d+/g, '');
+}
+
+const PRELUDE = `#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
+#include <libetc.h>
+#include <libcd.h>
+#include <libspu.h>
+#include "ps1lib/gfx.h"
+#include "ps1lib/pad.h"
+#include "ps1lib/menu.h"
+#include "ps1lib/sound.h"
+#include "ps1lib/r3d.h"
+#include "ps1lib/skel.h"
+#include "ps1lib/hud.h"
+#include "assets.h"
+typedef struct { char FileName[32]; int Xres; int Yres; int NumFrames; } STRFILE;
+extern int PlayStr(int xres, int yres, int xpos, int ypos, STRFILE *str);
+#define STRFILE_INTRO { "\\\\INTRO.STR;1", 320, 240, 100 }
+`;
+
+const settings = new Settings();
+const toolchain = new Toolchain(settings);
+const gcc = toolchain.resolve('gcc');
+const psyq = toolchain.resolve('psyq');
+const skip = !gcc.found || !psyq.found ? 'gcc oder PSYQ nicht installiert' : false;
+
+for (const s of snippets) {
+  test(`Snippet ${s.id} kompiliert`, { skip }, async () => {
+    const body = expand(s.body.join('\n'));
+    let src;
+    if (s.context === 'file') {
+      src = PRELUDE + (s.globals ? expand(s.globals) + '\n' : '') + body + '\n';
+    } else {
+      src =
+        PRELUDE +
+        (s.globals ? expand(s.globals) + '\n' : '') +
+        'void snippet_test(void)\n{\n' +
+        '    int x = 0, y = 0, score = 0, lives = 3, fadeSteps = 2;\n' +
+        '    static GfxTexture tex;\n' +
+        (s.setup ? '    ' + expand(s.setup).split('\n').join('\n    ') + '\n' : '') +
+        '    ' + body.split('\n').join('\n    ') + '\n' +
+        '    (void)x; (void)y; (void)score; (void)lives; (void)fadeSteps; (void)tex;\n' +
+        '}\n';
+    }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1snip-'));
+    const file = path.join(dir, `${s.id}.c`);
+    fs.writeFileSync(file, src);
+    fs.writeFileSync(path.join(dir, 'assets.h'), ASSETS_H);
+    const res = await run(path.join(gcc.path, 'mipsel-none-elf-gcc' + EXE), [
+      '-fsyntax-only', '-march=mips1', '-msoft-float', '-ffreestanding', '-fno-builtin', '-Werror=implicit-function-declaration',
+      '-I' + path.join(psyq.path, 'include'),
+      '-I' + path.join(ROOT, 'resources', 'lib'),
+      file,
+    ], { pathPrepend: [gcc.path] });
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.strictEqual(res.code, 0, `${s.id}:\n${res.stderr}\n--- Quelltext ---\n${src}`);
+  });
+}
+
+test('Snippets haben eindeutige IDs und Prefixe', () => {
+  const ids = new Set();
+  const prefixes = new Set();
+  for (const s of snippets) {
+    assert.ok(!ids.has(s.id), `doppelte ID ${s.id}`);
+    assert.ok(!prefixes.has(s.prefix), `doppelter Prefix ${s.prefix}`);
+    ids.add(s.id);
+    prefixes.add(s.prefix);
+  }
+});
