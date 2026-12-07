@@ -76,10 +76,12 @@ void music_init(void)
 
     sound_init();   /* Soundchip vorbereiten (falls noch nicht geschehen) */
     CdInit();
-    atv.val0 = 0x80;   /* CD links  -> links  (0x80 = 100 %) */
+    /* Achtung: die Kommentare in libcd.h vertauschen val2 und val3. Tatsaechlich gilt:
+     * val0 = links->links, val1 = links->rechts, val2 = rechts->rechts, val3 = rechts->links */
+    atv.val0 = 0x80;   /* 0x80 = 100 % */
     atv.val1 = 0x00;
-    atv.val2 = 0x00;
-    atv.val3 = 0x80;   /* CD rechts -> rechts */
+    atv.val2 = 0x80;
+    atv.val3 = 0x00;
     CdMix(&atv);
     set_cd_volume(s_volume);
 }

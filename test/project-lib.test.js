@@ -83,3 +83,18 @@ test('Vorlagen: Module, Assets und Includes passen zusammen', async () => {
     }
   }
 });
+
+test('Vorlagen: Vorschaubild für die Auswahl, wird nicht ins Projekt kopiert', async () => {
+  const templates = await project.listTemplates(RESOURCES);
+  for (const t of templates) {
+    assert.match(t.preview || '', /^data:image\/png;base64,iVBORw0KGgo/, `${t.id}: preview.png fehlt`);
+  }
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1tpl-'));
+  try {
+    const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: parent, name: 'Preview Test', template: 'psyq-hello' });
+    assert.ok(!fs.existsSync(path.join(p.dir, 'preview.png')));
+    assert.ok(fs.existsSync(path.join(p.dir, 'src', 'main.c')));
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});

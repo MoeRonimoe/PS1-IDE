@@ -90,6 +90,8 @@ async function initProjectInFolder(dir, name = path.basename(dir)) {
   return project;
 }
 
+const TEMPLATE_PREVIEW = 'preview.png';
+
 async function listTemplates(resourcesDir) {
   const root = path.join(resourcesDir, 'templates');
   const out = [];
@@ -97,7 +99,11 @@ async function listTemplates(resourcesDir) {
     if (!e.isDirectory()) continue;
     try {
       const meta = JSON.parse(await fsp.readFile(path.join(root, e.name, 'template.json'), 'utf8'));
-      out.push({ id: e.name, order: 100, ...meta });
+      const t = { id: e.name, order: 100, ...meta };
+      // screenshot of the finished example for the "Neues Projekt" dialog
+      const preview = path.join(root, e.name, TEMPLATE_PREVIEW);
+      if (await exists(preview)) t.preview = 'data:image/png;base64,' + (await fsp.readFile(preview)).toString('base64');
+      out.push(t);
     } catch {
       /* not a template */
     }
@@ -126,7 +132,7 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
   }
   const tdir = path.join(resourcesDir, 'templates', template);
   if (!(await exists(tdir))) throw new Error(`Vorlage nicht gefunden: ${template}`);
-  await copyDir(tdir, dir, (n) => n === 'template.json' || n === PROJECT_FILE);
+  await copyDir(tdir, dir, (n) => n === 'template.json' || n === TEMPLATE_PREVIEW || n === PROJECT_FILE);
   let meta = {};
   try {
     meta = JSON.parse(await fsp.readFile(path.join(tdir, 'template.json'), 'utf8'));

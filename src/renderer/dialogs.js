@@ -94,7 +94,12 @@ export function toast(message, kind = 'info', ms = 3500) {
   }, ms);
 }
 
-/** "Neues Projekt" dialog with template cards. Resolves with the created project or null. */
+const SDK_LABEL = { psyq: 'PSYQ', psn00bsdk: 'PSn00bSDK' };
+
+/**
+ * "Neues Projekt" dialog: template list on the left, screenshot and description of the
+ * selected example on the right. Resolves with the created project or null.
+ */
 export async function newProjectDialog() {
   const templates = await api('project:templates');
   const settings = await api('settings:get');
@@ -108,46 +113,78 @@ export async function newProjectDialog() {
       if (dir) location.value = dir;
     },
   }, 'Durchsuchen …');
-  const cards = h('div', { class: 'template-cards' });
-  const renderCards = () => {
-    clear(cards);
-    for (const t of templates) {
-      cards.append(
-        h(
-          'div',
-          { class: `template-card ${t.id === chosen ? 'selected' : ''}`, onclick: () => { chosen = t.id; renderCards(); } },
-          h('div', { class: 'template-name' }, t.name),
-          h('div', { class: 'template-desc' }, t.description),
-          h('div', { class: 'template-sdk' }, t.sdk === 'psyq' ? 'PSYQ' : t.sdk),
-        ),
-      );
-    }
-    cards.append(
-      h('div', { class: 'template-card disabled', title: 'Folgt in einer späteren Version' },
-        h('div', { class: 'template-name' }, 'PSn00bSDK-Projekt'),
-        h('div', { class: 'template-desc' }, 'Open-Source-SDK als Alternative zu PSYQ. Kommt in einer späteren Version.'),
-        h('div', { class: 'template-sdk' }, 'bald')),
+
+  let closeDialog = null;
+  const list = h('div', { class: 'tpl-list', role: 'listbox', tabindex: '0', 'aria-label': 'Vorlagen' });
+  const detail = h('div', { class: 'tpl-detail' });
+  const select = (id, focus) => {
+    chosen = id;
+    for (const el of list.querySelectorAll('.tpl-item')) el.classList.toggle('selected', el.dataset.id === id);
+    const item = list.querySelector(`.tpl-item[data-id="${id}"]`);
+    if (item && focus) item.scrollIntoView({ block: 'nearest' });
+    renderDetail();
+  };
+  const renderDetail = () => {
+    clear(detail);
+    const t = templates.find((x) => x.id === chosen);
+    if (!t) return;
+    detail.append(
+      t.preview
+        ? h('img', { class: 'tpl-preview', src: t.preview, alt: `Bildschirmfoto: ${t.name}` })
+        : h('div', { class: 'tpl-preview empty' }, 'Keine Vorschau'),
+      h('div', { class: 'tpl-title' }, t.name),
+      h('div', { class: 'tpl-desc' }, t.description),
+      h('div', { class: 'tpl-meta' },
+        h('span', { class: 'tpl-sdk' }, SDK_LABEL[t.sdk] || t.sdk),
+        t.modules && t.modules.length ? h('span', null, 'ps1lib: ' + t.modules.join(', ')) : null),
     );
   };
-  renderCards();
+  for (const t of templates) {
+    list.append(
+      h('div', {
+        class: 'tpl-item',
+        role: 'option',
+        'data-id': t.id,
+        onclick: () => select(t.id),
+        ondblclick: () => { select(t.id); if (closeDialog) closeDialog(true); },
+      },
+      h('div', { class: 'tpl-item-name' }, t.name),
+      h('div', { class: 'tpl-item-sdk' }, SDK_LABEL[t.sdk] || t.sdk)),
+    );
+  }
+  list.append(
+    h('div', { class: 'tpl-item disabled', title: 'Open-Source-SDK als Alternative zu PSYQ. Kommt in einer späteren Version.' },
+      h('div', { class: 'tpl-item-name' }, 'PSn00bSDK-Projekt'),
+      h('div', { class: 'tpl-item-sdk' }, 'bald')),
+  );
+  // arrow keys move through the list
+  list.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const i = templates.findIndex((t) => t.id === chosen) + (e.key === 'ArrowDown' ? 1 : -1);
+    if (templates[i]) select(templates[i].id, true);
+  });
+  select(chosen);
   const error = h('div', { class: 'form-error' });
 
   for (;;) {
     const ok = await modal({
       title: 'Neues Projekt',
-      width: 680,
+      width: 860,
       body: h(
         'div',
         { class: 'form' },
-        h('label', { class: 'field' }, h('span', null, 'Name'), name),
-        h('label', { class: 'field' }, h('span', null, 'Speicherort'), h('div', { class: 'row' }, location, browse)),
-        h('div', { class: 'field' }, h('span', null, 'Vorlage'), cards),
+        h('div', { class: 'grid2' },
+          h('label', { class: 'field' }, h('span', null, 'Name'), name),
+          h('label', { class: 'field' }, h('span', null, 'Speicherort'), h('div', { class: 'row' }, location, browse))),
+        h('div', { class: 'field' }, h('span', null, 'Vorlage'), h('div', { class: 'tpl-picker' }, list, detail)),
         error,
       ),
       buttons: [
         { label: 'Abbrechen', value: false },
         { label: 'Projekt anlegen', value: true, primary: true },
       ],
+      onMount: (_el, close) => { closeDialog = close; },
     });
     if (!ok) return null;
     if (!name.value.trim() || !location.value.trim()) {
