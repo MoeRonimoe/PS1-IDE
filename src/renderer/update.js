@@ -30,10 +30,14 @@ function remember(res) {
   bus.emit('update');
 }
 
-/** Quiet check after start: only a hint if there is something new, never an error message. */
+/** After start: say if the IDE was updated since the last start, then look quietly for news. */
 export async function checkOnStart() {
   try {
     const st = await api('update:status');
+    if (st.commit && st.lastSeen !== st.commit) {
+      if (st.lastSeen) toast(`PS1 IDE wurde aktualisiert: ${short(st.lastSeen)} → ${short(st.commit)}`, 'success', 8000);
+      api('update:setOptions', { lastSeen: st.commit });
+    }
     if (!st.checkOnStart || st.mode === 'packaged') return;
     const res = await api('update:check');
     remember(res);

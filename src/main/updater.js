@@ -70,6 +70,7 @@ class Updater {
     const u = { ...(this.settings.get('update') || {}) };
     if ('checkOnStart' in opts) u.checkOnStart = Boolean(opts.checkOnStart);
     if ('branch' in opts) u.branch = String(opts.branch || '').trim() || undefined;
+    if ('lastSeen' in opts) u.lastSeen = opts.lastSeen ? String(opts.lastSeen) : undefined;
     this.settings.set('update', u);
     return this.config();
   }
@@ -102,7 +103,17 @@ class Updater {
   async current() {
     const cfg = this.config();
     const mode = await this.mode();
-    const info = { mode, version: cfg.version, branch: cfg.branch, repo: cfg.repoUrl, commit: null, date: null, dirty: [], checkOnStart: cfg.checkOnStart };
+    const info = {
+      mode,
+      version: cfg.version,
+      branch: cfg.branch,
+      repo: cfg.repoUrl,
+      commit: null,
+      date: null,
+      dirty: [],
+      checkOnStart: cfg.checkOnStart,
+      lastSeen: (this.settings.get('update') || {}).lastSeen || null, // commit of the previous start
+    };
     if (mode === 'git') {
       const head = (await this.git(['log', '-1', '--format=%H%x1f%cI']).catch(() => '')).trim();
       if (head) [info.commit, info.date] = head.split('\x1f');
@@ -259,16 +270,8 @@ class Updater {
     await fsp.rm(stage, { recursive: true, force: true });
     const zip = path.join(stage, `${sha}.zip`);
     log(`Lade ${cfg.repo.owner}/${cfg.repo.name} @ ${sha.slice(0, 7)} …\n`);
-    let lastMb = -1;
-    await download(`https://codeload.github.com/${cfg.repo.owner}/${cfg.repo.name}/zip/${sha}`, zip, {
-      onProgress: ({ received }) => {
-        const mb = Math.floor(received / (1024 * 1024));
-        if (mb !== lastMb) {
-          lastMb = mb;
-          log(`  ${mb} MB\n`);
-        }
-      },
-    });
+    const got = await download(`https://codeload.github.com/${cfg.repo.owner}/${cfg.repo.name}/zip/${sha}`, zip);
+    log(`  ${Math.max(1, Math.round(got.size / 1024))} KB geladen\n`);
     const out = path.join(stage, 'files');
     await extractZip(zip, out);
     const tops = await fsp.readdir(out);
@@ -318,8 +321,10 @@ class Updater {
   restart({ depsChanged = false, pid = process.pid } = {}) {
     const starter = path.join(this.appDir, 'start.cmd');
     if (process.platform !== 'win32' || !fs.existsSync(starter)) return false;
-    // "start" opens a console window of its own: shows npm progress and lets "pause" wait on errors
-    const line = `/d /c start "PS1 IDE Update" /D "${this.appDir}" cmd.exe /d /c start.cmd --after-update ${Number(pid)}${depsChanged ? ' --install' : ''}`;
+    // "start" opens a console window of its own: shows npm progress and lets "pause" wait on errors.
+    // ".\start.cmd", not "start.cmd": with NoDefaultCurrentDirectoryInExePath set, cmd.exe does not
+    // look for bare command names in the current folder.
+    const line = `/d /c start "PS1 IDE Update" /D "${this.appDir}" cmd.exe /d /c .\\start.cmd --after-update ${Number(pid)}${depsChanged ? ' --install' : ''}`;
     const child = spawn(process.env.ComSpec || 'cmd.exe', [line], {
       cwd: this.appDir,
       detached: true,
