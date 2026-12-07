@@ -24,6 +24,7 @@ const ASSETS_H = [
   '#define ASSETS_H',
   ...ASSET_NAMES.map((n) =>
     `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm)$/, '').toUpperCase()} _binary_${n}_start`),
+  '#define XATRACK_MUSIC { "\\\\MUSIC.XA;1", 1, 0, 1840 }',
   '#endif',
   '',
 ].join('\n');
@@ -51,6 +52,7 @@ const PRELUDE = `#include <sys/types.h>
 #include "ps1lib/r3d.h"
 #include "ps1lib/skel.h"
 #include "ps1lib/hud.h"
+#include "ps1lib/music.h"
 #include "assets.h"
 typedef struct { char FileName[32]; int Xres; int Yres; int NumFrames; } STRFILE;
 extern int PlayStr(int xres, int yres, int xpos, int ypos, STRFILE *str);

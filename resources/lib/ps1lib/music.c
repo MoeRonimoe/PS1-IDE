@@ -1,0 +1,179 @@
+/*
+ * music.c - XA-Musik von der CD streamen (Teil von ps1lib, PS1 IDE)
+ *
+ * Ablauf: CdlSetfilter waehlt File/Channel, CdlSetmode schaltet doppelte Geschwindigkeit und
+ * XA-Wiedergabe ein, CdlReadS liest ab dem Dateianfang. Audio-Sektoren gehen direkt an den
+ * Soundchip. Am Ende der Datei steht ein Daten-Sektor (von der IDE angehaengt): den meldet das
+ * Laufwerk der CPU (CdReadyCallback), dann springt music_update() zum Anfang zurueck.
+ * Lizenz: MIT
+ */
+#include <sys/types.h>
+#include <libetc.h>
+#include <libcd.h>
+#include <libspu.h>
+#include "sound.h"
+#include "music.h"
+
+#define STATE_STOPPED 0
+#define STATE_PLAYING 1
+#define STATE_PAUSED  2
+
+static int          s_state;
+static int          s_loop;
+static long         s_start, s_end, s_resume;   /* Sektornummern (LBA) */
+static int          s_volume = 0x3fff;
+static int          s_poll;
+static volatile int s_ended;
+
+static void set_cd_volume(int v)
+{
+    SpuCommonAttr attr;
+
+    attr.mask            = SPU_COMMON_CDVOLL | SPU_COMMON_CDVOLR | SPU_COMMON_CDMIX;
+    attr.cd.volume.left  = v * 2;   /* 0..0x7ffe */
+    attr.cd.volume.right = v * 2;
+    attr.cd.mix          = SPU_ON;
+    SpuSetCommonAttr(&attr);
+}
+
+/* Laeuft im Interrupt: im XA-Modus kommen hier nur Daten-Sektoren (Ende-Markierung oder die
+ * naechste Datei) und Lesefehler an. Nur merken, music_update() erledigt den Rest. */
+static void ready_cb(u_char intr, u_char *result)
+{
+    (void)intr;
+    (void)result;
+    if (s_state == STATE_PLAYING) s_ended = 1;
+}
+
+static void start_read(long lba)
+{
+    CdlLOC loc;
+
+    CdIntToPos(lba, &loc);
+    CdControl(CdlSetloc, (u_char *)&loc, 0);
+    CdControlF(CdlReadS, 0);
+    s_ended = 0;
+    s_poll  = 0;
+}
+
+/* aktuelle Lesekopf-Position (LBA), -1 = unbekannt */
+static long read_lba(void)
+{
+    u_char r[8];
+    CdlLOC loc;
+
+    if (!CdControl(CdlGetlocP, 0, r)) return -1;
+    loc.minute = r[5];
+    loc.second = r[6];
+    loc.sector = r[7];
+    loc.track  = 0;
+    return CdPosToInt(&loc);
+}
+
+void music_init(void)
+{
+    CdlATV atv;
+
+    sound_init();   /* Soundchip vorbereiten (falls noch nicht geschehen) */
+    CdInit();
+    atv.val0 = 0x80;   /* CD links  -> links  (0x80 = 100 %) */
+    atv.val1 = 0x00;
+    atv.val2 = 0x00;
+    atv.val3 = 0x80;   /* CD rechts -> rechts */
+    CdMix(&atv);
+    set_cd_volume(s_volume);
+}
+
+int music_play(const XaTrack *t, int loop)
+{
+    CdlFILE   fp;
+    CdlFILTER filter;
+    u_char    mode = CdlModeSpeed | CdlModeRT | CdlModeSF;
+
+    s_state = STATE_STOPPED;
+    CdControlB(CdlPause, 0, 0);
+    if (!CdSearchFile(&fp, (char *)t->file)) return -1;
+
+    s_start = CdPosToInt(&fp.pos);
+    s_end   = s_start + (t->sectors > 0 ? t->sectors : (long)((fp.size + 2047) / 2048));
+    s_loop  = loop;
+
+    filter.file = t->xaFile;
+    filter.chan = t->xaChannel;
+    filter.pad  = 0;
+    CdControlB(CdlSetfilter, (u_char *)&filter, 0);
+    CdControlB(CdlSetmode, &mode, 0);
+    VSync(3);   /* Laufwerk braucht einen Moment fuer den Geschwindigkeitswechsel */
+
+    CdReadyCallback(ready_cb);
+    s_state = STATE_PLAYING;
+    start_read(s_start);
+    return 0;
+}
+
+void music_stop(void)
+{
+    if (s_state == STATE_STOPPED) return;
+    s_state = STATE_STOPPED;
+    CdControlF(CdlPause, 0);
+    CdReadyCallback(0);
+}
+
+void music_pause(void)
+{
+    if (s_state != STATE_PLAYING) return;
+    s_resume = read_lba();
+    s_state  = STATE_PAUSED;
+    CdControlF(CdlPause, 0);
+}
+
+void music_resume(void)
+{
+    if (s_state != STATE_PAUSED) return;
+    s_state = STATE_PLAYING;
+    start_read(s_resume > s_start && s_resume < s_end ? s_resume : s_start);
+}
+
+void music_update(void)
+{
+    long lba;
+
+    if (s_state != STATE_PLAYING) return;
+
+    /* Ersatz fuer XA-Dateien ohne Ende-Markierung: etwa jede halbe Sekunde die Position pruefen */
+    if (!s_ended && ++s_poll >= 30) {
+        s_poll = 0;
+        lba = read_lba();
+        if (lba >= s_end) s_ended = 1;
+    }
+    if (!s_ended) return;
+
+    if (s_loop) {
+        start_read(s_start);
+    } else {
+        music_stop();
+    }
+}
+
+int music_playing(void)
+{
+    return s_state == STATE_PLAYING;
+}
+
+void music_volume(int volume)
+{
+    if (volume < 0) volume = 0;
+    if (volume > 0x3fff) volume = 0x3fff;
+    s_volume = volume;
+    set_cd_volume(volume);
+}
+
+long music_position(void)
+{
+    long lba;
+
+    if (s_state == STATE_STOPPED) return 0;
+    if (s_state == STATE_PAUSED) return s_resume - s_start;
+    lba = read_lba();
+    return lba < s_start ? 0 : lba - s_start;
+}

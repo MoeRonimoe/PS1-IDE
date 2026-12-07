@@ -335,6 +335,21 @@
     "needsAsset": true
   },
   {
+    "id": "xa-music",
+    "category": "Audio",
+    "label": "Musik (XA) von CD abspielen",
+    "prefix": "ps1music",
+    "description": "Streamt ein XA-Musik-Asset von der CD und wiederholt es endlos. Fügt das Modul ps1lib/music hinzu. Funktioniert nur mit CD-Image (Asset-Typ „Musik → XA“).",
+    "context": "function",
+    "modules": ["music"],
+    "globals": "static const XaTrack ${1:song} = XATRACK_${2:MUSIC};   /* Name siehe build/gen/assets.h */",
+    "setup": "music_init();\nmusic_play(&${1:song}, 1);   /* 1 = endlos wiederholen */",
+    "body": [
+      "music_update();   /* einmal pro Bild: erkennt das Ende und springt zum Anfang */$0"
+    ],
+    "needsAsset": true
+  },
+  {
     "id": "str-file",
     "category": "Video",
     "label": "Video-Eintrag (STRFILE)",

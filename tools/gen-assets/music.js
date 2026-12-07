@@ -1,0 +1,150 @@
+// Generates the chiptune music loop used by the project templates (22050 Hz, mono, 16 bit WAV).
+//   node tools/gen-assets/music.js <out.wav>
+// 8 bars in A minor at 160 BPM: pulse-wave lead, triangle bass, arpeggio and noise drums.
+'use strict';
+const fs = require('fs');
+
+const RATE = 22050;
+const BPM = 160;
+const STEP = 60 / BPM / 4; // one 16th note in seconds
+const BARS = 8;
+const STEPS = BARS * 16;
+
+const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const pulse = (duty) => (ph) => (ph % 1 < duty ? 1 : -1);
+const tri = (ph) => 4 * Math.abs((ph % 1) - 0.5) - 1;
+
+let seed = 4242;
+const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
+
+// chord per bar: root and the notes of the arpeggio (MIDI numbers)
+const CHORDS = [
+  [45, [57, 60, 64, 69]], // Am
+  [41, [53, 57, 60, 65]], // F
+  [48, [55, 60, 64, 67]], // C
+  [43, [55, 59, 62, 67]], // G
+  [45, [57, 60, 64, 69]], // Am
+  [41, [53, 57, 60, 65]], // F
+  [43, [55, 59, 62, 67]], // G
+  [40, [56, 59, 64, 68]], // E
+];
+
+// melody: [note, length in 16ths] per bar, every bar adds up to 16
+const MELODY = [
+  [[76, 4], [81, 4], [79, 2], [76, 2], [72, 4]],
+  [[77, 4], [81, 4], [84, 4], [81, 2], [79, 2]],
+  [[79, 6], [76, 2], [72, 4], [76, 4]],
+  [[74, 4], [79, 4], [83, 6], [81, 2]],
+  [[81, 4], [84, 4], [83, 2], [81, 2], [76, 4]],
+  [[77, 4], [76, 2], [74, 2], [72, 4], [69, 4]],
+  [[71, 4], [74, 4], [79, 4], [77, 2], [74, 2]],
+  [[76, 6], [74, 2], [72, 2], [71, 2], [68, 4]],
+];
+
+const total = Math.round(STEPS * STEP * RATE);
+const mix = new Float32Array(total);
+
+/** Adds a note: wave(phase) shaped by env(t, len), with optional vibrato. */
+function note(startStep, steps, freq, wave, gain, { vibrato = 0, release = 0.03 } = {}) {
+  const start = Math.round(startStep * STEP * RATE);
+  const len = steps * STEP;
+  const n = Math.min(total - start, Math.round(len * RATE));
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const vib = vibrato && t > 0.12 ? 1 + vibrato * Math.sin(2 * Math.PI * 5.5 * t) : 1;
+    ph += (freq * vib) / RATE;
+    const env = Math.min(1, t / 0.005) * (0.65 + 0.35 * Math.exp(-t * 8)) * Math.min(1, (len - t) / release);
+    mix[start + i] += wave(ph) * env * gain;
+  }
+}
+
+function drum(startStep, kind) {
+  const start = Math.round(startStep * STEP * RATE);
+  const len = kind === 'kick' ? 0.14 : kind === 'snare' ? 0.13 : 0.035;
+  const n = Math.min(total - start, Math.round(len * RATE));
+  let ph = 0;
+  let lp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const env = (1 - t / len) ** 2;
+    let s;
+    if (kind === 'kick') {
+      ph += (45 + 110 * Math.exp(-t * 30)) / RATE;
+      s = Math.sin(2 * Math.PI * ph) * 0.55;
+    } else {
+      const w = noise();
+      lp += (w - lp) * 0.5;
+      const hp = w - lp; // bright part of the noise
+      if (kind === 'snare') {
+        ph += 185 / RATE;
+        s = hp * 0.3 + Math.sin(2 * Math.PI * ph) * 0.18 * Math.exp(-t * 25);
+      } else {
+        s = hp * 0.09;
+      }
+    }
+    mix[start + i] += s * env;
+  }
+}
+
+for (let bar = 0; bar < BARS; bar++) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // bass: 8th notes, every third one an octave up
+  for (let k = 0; k < 8; k++) note(base + k * 2, 2, midi(root + (k % 4 === 2 ? 12 : 0)), tri, 0.32, { release: 0.02 });
+  // arpeggio: 16ths through the chord, quiet thin pulse
+  for (let k = 0; k < 16; k++) note(base + k, 1, midi(arp[k % 4] + 12), pulse(0.125), 0.06, { release: 0.01 });
+  // lead
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), pulse(0.25), 0.16, { vibrato: 0.006 });
+    pos += len;
+  }
+  // drums
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 8 || k === 11) drum(base + k, 'kick');
+    if (k === 4 || k === 12) drum(base + k, 'snare');
+    if (k % 2 === 0) drum(base + k, 'hat');
+  }
+}
+
+// DC blocker + gentle low-pass (softens the aliasing of the pulse waves), then normalize
+let prevIn = 0;
+let prevOut = 0;
+let lp = 0;
+let peak = 0;
+for (let i = 0; i < total; i++) {
+  const hp = mix[i] - prevIn + 0.995 * prevOut;
+  prevIn = mix[i];
+  prevOut = hp;
+  lp += (hp - lp) * 0.75;
+  mix[i] = lp;
+  peak = Math.max(peak, Math.abs(lp));
+}
+
+function wav(samples, gain) {
+  const data = Buffer.alloc(samples.length * 2);
+  samples.forEach((s, i) => data.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(s * gain * 32767))), i * 2));
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0);
+  h.writeUInt32LE(36 + data.length, 4);
+  h.write('WAVEfmt ', 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(RATE, 24);
+  h.writeUInt32LE(RATE * 2, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write('data', 36);
+  h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}
+
+const out = process.argv[2];
+if (!out) {
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav>');
+  process.exit(1);
+}
+fs.writeFileSync(out, wav(mix, 0.85 / peak));
+console.log(`${out}: ${(total / RATE).toFixed(1)} s`);

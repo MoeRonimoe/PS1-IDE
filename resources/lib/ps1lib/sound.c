@@ -16,10 +16,15 @@ static u_long read_be32(const u_char *p)
     return ((u_long)p[0] << 24) | ((u_long)p[1] << 16) | ((u_long)p[2] << 8) | (u_long)p[3];
 }
 
+static int s_ready;
+
+/* nur beim ersten Aufruf wirksam: ein zweites SpuInit() wuerde z. B. die XA-Musik stummschalten */
 void sound_init(void)
 {
     SpuCommonAttr attr;
 
+    if (s_ready) return;
+    s_ready = 1;
     SpuInit();
     SpuInitMalloc(SOUND_MAX_SAMPLES, s_mallocTable);
 

@@ -10,6 +10,8 @@ const media = require('./convert/media');
 const objconv = require('./convert/obj');
 
 const CONVERTER_VERSION = 1;
+// bump per type when its converter output changes (xa 2: interleaved sectors)
+const TYPE_VERSION = { xa: 2 };
 
 const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.bmp'];
 const AUDIO_EXT = ['.wav', '.mp3', '.ogg', '.flac', '.aif', '.aiff', '.m4a', '.opus'];
@@ -325,7 +327,7 @@ async function processAssets(project, ctx = {}) {
       options = { ...options, ...placement.get(asset.id) };
     }
     const deps = asset.type === 'mesh' && !isPassthrough(asset) ? meshDeps(dir, asset, config).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null])) : undefined;
-    const key = JSON.stringify({ v: CONVERTER_VERSION, type: asset.type, options, stamp, deps });
+    const key = JSON.stringify({ v: TYPE_VERSION[asset.type] || CONVERTER_VERSION, type: asset.type, options, stamp, deps });
     const old = await readMeta(dir, asset);
 
     if (isPassthrough(asset)) {
@@ -437,6 +439,14 @@ function generateHeader(results) {
       const name = `\\\\${asset.discName};1`;
       L.push(`/* ${asset.id}: ${asset.source}${describe(asset, meta)} */`);
       L.push(`#define DISC_${M} "${name}"`);
+      if (asset.type === 'xa') {
+        const o = asset.options;
+        L.push(`#define XA_${M}_FILE ${o.file ?? 1}`);
+        L.push(`#define XA_${M}_CHANNEL ${o.channel ?? 0}`);
+        L.push(`#define XA_${M}_SECTORS ${meta.sectors || 0}`);
+        L.push(`/* XaTrack music = XATRACK_${M};  music_play(&music, 1);  (ps1lib music.h) */`);
+        L.push(`#define XATRACK_${M} { "${name}", ${o.file ?? 1}, ${o.channel ?? 0}, ${meta.sectors || 0} }`);
+      }
       if (asset.type === 'str') {
         L.push(`#define STR_${M}_WIDTH ${meta.width || asset.options.width}`);
         L.push(`#define STR_${M}_HEIGHT ${meta.height || asset.options.height}`);
@@ -457,7 +467,7 @@ function describe(asset, meta) {
     return ` -> TIM ${meta.bpp}bpp ${meta.width}x${meta.height} @ ${meta.x},${meta.y}` + (meta.bpp !== 16 ? ` CLUT ${meta.clutX},${meta.clutY}` : '');
   }
   if (asset.type === 'vag') return ` -> VAG ${asset.options.rate || ''} Hz`;
-  if (asset.type === 'xa') return ` -> XA ${asset.options.rate} Hz, ${asset.options.channels} ch, file ${asset.options.file}, channel ${asset.options.channel}`;
+  if (asset.type === 'xa') return ` -> XA ${asset.options.rate} Hz, ${asset.options.channels} ch, file ${asset.options.file}, channel ${asset.options.channel}` + (meta.seconds ? `, ${meta.seconds} s` : '');
   if (asset.type === 'str') return ` -> STR ${meta.width || asset.options.width}x${meta.height || asset.options.height}, ${meta.frames || '?'} frames`;
   if (asset.type === 'mesh' && meta.faces !== undefined) {
     return ` -> PSM ${meta.faces} faces, ${meta.vertices} vertices` + (meta.frames > 1 ? `, ${meta.frames} frames` : '') + ((meta.bones || []).length ? `, ${meta.bones.length} bones` : '');

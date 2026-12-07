@@ -8,6 +8,8 @@
  *     um, legt sie im VRAM ab und erzeugt build/gen/assets.h (ASSET_PLAYER ...)
  *   - Soundeffekte aus WAV-Dateien: werden beim Bauen zu VAG (SPU-ADPCM) und
  *     beim Start in den Soundspeicher geladen (ps1lib/sound)
+ *   - Musik aus einer WAV-Datei: wird beim Bauen zu XA und liegt als MUSIC.XA auf
+ *     der CD. ps1lib/music streamt sie waehrend des Spiels (nur mit CD-Image)
  *
  * Steuerung: Steuerkreuz bewegen, START = Pause, X = Auswahl, Kreis = zurueck
  */
@@ -20,6 +22,7 @@
 #include "ps1lib/pad.h"
 #include "ps1lib/menu.h"
 #include "ps1lib/sound.h"
+#include "ps1lib/music.h"
 #include "assets.h"
 
 typedef enum { STATE_TITLE, STATE_OPTIONS, STATE_CREDITS, STATE_GAME, STATE_PAUSE, STATE_GAMEOVER } GameState;
@@ -35,11 +38,13 @@ typedef struct {
 static GameState  state = STATE_TITLE;
 static GfxTexture texPlayer, texStar;
 static SoundSample sndMove, sndSelect, sndCollect, sndGameOver, sndMiss;
+static const XaTrack song = XATRACK_MUSIC;   /* aus assets.h: Datei, XA-File/-Channel, Laenge */
 
 /* ---- Optionen ------------------------------------------------------------------ */
 static int difficulty = 1;
 static int speed      = 3;
 static int soundOn    = 1;
+static int musicOn    = 1;
 static const char *const difficultyNames[] = { "EASY", "NORMAL", "HARD" };
 static const char *const onOffNames[]      = { "OFF", "ON" };
 
@@ -53,6 +58,7 @@ static const MenuItem optionItems[] = {
     { "DIFFICULTY", &difficulty, 0, 2, difficultyNames },
     { "SPEED",      &speed,      1, 5, 0 },
     { "SOUND",      &soundOn,    0, 1, onOffNames },
+    { "MUSIC",      &musicOn,    0, 1, onOffNames },
     { "BACK" },
 };
 static const MenuItem pauseItems[] = {
@@ -72,6 +78,13 @@ static u_long seed = 0x1234567;
 static void sfx(const SoundSample *s)
 {
     if (soundOn) sound_fx(s, 0x3000);
+}
+
+/* Musik passend zur Option starten oder anhalten */
+static void music_apply(void)
+{
+    if (musicOn && !music_playing()) music_play(&song, 1);
+    if (!musicOn) music_stop();
 }
 
 /* Menue-Geraeusche: Cursor bewegt / Wert geaendert / Auswahl */
@@ -122,6 +135,7 @@ static void game_update(void)
     if (pad_pressed(0, PADstart)) {
         sfx(&sndSelect);
         pauseMenu.cursor = 0;
+        music_volume(0x1000);          /* Musik in der Pause leiser */
         state = STATE_PAUSE;
         return;
     }
@@ -203,9 +217,12 @@ int main(void)
     sound_load_vag((u_char *)ASSET_GAMEOVER, &sndGameOver);
     sound_load_vag((u_char *)ASSET_LAND, &sndMiss);
 
+    music_init();
+    music_apply();
+
     titleStream = gfx_text_open(116, 56, 96, 16);
     menu_init(&titleMenu,  "MAIN MENU", titleItems,  3, 104, 120, 112);
-    menu_init(&optionMenu, "OPTIONS",   optionItems, 4,  64,  88, 192);
+    menu_init(&optionMenu, "OPTIONS",   optionItems, 5,  64,  80, 192);
     menu_init(&pauseMenu,  "PAUSE",     pauseItems,  2,  96,  88, 128);
 
     while (1) {
@@ -225,7 +242,8 @@ int main(void)
 
         case STATE_OPTIONS:
             choice = menu_input(&optionMenu);
-            if (choice == 3 || choice == MENU_BACK) state = STATE_TITLE;
+            if (optionMenu.changed) music_apply();
+            if (choice == 4 || choice == MENU_BACK) state = STATE_TITLE;
             menu_draw(&optionMenu);
             draw_background();
             break;
@@ -261,6 +279,7 @@ int main(void)
 
         case STATE_PAUSE:
             choice = menu_input(&pauseMenu);
+            if (choice >= 0 || choice == MENU_BACK) music_volume(0x3fff);
             if (choice == 0 || choice == MENU_BACK) state = STATE_GAME;
             if (choice == 1) { titleMenu.cursor = 0; state = STATE_TITLE; }
             menu_draw(&pauseMenu);
@@ -268,6 +287,7 @@ int main(void)
             break;
         }
 
+        music_update();                       /* Ende des Stuecks erkennen, von vorn beginnen */
         gfx_frame_end();
     }
     return 0;

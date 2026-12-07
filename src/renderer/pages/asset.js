@@ -36,7 +36,7 @@ function usageCode(a) {
   }
   if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit CdSearchFile(DISC_${M}) laden, dann gfx_load_tim() */`;
   if (a.type === 'vag') return `static SoundSample ${a.id}Snd;\nsound_init();                                       /* einmal */\nsound_load_vag((u_char *)ASSET_${M}, &${a.id}Snd);  /* einmal */\nsound_play(&${a.id}Snd, 0, 0x3fff);                  /* abspielen */`;
-  if (a.type === 'xa') return `/* XA-Musik auf der CD: DISC_${M}\n   File ${a.options.file}, Channel ${a.options.channel} - mit CdlSetfilter auswählen und CdlReadS abspielen. */`;
+  if (a.type === 'xa') return `static const XaTrack ${a.id}Track = XATRACK_${M};   /* ps1lib/music.h */\nmusic_init();                     /* einmal */\nmusic_play(&${a.id}Track, 1);     /* 1 = endlos wiederholen */\nmusic_update();                   /* jeden Frame */`;
   if (a.type === 'mesh' && a.embed) {
     const tex = a.options.texture ? `\nmesh_set_texture(&${a.id}Mesh, &${a.options.texture}Tex);   /* Textur vorher mit gfx_load_tim laden */` : '';
     const draw = a.options.frames && a.options.frames !== 'none'
@@ -199,7 +199,7 @@ function render(el, id) {
           typeChoices.length > 1
             ? h('div', { class: 'grid2' },
               field('Verwenden als', select(a.type, typeChoices.map(([k, t]) => [k, t.label]), changeType),
-                a.type === 'vag' ? 'Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.' : a.type === 'xa' ? 'XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher.' : null))
+                a.type === 'vag' ? 'Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.' : a.type === 'xa' ? 'XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher. Die IDE verteilt die Sektoren beim Bauen passend auf der CD (Interleaving), abgespielt wird mit ps1lib/music (Snippet „Musik (XA) von CD abspielen“). Auf der CD belegt eine Sekunde Musik etwa 340 KB, unabhängig von der Qualität.' : null))
             : null,
           h('div', { class: 'grid2' },
             h('div', { class: 'checks' },

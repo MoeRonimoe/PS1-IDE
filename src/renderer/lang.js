@@ -5,10 +5,10 @@ import { confirm, toast } from './dialogs.js';
 
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
-  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h',
+  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'] };
+const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -42,6 +42,14 @@ const PS1LIB = [
   ['sound_load_vag', 'int', 'const u_char *vag, SoundSample *out', 'VAG-Sample in den Soundspeicher laden.', 'ps1lib/sound.h'],
   ['sound_play', 'void', 'const SoundSample *s, int voice, int volume', 'Sample auf Stimme 0–23 abspielen (Lautstärke bis 0x3fff).', 'ps1lib/sound.h'],
   ['sound_stop', 'void', 'int voice', 'Stimme stoppen.', 'ps1lib/sound.h'],
+  ['music_init', 'void', 'void', 'CD-Laufwerk und XA-Wiedergabe vorbereiten (ruft sound_init mit auf).', 'ps1lib/music.h'],
+  ['music_play', 'int', 'const XaTrack *t, int loop', 'XA-Musik von der CD starten. loop = 1: endlos wiederholen. Track mit XATRACK_<NAME> aus assets.h anlegen.', 'ps1lib/music.h'],
+  ['music_update', 'void', 'void', 'Einmal pro Bild aufrufen: erkennt das Ende des Stücks und springt zum Anfang zurück.', 'ps1lib/music.h'],
+  ['music_stop', 'void', 'void', 'Musik anhalten (vor dem Laden von Dateien von der CD aufrufen).', 'ps1lib/music.h'],
+  ['music_pause', 'void', 'void', 'Musik pausieren, music_resume setzt an derselben Stelle fort.', 'ps1lib/music.h'],
+  ['music_resume', 'void', 'void', 'Pausierte Musik fortsetzen.', 'ps1lib/music.h'],
+  ['music_volume', 'void', 'int volume', 'Musiklautstärke 0–0x3fff.', 'ps1lib/music.h'],
+  ['music_playing', 'int', 'void', '1, solange Musik läuft.', 'ps1lib/music.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
 /** Short German notes for the most used PSYQ functions (shown in hover). */
@@ -259,7 +267,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });
