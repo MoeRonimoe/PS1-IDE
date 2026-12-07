@@ -22,6 +22,7 @@ static int          s_state;
 static int          s_loop;
 static long         s_start, s_end, s_resume;   /* Sektornummern (LBA) */
 static int          s_volume = 0x3fff;
+static int          s_ready;
 static int          s_poll;
 static volatile int s_ended;
 
@@ -74,6 +75,8 @@ void music_init(void)
 {
     CdlATV atv;
 
+    if (s_ready) return;   /* nur einmal noetig (video_play ruft es auch auf) */
+    s_ready = 1;
     sound_init();   /* Soundchip vorbereiten (falls noch nicht geschehen) */
     CdInit();
     /* Achtung: die Kommentare in libcd.h vertauschen val2 und val3. Tatsaechlich gilt:

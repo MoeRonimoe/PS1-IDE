@@ -5,10 +5,10 @@ import { confirm, toast } from './dialogs.js';
 
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
-  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h',
+  r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'] };
+const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -50,6 +50,7 @@ const PS1LIB = [
   ['music_resume', 'void', 'void', 'Pausierte Musik fortsetzen.', 'ps1lib/music.h'],
   ['music_volume', 'void', 'int volume', 'Musiklautstärke 0–0x3fff.', 'ps1lib/music.h'],
   ['music_playing', 'int', 'void', '1, solange Musik läuft.', 'ps1lib/music.h'],
+  ['video_play', 'int', 'const VideoFile *v, int skipButtons', 'STR-Video von der CD abspielen (wartet bis zum Ende). skipButtons z. B. PADRdown | PADstart bricht ab. Ergebnis: VIDEO_DONE, VIDEO_SKIPPED oder VIDEO_NOT_FOUND. Video mit VIDEO_<NAME> aus assets.h anlegen.', 'ps1lib/video.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
 /** Short German notes for the most used PSYQ functions (shown in hover). */
@@ -267,7 +268,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

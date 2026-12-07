@@ -46,7 +46,7 @@ function usageCode(a) {
         : `r3d_draw_mesh(&${a.id}Mesh, &pos, &rot);         /* jeden Frame */`;
     return `#include "ps1lib/r3d.h"\nstatic Mesh ${a.id}Mesh;\nmesh_load(&${a.id}Mesh, ASSET_${M});              /* einmal */${tex}\n${draw}`;
   }
-  if (a.type === 'str') return `static STRFILE ${a.id}Video = STRFILE_${M};   /* Größe und Bildanzahl automatisch */\nPlayStr(${a.id}Video.Xres, ${a.id}Video.Yres, 0, 0, &${a.id}Video);`;
+  if (a.type === 'str') return `static const VideoFile ${a.id}Video = VIDEO_${M};   /* ps1lib/video.h, Größe und Bildanzahl automatisch */\nvideo_play(&${a.id}Video, PADRdown | PADstart);    /* X oder START bricht ab */`;
   return a.embed ? `extern: ASSET_${M} (Daten), ASSET_${M}_SIZE (Größe in Byte)` : `/* Auf der CD: DISC_${M} */`;
 }
 
@@ -123,11 +123,12 @@ function render(el, id) {
     const preset = `${opts.width}x${opts.height}`;
     typeFields.push(
       h('div', { class: 'grid4' },
-        field('Auflösung', select(preset, [['320x240', '320 × 240'], ['256x240', '256 × 240'], ['320x224', '320 × 224'], ['160x120', '160 × 120'], ['640x480', '640 × 480']], (v) => { const [w, hh] = v.split('x').map(Number); a.options.width = w; set('options.height', hh); })),
+        field('Auflösung', select(preset, [['320x240', '320 × 240'], ['256x240', '256 × 240'], ['320x224', '320 × 224'], ['160x120', '160 × 120'], ['640x480', '640 × 480 (nicht mit ps1lib/video)']], (v) => { const [w, hh] = v.split('x').map(Number); a.options.width = w; set('options.height', hh); })),
         field('Bilder/s', select(opts.fps, [[15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30']], (v) => set('options.fps', Number(v)))),
         field('CD-Geschwindigkeit', select(opts.speed, [[2, '2× (empfohlen)'], [1, '1×']], (v) => set('options.speed', Number(v)))),
         field('Audio', select(`${opts.rate}/${opts.channels}`, [['37800/2', '37800 Hz Stereo'], ['37800/1', '37800 Hz Mono'], ['18900/2', '18900 Hz Stereo'], ['18900/1', '18900 Hz Mono']], (v) => { const [r, c] = v.split('/').map(Number); a.options.rate = r; set('options.channels', c); }))),
-      h('small', { class: 'muted' }, 'Höhere Auflösung oder Bildrate braucht mehr Datenrate; 2× CD-Geschwindigkeit erlaubt ca. 300 KB/s.'),
+      h('small', { class: 'muted' }, 'Höhere Auflösung oder Bildrate braucht mehr Datenrate; 2× CD-Geschwindigkeit erlaubt ca. 300 KB/s. Abspielen mit ps1lib/video (bis 320 × 240).'),
+      h('small', { class: 'muted' }, 'Farben: psxavenc liest jedes Video im vollen Farbbereich (0–255). Normale MP4-Dateien nutzen den TV-Bereich (16–235), dann wirkt Schwarz grau. Abhilfe beim Export, z. B. ffmpeg -i ein.mp4 -vf scale=out_range=pc -pix_fmt yuvj420p aus.mp4'),
     );
   } else if (a.type === 'mesh' && !/\.psm$/i.test(a.source)) {
     const textures = project.config.assets.filter((x) => x.type === 'tim');

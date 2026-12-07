@@ -103,6 +103,23 @@
         "file": 1,
         "channel": 0
       }
+    },
+    {
+      "id": "intro",
+      "type": "str",
+      "source": "assets/intro.mp4",
+      "embed": false,
+      "disc": true,
+      "discName": "INTRO.STR",
+      "options": {
+        "width": 320,
+        "height": 240,
+        "fps": 15,
+        "speed": 2,
+        "rate": 37800,
+        "channels": 1,
+        "codec": "v2"
+      }
     }
   ]
 }

@@ -10,6 +10,8 @@
  *     beim Start in den Soundspeicher geladen (ps1lib/sound)
  *   - Musik aus einer WAV-Datei: wird beim Bauen zu XA und liegt als MUSIC.XA auf
  *     der CD. ps1lib/music streamt sie waehrend des Spiels (nur mit CD-Image)
+ *   - Intro-Video aus einer MP4-Datei: wird beim Bauen zu STR (INTRO.STR auf der CD)
+ *     und beim Start mit ps1lib/video abgespielt (X oder START ueberspringt es)
  *
  * Steuerung: Steuerkreuz bewegen, START = Pause, X = Auswahl, Kreis = zurueck
  */
@@ -23,6 +25,7 @@
 #include "ps1lib/menu.h"
 #include "ps1lib/sound.h"
 #include "ps1lib/music.h"
+#include "ps1lib/video.h"
 #include "assets.h"
 
 typedef enum { STATE_TITLE, STATE_OPTIONS, STATE_CREDITS, STATE_GAME, STATE_PAUSE, STATE_GAMEOVER } GameState;
@@ -39,6 +42,7 @@ static GameState  state = STATE_TITLE;
 static GfxTexture texPlayer, texStar;
 static SoundSample sndMove, sndSelect, sndCollect, sndGameOver, sndMiss;
 static const XaTrack song = XATRACK_MUSIC;   /* aus assets.h: Datei, XA-File/-Channel, Laenge */
+static const VideoFile intro = VIDEO_INTRO;  /* aus assets.h: Datei, Groesse, Anzahl Bilder     */
 
 /* ---- Optionen ------------------------------------------------------------------ */
 static int difficulty = 1;
@@ -218,6 +222,7 @@ int main(void)
     sound_load_vag((u_char *)ASSET_LAND, &sndMiss);
 
     music_init();
+    video_play(&intro, PADRdown | PADstart);   /* Intro, kehrt nach dem Video zurueck */
     music_apply();
 
     titleStream = gfx_text_open(116, 56, 96, 16);

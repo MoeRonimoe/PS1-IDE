@@ -350,17 +350,16 @@
     "needsAsset": true
   },
   {
-    "id": "str-file",
+    "id": "video-play",
     "category": "Video",
-    "label": "Video-Eintrag (STRFILE)",
-    "prefix": "ps1strfile",
-    "description": "Erzeugt den STRFILE-Eintrag für ein Video-Asset (Auflösung und Bildanzahl stammen automatisch aus dem Build). Zum Abspielen wird ein STR-Player wie strplay.c benötigt.",
+    "label": "Video (STR) von CD abspielen",
+    "prefix": "ps1video",
+    "description": "Spielt ein Video-Asset (Video → STR) von der CD ab, z. B. als Intro. Bildgröße und Bildanzahl stammen automatisch aus dem Build. Fügt das Modul ps1lib/video hinzu. Funktioniert nur mit CD-Image.",
     "context": "function",
+    "modules": ["video"],
+    "globals": "static const VideoFile ${1:intro} = VIDEO_${2:INTRO};   /* Name siehe build/gen/assets.h */",
     "body": [
-      "/* Makro aus build/gen/assets.h: { \"\\\\INTRO.STR;1\", Breite, Hoehe, Bilder } */",
-      "/* benoetigt strplay.c/strplay.h (STRFILE, PlayStr) von Lameguy64 */",
-      "static STRFILE ${1:intro} = STRFILE_${2:INTRO};",
-      "PlayStr(${1:intro}.Xres, ${1:intro}.Yres, 0, 0, &${1:intro});$0"
+      "video_play(&${1:intro}, PADRdown | PADstart);   /* wartet bis zum Ende, X oder START bricht ab */$0"
     ],
     "needsAsset": true
   }

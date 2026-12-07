@@ -1,6 +1,6 @@
 {
   "name": "Spiel-Grundgerüst",
-  "description": "Kleines spielbares Spiel mit Titelmenü, Optionen, Pause, Credits, Sprites aus PNG-Dateien, Soundeffekten und XA-Musik aus WAV-Dateien. Nutzt die Hilfsbibliothek ps1lib (Grafik, Controller, Menüs, Sound, Musik).",
+  "description": "Kleines spielbares Spiel mit Intro-Video, Titelmenü, Optionen, Pause, Credits, Sprites aus PNG-Dateien, Soundeffekten und XA-Musik aus WAV-Dateien. Nutzt die Hilfsbibliothek ps1lib (Grafik, Controller, Menüs, Sound, Musik, Video).",
   "sdk": "psyq",
   "order": 2,
   "modules": [
@@ -8,6 +8,7 @@
     "pad",
     "menu",
     "sound",
-    "music"
+    "music",
+    "video"
   ]
 }

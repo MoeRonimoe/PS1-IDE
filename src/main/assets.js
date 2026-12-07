@@ -451,7 +451,9 @@ function generateHeader(results) {
         L.push(`#define STR_${M}_WIDTH ${meta.width || asset.options.width}`);
         L.push(`#define STR_${M}_HEIGHT ${meta.height || asset.options.height}`);
         L.push(`#define STR_${M}_FRAMES ${meta.frames || 0}`);
-        L.push(`/* STRFILE intro = STRFILE_${M}; */`);
+        L.push(`/* VideoFile intro = VIDEO_${M};  video_play(&intro, PADRdown | PADstart);  (ps1lib video.h) */`);
+        L.push(`#define VIDEO_${M} { "${name}", ${meta.width || asset.options.width}, ${meta.height || asset.options.height}, ${meta.frames || 0} }`);
+        L.push(`/* fuer andere Player (strplay.c): STRFILE intro = STRFILE_${M}; */`);
         L.push(`#define STRFILE_${M} { "${name}", ${meta.width || asset.options.width}, ${meta.height || asset.options.height}, ${meta.frames || 0} }`);
       }
       L.push('');

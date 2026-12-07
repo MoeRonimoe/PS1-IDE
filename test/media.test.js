@@ -71,3 +71,10 @@ test('assets.h: XA-Makros für ps1lib/music', () => {
   assert.match(header, /#define XATRACK_MUSIC \{ "\\\\MUSIC\.XA;1", 1, 0, 1840 \}/);
   assert.match(header, /12 s \*\//);
 });
+
+test('assets.h: VIDEO-Makro für ps1lib/video', () => {
+  const asset = { id: 'intro', type: 'str', source: 'assets/intro.mp4', embed: false, disc: true, discName: 'INTRO.STR', options: { width: 320, height: 240 } };
+  const header = assets.generateHeader([{ asset, meta: { width: 320, height: 240, frames: 45 } }]);
+  assert.match(header, /#define VIDEO_INTRO \{ "\\\\INTRO\.STR;1", 320, 240, 45 \}/);
+  assert.match(header, /#define STRFILE_INTRO /);
+});
