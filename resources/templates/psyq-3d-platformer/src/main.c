@@ -13,6 +13,9 @@
  *   - Zielflagge als Vertex-Animation (8 OBJ-Dateien, weich ueberblendet)
  *   - runder Schatten unter dem Helden: ohne ihn sind Spruenge in 3D kaum einzuschaetzen
  *   - Tiefensortierung ohne Z-Buffer: Plattformen nach ihrem hintersten Punkt (mesh_set_sort)
+ *   - grosse Flaechen beim Konvertieren unterteilt (Asset-Option "Flaechen unterteilen"):
+ *     eine Flaeche mit einer Ecke hinter der Kamera faellt ganz weg - bei kleinen Stuecken
+ *     nur die Stuecke, die ohnehin nicht im Bild sind
  *   - Kamera folgt weich und laesst sich drehen; Nebel, LOD und Himmel als Hintergrund
  *
  * Einheiten: 100 = 1 Meter. y zeigt nach UNTEN (oben ist negativ). Winkel: 4096 = 360 Grad.

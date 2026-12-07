@@ -37,6 +37,7 @@ const DEFAULT_MESH_OPTIONS = {
   doubleSided: false,
   bones: false, // OBJ objects/groups become bones (vertices sorted by bone)
   frames: 'none', // 'none' | 'sequence' | [list of OBJ files]
+  subdivide: 0, // split faces into pieces with edges of at most this length (PS1 units), 0 = off
 };
 
 // light from above, slightly from the front right (OBJ space: y up, z towards the viewer)
@@ -182,6 +183,108 @@ function sampleAverage(tex, points) {
 }
 
 /**
+ * Split large faces into a grid of smaller ones (quads -> nu x nv quads, triangles -> n*n triangles).
+ * r3d drops a face as soon as one corner is behind the camera and sorts every face by a single
+ * depth: one huge floor polygon vanishes near the camera or covers whoever stands on it.
+ * New points are weighted mixes of the original vertices; points on a shared edge get the same
+ * index in both faces (no cracks if both split that edge alike). All animation frames, UVs,
+ * normals and vertex colours are interpolated with the same weights.
+ * @returns {{frames, polys}} new frame objects and polygons (inputs stay untouched)
+ */
+function subdivideFaces(frames, polys, maxLen) {
+  const base = frames[0];
+  const out = frames.map((fr) => ({ ...fr, positions: fr.positions.slice() }));
+  const uvs = base.uvs.slice();
+  const normals = base.normals.slice();
+  const colors = base.colors ? base.colors.slice() : null;
+  const shared = new Map(); // weight key -> position index
+  const mix = (list, weights) => {
+    const r = [0, 0, 0];
+    for (const [i, w] of weights) for (let k = 0; k < list[i].length; k++) r[k] += list[i][k] * w;
+    return r.slice(0, list[weights[0][0]].length);
+  };
+  const dist = (a, b) => Math.hypot(...sub(base.positions[a], base.positions[b]));
+
+  // corner weights -> one point: position index (shared), uv and normal index (per face)
+  const point = (corners, cw) => {
+    const byPos = new Map();
+    cw.forEach((w, k) => {
+      if (w > 1e-9) byPos.set(corners[k].p, (byPos.get(corners[k].p) || 0) + w);
+    });
+    const ws = [...byPos].sort((a, b) => a[0] - b[0]);
+    let p;
+    if (ws.length === 1) {
+      p = ws[0][0];
+    } else {
+      const key = ws.map(([i, w]) => `${i}:${w.toFixed(9)}`).join(' ');
+      p = shared.get(key);
+      if (p === undefined) {
+        p = out[0].positions.length;
+        for (const fr of out) fr.positions.push(mix(fr.positions, ws));
+        if (colors) colors[p] = ws.every(([i]) => colors[i]) ? mix(colors, ws) : undefined;
+        shared.set(key, p);
+      }
+    }
+    const used = cw.map((w, k) => [k, w]).filter(([, w]) => w > 1e-9);
+    const attr = (list, field, post = (v) => v) => {
+      if (corners.some((c) => c[field] < 0)) return -1;
+      if (used.length === 1) return corners[used[0][0]][field];
+      list.push(post(mix(list, used.map(([k, w]) => [corners[k][field], w]))));
+      return list.length - 1;
+    };
+    return { p, t: attr(uvs, 't'), n: attr(normals, 'n', normalize) };
+  };
+
+  const result = [];
+  for (const poly of polys) {
+    const c = poly.corners;
+    if (c.length === 4) {
+      // OBJ order c0 c1 c2 c3 around the face; s runs c0 -> c1, t runs c0 -> c3
+      const nu = Math.max(1, Math.ceil(Math.max(dist(c[0].p, c[1].p), dist(c[3].p, c[2].p)) / maxLen - 1e-6));
+      const nv = Math.max(1, Math.ceil(Math.max(dist(c[0].p, c[3].p), dist(c[1].p, c[2].p)) / maxLen - 1e-6));
+      if (nu === 1 && nv === 1) {
+        result.push(poly);
+        continue;
+      }
+      const grid = [];
+      for (let j = 0; j <= nv; j++) {
+        for (let i = 0; i <= nu; i++) {
+          const s = i / nu;
+          const t = j / nv;
+          grid[j * (nu + 1) + i] = point(c, [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t]);
+        }
+      }
+      for (let j = 0; j < nv; j++) {
+        for (let i = 0; i < nu; i++) {
+          const g = (x, y) => grid[y * (nu + 1) + x];
+          result.push({ ...poly, corners: [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)] });
+        }
+      }
+    } else {
+      const n = Math.max(1, Math.ceil(Math.max(dist(c[0].p, c[1].p), dist(c[1].p, c[2].p), dist(c[2].p, c[0].p)) / maxLen - 1e-6));
+      if (n === 1) {
+        result.push(poly);
+        continue;
+      }
+      const pts = new Map();
+      const P = (a, b) => {
+        const key = a * (n + 1) + b;
+        if (!pts.has(key)) pts.set(key, point(c, [(n - a - b) / n, a / n, b / n]));
+        return pts.get(key);
+      };
+      for (let a = 0; a < n; a++) {
+        for (let b = 0; a + b < n; b++) {
+          result.push({ ...poly, corners: [P(a, b), P(a + 1, b), P(a, b + 1)] });
+          if (a + b < n - 1) result.push({ ...poly, corners: [P(a + 1, b), P(a + 1, b + 1), P(a, b + 1)] });
+        }
+      }
+    }
+  }
+  out[0] = { ...out[0], uvs, normals, colors };
+  return { frames: out, polys: result };
+}
+
+/**
  * Build a PSM1 file.
  * @param {object} frames  parsed OBJs; frames[0] defines faces/materials, the others only positions
  * @param {object} options DEFAULT_MESH_OPTIONS
@@ -190,7 +293,7 @@ function sampleAverage(tex, points) {
  */
 function buildPsm(frames, options = {}, ctx = {}) {
   const o = { ...DEFAULT_MESH_OPTIONS, ...options };
-  const obj = frames[0];
+  let obj = frames[0];
   const warnings = [];
   const materials = ctx.materials || {};
   const tex = ctx.texture || null;
@@ -207,11 +310,20 @@ function buildPsm(frames, options = {}, ctx = {}) {
   }
 
   // ---- split polygons: quads stay quads, n-gons become a triangle fan ----
-  const polys = [];
+  let polys = [];
   for (const face of obj.faces) {
     const c = face.corners;
     if (c.length === 3 || c.length === 4) polys.push({ ...face, corners: c });
     else for (let i = 1; i + 1 < c.length; i++) polys.push({ ...face, corners: [c[0], c[i], c[i + 1]] });
+  }
+
+  // ---- optional: large faces become a grid of smaller ones (max. edge length in PS1 units) ----
+  const maxEdge = Number(o.subdivide) || 0;
+  if (maxEdge > 0) {
+    const split = subdivideFaces(frames, polys, maxEdge / Math.abs(scale));
+    frames = split.frames;
+    obj = frames[0];
+    polys = split.polys;
   }
 
   // ---- bones: OBJ groups in order of appearance; each vertex belongs to the first group using it ----

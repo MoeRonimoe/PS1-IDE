@@ -135,3 +135,39 @@ test('Asset-Pipeline: OBJ mit MTL, Textur und Bildfolge', async () => {
   const again = await assets.processAssets({ dir, config }, {});
   assert.notStrictEqual(again[0].meta.key, meta.key);
 });
+
+test('große Flächen unterteilen: Raster, geteilte Kanten, Texturkoordinaten, Animationsbilder', () => {
+  const rgba = new Uint8Array(16 * 16 * 4).fill(255);
+  const tex = { width: 16, height: 16, rgba };
+  // quad of 2x2 OBJ units at scale 100 = 200 PS1 units; pieces of at most 100 -> 2 x 2 quads, 3 x 3 points
+  const r = obj.buildPsm([obj.parseObj(QUAD)], { scale: 200, subdivide: 100, lighting: 'none' }, { texture: tex });
+  const psm = obj.readPsm(r.buffer);
+  assert.strictEqual(psm.faces.length, 4);
+  assert.strictEqual(psm.frames[0].length, 9, 'Punkte auf gemeinsamen Kanten werden geteilt');
+  for (const f of psm.faces) {
+    assert.ok(f.flags & obj.FACE_QUAD);
+    assert.ok(nclip(psm, f) > 0, 'Unterteilte Flächen zeigen in dieselbe Richtung');
+  }
+  // texture coordinates span the whole texture across the pieces, each piece half of it
+  const us = psm.faces.flatMap((f) => f.uv.map((t) => t[0]));
+  assert.deepStrictEqual([Math.min(...us), Math.max(...us)], [0, 15]);
+  assert.ok(psm.faces.every((f) => Math.max(...f.uv.map((t) => t[0])) - Math.min(...f.uv.map((t) => t[0])) <= 8));
+
+  // triangle with legs of 2 units (hypotenuse 2.83) at scale 100, pieces of 150 -> 2 per edge: 4 triangles, 6 points
+  const t = obj.readPsm(obj.buildPsm([obj.parseObj('v 0 0 0\nv 2 0 0\nv 0 2 0\nf 1 2 3\n')], { scale: 100, subdivide: 150 }).buffer);
+  assert.strictEqual(t.faces.length, 4);
+  assert.strictEqual(t.frames[0].length, 6);
+  assert.ok(t.faces.every((f) => nclip(t, f) > 0));
+
+  // vertex animation: new points follow every frame
+  const moved = QUAD.replace('v 1 1 0', 'v 1 1 1');
+  const a = obj.readPsm(obj.buildPsm([obj.parseObj(QUAD), obj.parseObj(moved)], { scale: 100, subdivide: 50 }).buffer);
+  assert.strictEqual(a.frames.length, 2);
+  assert.strictEqual(a.frames[1].length, a.frames[0].length);
+  const centre = a.frames[0].findIndex((v) => v[0] === 50 && v[1] === -50);
+  assert.ok(centre >= 0);
+  assert.strictEqual(a.frames[1][centre][2], -25, 'Mittelpunkt bekommt ein Viertel der Bewegung der Ecke');
+
+  // small faces stay as they are
+  assert.strictEqual(obj.readPsm(obj.buildPsm([obj.parseObj(QUAD)], { scale: 100, subdivide: 500 }).buffer).faces.length, 1);
+});

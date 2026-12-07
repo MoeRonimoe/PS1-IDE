@@ -144,7 +144,9 @@ typedef struct {
    in die Ordering Table, weiter hinten liegende werden zuerst gezeichnet.
    Grosse Flaechen (Boden, Plattformen) haben ihre Mitte oft naeher an der Kamera als
    eine Figur, die hinten darauf steht -> der Boden wird ueber die Figur gemalt.
-   R3D_SORT_FAR sortiert solche Meshes nach ihrem hintersten Eckpunkt ein. */
+   R3D_SORT_FAR sortiert solche Meshes nach ihrem hintersten Eckpunkt ein.
+   Ausserdem faellt eine Flaeche ganz weg, sobald eine Ecke hinter der Kamera liegt: grosse
+   Flaechen deshalb beim Konvertieren unterteilen (Asset-Option "Flaechen unterteilen"). */
 #define R3D_SORT_AVG  0   /* Mitte der Flaeche (Standard, fuer Figuren und Objekte)      */
 #define R3D_SORT_FAR  1   /* hinterster Eckpunkt: Boeden, Plattformen, Strassen         */
 #define R3D_SORT_NEAR 2   /* vorderster Eckpunkt: Dinge, die eher vorne liegen sollen    */

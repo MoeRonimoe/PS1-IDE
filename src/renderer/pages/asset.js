@@ -144,10 +144,12 @@ function render(el, id) {
         field('Vertex-Animation', select(Array.isArray(opts.frames) ? 'list' : opts.frames || 'none',
           [['none', 'keine'], ['sequence', 'Bildfolge (name_0001.obj …)'], ...(Array.isArray(opts.frames) ? [['list', `Liste (${opts.frames.length} Dateien)`]] : [])],
           (v) => { if (v !== 'list') set('options.frames', v); }))),
+      h('div', { class: 'grid4' },
+        field('Flächen unterteilen', number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 50 }), 'max. Kantenlänge, 0 = aus')),
       h('div', { class: 'checks' },
         checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v)),
         checkbox(Boolean(opts.bones), 'OBJ-Objekte/Gruppen als Bones', (v) => set('options.bones', v))),
-      h('small', { class: 'muted' }, 'Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest.'),
+      h('small', { class: 'muted' }, 'Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest. Unterteilen: große Flächen (Böden, Plattformen) werden zu Stücken mit höchstens dieser Kantenlänge – sonst verschwindet eine Fläche ganz, sobald eine Ecke hinter der Kamera liegt, und Texturen verziehen sich stärker.'),
     );
   }
 
