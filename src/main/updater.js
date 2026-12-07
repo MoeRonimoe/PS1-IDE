@@ -220,14 +220,14 @@ class Updater {
     return { current: cur, latest, behind, commits, upToDate: behind === 0, canInstall: behind !== 0, reason: null };
   }
 
-  /** Hash of package.json + package-lock.json: did the npm dependencies change? */
+  /** Fingerprint of the npm dependencies (not the version number): is "npm install" needed? */
   async depsHash() {
-    const h = crypto.createHash('sha1');
-    for (const f of ['package.json', 'package-lock.json']) {
-      const data = await fsp.readFile(path.join(this.appDir, f), 'latin1').catch(() => '');
-      h.update(data.replace(/\r\n/g, '\n'), 'latin1');
-    }
-    return h.digest('hex');
+    const pkg = (await readJson(path.join(this.appDir, 'package.json'))) || {};
+    const lock = (await readJson(path.join(this.appDir, 'package-lock.json'))) || {};
+    const packages = { ...(lock.packages || {}) };
+    delete packages['']; // the IDE itself: name and version
+    const deps = ['dependencies', 'devDependencies', 'optionalDependencies', 'overrides', 'allowScripts'].map((k) => pkg[k] || null);
+    return crypto.createHash('sha1').update(JSON.stringify([deps, packages])).digest('hex');
   }
 
   /** Install the newest version. -> { commit, depsChanged } (restart() afterwards) */

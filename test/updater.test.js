@@ -35,7 +35,7 @@ test('updater: neue Version über eine Ordner-Installation kopieren', async () =
   try {
     const app = path.join(tmp, 'app');
     const next = path.join(tmp, 'next');
-    const pkg = (v) => JSON.stringify({ name: 'ps1ide', version: v, repository: { type: 'git', url: 'https://github.com/a/b.git' } });
+    const pkg = (v, dependencies = {}) => JSON.stringify({ name: 'ps1ide', version: v, repository: { type: 'git', url: 'https://github.com/a/b.git' }, dependencies });
     writeTree(app, {
       'package.json': pkg('0.1.0'),
       'src/main/main.js': '// alt\n',
@@ -46,7 +46,7 @@ test('updater: neue Version über eine Ordner-Installation kopieren', async () =
     });
     fs.writeFileSync(path.join(app, VERSION_FILE), JSON.stringify({ commit: 'a'.repeat(40), files: ['package.json', 'src/main/main.js', 'src/old.js'] }));
     writeTree(next, {
-      'package.json': pkg('0.2.0'),
+      'package.json': pkg('0.2.0', { yauzl: '^3.4.0' }),
       'src/main/main.js': '// neu\n',
       'src/main/added.js': '// neu dazu\n',
       'start.cmd': '@echo off\necho hallo\n',
@@ -72,11 +72,11 @@ test('updater: neue Version über eine Ordner-Installation kopieren', async () =
     const cur = await u.current();
     assert.strictEqual(cur.commit, 'b'.repeat(40));
     assert.strictEqual(cur.version, '0.2.0');
-    assert.notStrictEqual(await u.depsHash(), depsBefore, 'geänderte package.json wird erkannt');
+    assert.notStrictEqual(await u.depsHash(), depsBefore, 'neue Abhängigkeit wird erkannt');
 
-    // line endings alone are no dependency change
+    // a new version number or other line endings need no "npm install"
     const before = await u.depsHash();
-    fs.writeFileSync(path.join(app, 'package.json'), read('package.json').replace(/\n/g, '\r\n'));
+    fs.writeFileSync(path.join(app, 'package.json'), pkg('0.3.0', { yauzl: '^3.4.0' }).replace(/,/g, ',\r\n'));
     assert.strictEqual(await u.depsHash(), before);
 
     // without start.cmd (or on other systems) the caller restarts itself
