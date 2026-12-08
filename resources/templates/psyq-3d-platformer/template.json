@@ -2,7 +2,7 @@
   "name": "3D-Jump'n'Run",
   "description": "Schwebende Inseln: Held mit Bones (Lauf-, Steh- und Sprunganimation, gemischt), Sprungphysik mit Kollision gegen Plattformen und Kisten, bewegliche Plattformen, Edelsteine sammeln, wehende Zielflagge (Vertex-Animation), Kamera mit Schultertasten drehbar, Schatten, Nebel und LOD. Nutzt ps1lib (r3d, skel, hud, sound).",
   "sdk": "psyq",
-  "order": 5,
+  "order": 6,
   "modules": [
     "gfx",
     "pad",

@@ -4,7 +4,7 @@ Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) 
 und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
 OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
-Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
+Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Das SDK eines Projekts steht in

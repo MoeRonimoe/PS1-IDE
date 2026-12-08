@@ -96,6 +96,67 @@ const SOUNDS = {
     }
     return out;
   },
+  // ---- Top-Down-RPG (each one seeds its own noise, so it sounds the same however it is generated)
+  // sword swing: noise through a sweeping low-pass
+  sword: () => {
+    seed = 777;
+    const n = Math.round(0.16 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const k = 0.04 + 0.5 * Math.sin(Math.PI * t) ** 2;
+      lp += (noise() - lp) * k;
+      out[i] = lp * Math.min(1, t * 12) * (1 - t) * 1.4;
+    }
+    return out;
+  },
+  // sword hits an enemy: falling thump plus a click
+  hit: () => {
+    seed = 778;
+    return tone(0.12, (t) => 220 * Math.pow(0.3, t / 0.12), decay(0.12, 2)).map((s, i) => s * 0.7 + (i < 200 ? noise() * 0.5 * (1 - i / 200) : 0));
+  },
+  // hero gets hurt: falling square with a wobble
+  hurt: () => tone(0.25, (t) => (520 - 900 * t) * (1 + 0.06 * Math.sin(2 * Math.PI * 30 * t)), attackDecay(0.25), sq).map((s) => s * 0.28),
+  // chest opens: short creak, then a rising three-note jingle
+  open: () => {
+    seed = 779;
+    const creak = new Float32Array(Math.round(0.07 * RATE));
+    let lp = 0;
+    for (let i = 0; i < creak.length; i++) {
+      lp += (noise() - lp) * 0.08;
+      creak[i] = lp * 2 * (1 - i / creak.length);
+    }
+    const notes = [784, 1047, 1319].map((f, i) => tone(i === 2 ? 0.3 : 0.08, () => f, attackDecay(i === 2 ? 0.3 : 0.08), tri));
+    return concat(creak, ...notes).map((s) => s * 0.6);
+  },
+  // enemy vanishes: soft falling noise puff
+  poof: () => {
+    seed = 780;
+    const n = Math.round(0.3 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.35 - 0.3 * t);
+      out[i] = lp * (1 - t) ** 2 * 1.3;
+    }
+    return out;
+  },
+  // iron gate unlocks: metallic clank (inharmonic partials)
+  gate: () => {
+    seed = 781;
+    const n = Math.round(0.5 * RATE);
+    const out = new Float32Array(n);
+    const partials = [[196, 1], [311, 0.6], [487, 0.45], [733, 0.3]];
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      let s = 0;
+      for (const [f, a] of partials) s += Math.sin(2 * Math.PI * f * t) * a * Math.exp(-t * (6 + f / 200));
+      out[i] = s * 0.35 + (i < 400 ? noise() * 0.4 * (1 - i / 400) : 0);
+    }
+    return out;
+  },
 };
 
 const outDir = process.argv[2];

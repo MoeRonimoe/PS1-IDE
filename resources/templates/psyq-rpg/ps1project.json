@@ -1,0 +1,183 @@
+{
+  "assets": [
+    {
+      "id": "tiles",
+      "type": "tim",
+      "source": "assets/tiles.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TILES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "sprites",
+      "type": "tim",
+      "source": "assets/sprites.png",
+      "embed": true,
+      "disc": false,
+      "discName": "SPRITES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MOVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SELECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "sword",
+      "type": "vag",
+      "source": "assets/sword.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SWORD.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "hit",
+      "type": "vag",
+      "source": "assets/hit.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "HIT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "hurt",
+      "type": "vag",
+      "source": "assets/hurt.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "HURT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "open",
+      "type": "vag",
+      "source": "assets/open.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "OPEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "collect",
+      "type": "vag",
+      "source": "assets/collect.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "COLLECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "poof",
+      "type": "vag",
+      "source": "assets/poof.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POOF.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gate",
+      "type": "vag",
+      "source": "assets/gate.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GATE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gameover",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GAMEOVER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

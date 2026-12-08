@@ -1,11 +1,18 @@
-// Generates the chiptune music loop used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav>
-// 8 bars in A minor at 160 BPM: pulse-wave lead, triangle bass, arpeggio and noise drums.
+// Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley]
+// catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
+//   arpeggio and noise drums.
+// valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
 'use strict';
 const fs = require('fs');
 
+const SONG = process.argv[3] || 'catcher';
+if (!['catcher', 'valley'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley)`);
+  process.exit(1);
+}
 const RATE = 22050;
-const BPM = 160;
+const BPM = SONG === 'valley' ? 112 : 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -18,7 +25,7 @@ let seed = 4242;
 const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
 
 // chord per bar: root and the notes of the arpeggio (MIDI numbers)
-const CHORDS = [
+const CATCHER_CHORDS = [
   [45, [57, 60, 64, 69]], // Am
   [41, [53, 57, 60, 65]], // F
   [48, [55, 60, 64, 67]], // C
@@ -30,7 +37,7 @@ const CHORDS = [
 ];
 
 // melody: [note, length in 16ths] per bar, every bar adds up to 16
-const MELODY = [
+const CATCHER_MELODY = [
   [[76, 4], [81, 4], [79, 2], [76, 2], [72, 4]],
   [[77, 4], [81, 4], [84, 4], [81, 2], [79, 2]],
   [[79, 6], [76, 2], [72, 4], [76, 4]],
@@ -40,6 +47,30 @@ const MELODY = [
   [[71, 4], [74, 4], [79, 4], [77, 2], [74, 2]],
   [[76, 6], [74, 2], [72, 2], [71, 2], [68, 4]],
 ];
+
+const VALLEY_CHORDS = [
+  [48, [60, 64, 67, 72]], // C
+  [45, [57, 60, 64, 69]], // Am
+  [41, [57, 60, 65, 69]], // F
+  [43, [55, 59, 62, 67]], // G
+  [48, [60, 64, 67, 72]], // C
+  [40, [55, 59, 64, 67]], // Em
+  [41, [57, 60, 65, 69]], // F
+  [43, [55, 59, 62, 67]], // G (leads back to the start)
+];
+const VALLEY_MELODY = [
+  [[76, 4], [79, 4], [77, 2], [76, 2], [72, 4]],
+  [[72, 4], [76, 4], [74, 6], [72, 2]],
+  [[69, 4], [72, 4], [77, 4], [76, 2], [74, 2]],
+  [[74, 6], [71, 2], [67, 8]],
+  [[76, 4], [79, 4], [84, 4], [83, 2], [81, 2]],
+  [[79, 6], [76, 2], [71, 4], [76, 4]],
+  [[77, 4], [76, 2], [74, 2], [72, 4], [69, 4]],
+  [[71, 4], [74, 4], [79, 6], [77, 2]],
+];
+
+const CHORDS = SONG === 'valley' ? VALLEY_CHORDS : CATCHER_CHORDS;
+const MELODY = SONG === 'valley' ? VALLEY_MELODY : CATCHER_MELODY;
 
 const total = Math.round(STEPS * STEP * RATE);
 const mix = new Float32Array(total);
@@ -87,7 +118,32 @@ function drum(startStep, kind) {
   }
 }
 
+function valleyBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // bass: quarter notes root - fifth - octave - fifth
+  [0, 7, 12, 7].forEach((step, k) => note(base + k * 4, 4, midi(root + step), tri, 0.3, { release: 0.05 }));
+  // arpeggio: 8ths, quiet
+  for (let k = 0; k < 8; k++) note(base + k * 2, 2, midi(arp[k % 4] + 12), pulse(0.25), 0.045, { release: 0.04 });
+  // lead: triangle with a thin pulse an octave below for some bite
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), tri, 0.24, { vibrato: 0.008, release: 0.06 });
+    note(pos, len, midi(n - 12), pulse(0.125), 0.035, { release: 0.06 });
+    pos += len;
+  }
+  // light drums: kick on 1 and the "and" of 3, soft hats on the off-beats
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 10) drum(base + k, 'kick');
+    if (k % 4 === 2) drum(base + k, 'hat');
+  }
+}
+
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'valley') {
+    valleyBar(bar);
+    continue;
+  }
   const base = bar * 16;
   const [root, arp] = CHORDS[bar];
   // bass: 8th notes, every third one an octave up
@@ -143,7 +199,7 @@ function wav(samples, gain) {
 
 const out = process.argv[2];
 if (!out) {
-  console.error('Aufruf: node tools/gen-assets/music.js <out.wav>');
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley]');
   process.exit(1);
 }
 fs.writeFileSync(out, wav(mix, 0.85 / peak));
