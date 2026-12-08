@@ -2,7 +2,7 @@
 
 Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) mit PSYQ-Vervollständigung
 und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
-OBJ → 3D-Modell) und Start im Emulator PCSX-Redux – alles in einem Programm.
+OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
 
@@ -30,6 +30,26 @@ selbst herunter (Seite „Toolchain“). Ohne Internet geht das über ein Offlin
 (`node src/cli.js export-offline` / `import-offline`).
 
 Einstellungen, Toolchain und Downloads liegen in `%APPDATA%\PS1IDE`, nicht im Programmordner.
+
+## Debuggen
+
+**F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.
+Ein Klick links neben eine Zeilennummer oder **F9** setzt einen Haltepunkt – auch während das Programm läuft.
+
+| Taste | Aktion |
+| --- | --- |
+| F8 | Fortsetzen |
+| Strg+F8 | Anhalten (an der nächsten Zeile des eigenen Codes) |
+| F10 / F11 / Umschalt+F11 | Prozedurschritt / Einzelschritt / Rücksprung |
+| Umschalt+F5 | Debuggen beenden |
+
+Im Reiter „Debug“ stehen Aufrufliste, Variablen (Strukturen und Arrays aufklappbar) und eigene
+Ausdrücke; im Editor zeigt die Maus über einer Variablen ihren Wert. Am besten mit der Konfiguration
+„Debug“ bauen – in „Release“ optimiert der Compiler Variablen weg.
+
+GDB lädt die IDE auf der Seite „Toolchain“ herunter (oder nimmt ein vorhandenes `gdb-multiarch`).
+Für den Debug-Lauf schaltet der Emulator auf den Interpreter um (der Dynarec übergeht Haltepunkte);
+normale Starts laufen danach wieder mit voller Geschwindigkeit.
 
 ## Updates
 

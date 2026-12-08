@@ -6,6 +6,9 @@
 //   node tools/cdp.mjs logs                       console messages and exceptions so far
 //   node tools/cdp.mjs key <key> [ctrl|shift|alt…] send a key press (e.g. F7, s ctrl)
 //   node tools/cdp.mjs click "<css selector>"     click the first matching element
+//   node tools/cdp.mjs clickxy <x> <y>             click at window coordinates
+//   node tools/cdp.mjs hover <x> <y>               move the mouse there (hover tooltips)
+//   node tools/cdp.mjs wheel <x> <y> <deltaY>      scroll with the mouse wheel at x/y
 //   node tools/cdp.mjs type <text>                insert text at the focus
 // Env: CDP_PORT (default 9333)
 import fs from 'node:fs';
@@ -54,7 +57,7 @@ async function evaluate(c, expr) {
 }
 
 const MOD = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
-const KEYCODES = { F1: 112, F5: 116, F7: 118, Escape: 27, Enter: 13, Tab: 9, Space: 32, ArrowDown: 40, ArrowUp: 38, End: 35, Home: 36, Backspace: 8 };
+const KEYCODES = { F1: 112, F2: 113, F5: 116, F6: 117, F7: 118, F8: 119, F9: 120, F10: 121, F11: 122, Escape: 27, Enter: 13, Tab: 9, Space: 32, ArrowDown: 40, ArrowUp: 38, End: 35, Home: 36, Backspace: 8 };
 
 const [cmd, ...args] = process.argv.slice(2);
 const c = await connect();
@@ -93,8 +96,17 @@ try {
     const rect = await evaluate(c, `(() => { const el = document.querySelector(${JSON.stringify(args[0])}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     if (!rect) throw new Error('Element nicht gefunden: ' + args[0]);
     for (const type of ['mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+  } else if (cmd === 'clickxy') {
+    const [x, y] = args.map(Number);
+    for (const type of ['mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  } else if (cmd === 'wheel') {
+    const [x, y, deltaY] = args.map(Number);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY });
+  } else if (cmd === 'hover') {
+    const [x, y] = args.map(Number);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   } else {
-    console.log('Befehle: eval, shot, logs, key, click');
+    console.log('Befehle: eval, shot, logs, key, click, clickxy, hover, type, drop');
   }
 } finally {
   c.close();

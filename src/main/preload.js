@@ -10,6 +10,8 @@ const EVENTS = new Set([
   'build:state',
   'emu:output',
   'emu:state',
+  'debug:state',
+  'debug:output',
   'toolchain:progress',
   'update:log',
 ]);
@@ -25,4 +27,5 @@ contextBridge.exposeInMainWorld('ps1', {
   // absolute path of a dropped file (File.path no longer exists in current Electron)
   pathForFile: (file) => webUtils.getPathForFile(file),
   platform: process.platform,
+  testing: process.argv.includes('--ps1ide-testing'),
 });

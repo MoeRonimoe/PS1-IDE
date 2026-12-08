@@ -1,7 +1,8 @@
-// Bottom panel: build output, problem list and emulator messages.
+// Bottom panel: build output, problem list, emulator messages and the debugger (debug.js fills it).
 import { h, clear, icon } from './dom.js';
 import { bus, state } from './api.js';
 import { openFile, relPath, applyMarkers } from './workbench.js';
+import { debug } from './debug.js';
 
 let root = null;
 let tabsEl = null;
@@ -16,7 +17,9 @@ export function initPanel(el) {
     output: h('div', { class: 'panel-body log' }),
     problems: h('div', { class: 'panel-body problems' }),
     emulator: h('div', { class: 'panel-body log' }),
+    debug: h('div', { class: 'panel-body debug' }),
   };
+  bus.on('debugState', () => renderTabs());
   const actions = h('div', { class: 'panel-actions' },
     h('button', { class: 'icon-btn', title: 'Leeren', onclick: () => clearCurrent() }, icon('trash', 15)),
     h('button', { class: 'icon-btn', title: 'Bereich schließen (Strg+J)', onclick: () => bus.emit('command', 'togglePanel') }, icon('x', 15)));
@@ -32,6 +35,7 @@ function renderTabs() {
     ['output', 'Ausgabe', null],
     ['problems', 'Probleme', errors + warnings ? h('span', { class: `badge ${errors ? 'error' : 'warning'}` }, String(errors + warnings)) : null],
     ['emulator', 'Emulator', null],
+    ['debug', 'Debug', debug.state === 'stopped' ? h('span', { class: 'badge stopped' }, '❚❚') : debug.state === 'running' ? h('span', { class: 'badge running' }, '▶') : null],
   ];
   for (const [id, label, badge] of tabs) {
     tabsEl.append(h('div', { class: `panel-tab ${id === current ? 'active' : ''}`, onclick: () => show(id) }, label, badge));
@@ -44,7 +48,13 @@ export function show(id) {
   renderTabs();
 }
 
+/** Body element of a panel tab (the debugger renders into 'debug'). */
+export function panelBody(id) {
+  return bodies[id];
+}
+
 function clearCurrent() {
+  if (current === 'debug') return;
   if (current === 'problems') {
     state.diagnostics = [];
     applyMarkers();

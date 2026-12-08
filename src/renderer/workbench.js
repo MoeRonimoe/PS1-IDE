@@ -116,6 +116,7 @@ export function initWorkbench({ tabs: tEl, editor: eEl, page: pEl }) {
     run: () => saveActive(),
   });
   renderTabs();
+  if (window.ps1.testing) window.__ps1ide = { editor, monaco };   // for tools/cdp.mjs UI tests
 }
 
 // ------------------------------------------------------------------------------------------

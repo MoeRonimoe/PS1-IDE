@@ -8,7 +8,8 @@ import {
   reloadChanged, openFile, activeTab,
 } from './workbench.js';
 import { initSidebar, showView, currentView, refreshFiles, importAssets, newFile } from './sidebar.js';
-import { initPanel, show as showPanelTab, log, emuLog, clearOutput, setDiagnostics, addDiagnostics } from './panel.js';
+import { initPanel, show as showPanelTab, log, emuLog, clearOutput, setDiagnostics, addDiagnostics, panelBody } from './panel.js';
+import { initDebug, debugToolbar, debugCommand, startDebugging, onDebugState, debug } from './debug.js';
 import { registerLanguageFeatures, loadIndex, loadAssetMacros } from './lang.js';
 import { openWelcome } from './pages/welcome.js';
 import { openToolchainPage, refreshToolchain, initToolchainEvents } from './pages/toolchain.js';
@@ -153,8 +154,10 @@ function renderToolbar() {
         ? btn('x', 'Abbrechen', 'Build abbrechen', () => api('build:cancel'), { cls: 'danger' })
         : btn('build', 'Bauen', 'Bauen (F7)', () => build(), { disabled: !has }),
       btn('play', 'Starten', 'Bauen & im Emulator starten (F5)', () => build({ run: true }), { cls: 'primary', disabled: !has || state.building }),
+      btn('bug', 'Debuggen', 'Bauen & mit Debugger starten: Haltepunkte, Einzelschritte, Variablen (F6)', () => debugStart(), { disabled: !has || state.building || debug.state !== 'off' }),
       btn('disc', null, 'Nur EXE starten, ohne CD-Image (Strg+F5)', () => build({ run: true, mode: 'exe' }), { disabled: !has || state.building }),
-      btn('stop', null, 'Emulator beenden (Umschalt+F5)', () => stopEmu(), { disabled: !state.emuRunning, cls: state.emuRunning ? 'danger' : '' })),
+      btn('stop', null, debug.state !== 'off' ? 'Debuggen beenden (Umschalt+F5)' : 'Emulator beenden (Umschalt+F5)', () => stopEmu(), { disabled: !state.emuRunning && debug.state === 'off', cls: state.emuRunning ? 'danger' : '' })),
+    debugToolbar(btn) || '',
   );
 }
 
@@ -172,7 +175,9 @@ function renderStatus() {
     }
     if (lastBuild.warnings) left.append(h('span', { class: 'sb-item warn', onclick: () => showPanel('problems') }, icon('warn', 14), `${lastBuild.warnings} Warnungen`));
   }
-  if (state.emuRunning) left.append(h('span', { class: 'sb-item emu' }, icon('play', 12), 'Emulator läuft'));
+  if (debug.state === 'stopped') left.append(h('span', { class: 'sb-item debug', onclick: () => showPanel('debug') }, icon('pause', 12), 'Debugger: angehalten'));
+  else if (debug.state !== 'off') left.append(h('span', { class: 'sb-item debug', onclick: () => showPanel('debug') }, icon('bug', 12), debug.state === 'starting' ? 'Debugger startet …' : 'Debugger: läuft'));
+  else if (state.emuRunning) left.append(h('span', { class: 'sb-item emu' }, icon('play', 12), 'Emulator läuft'));
   if (updateInfo.available) {
     left.append(h('span', { class: 'sb-item update', title: 'Neue Version der IDE – Details anzeigen', onclick: () => runCommand('checkUpdates') }, icon('refresh', 13), 'Update verfügbar'));
   }
@@ -388,6 +393,33 @@ async function stopEmu() {
   await api('emu:stop');
 }
 
+/** Build, then start the emulator paused with GDB attached (see debug.js / main debugger.js). */
+async function debugStart(mode) {
+  if (!state.project || state.building) return;
+  if (debug.state !== 'off') {
+    toast('Es läuft bereits eine Debug-Sitzung.', 'warn');
+    return;
+  }
+  const missing = ['pcsxredux', 'gdb'].map((id) => state.toolchain.find((c) => c.id === id)).filter((c) => c && !c.found);
+  if (missing.length) {
+    const ok = await confirm('Werkzeug fehlt', `Zum Debuggen fehlt noch: ${missing.map((c) => c.name).join(', ')}. Jetzt über die Toolchain-Seite installieren?`, 'Toolchain öffnen');
+    if (ok) openToolchainPage();
+    return;
+  }
+  const r = await build();
+  if (!r || !r.ok) return;
+  showPanel('debug');
+  try {
+    const res = await startDebugging({ mode: mode || state.project.config.run.mode, buildConfig: state.buildConfig });
+    emuLog(`> pcsx-redux ${res.args.map((a) => (/s/.test(a) ? `"${a}"` : a)).join(' ')}
+`);
+  } catch (err) {
+    onDebugState({ state: 'off' });
+    toast(`Debugger: ${errorMessage(err)}`, 'error', 9000);
+  }
+  renderChrome();
+}
+
 async function convertAssets() {
   if (!state.project) return;
   showPanel('output');
@@ -465,7 +497,13 @@ async function runCommand(name, arg) {
     case 'build':
       return build();
     case 'buildRun':
+      if (debug.state === 'stopped') return debugCommand('continue');   // F5 while debugging: go on
+      if (debug.state !== 'off') return null;
       return build({ run: true });
+    case 'debugStart':
+      return debugStart();
+    case 'debug':
+      return debugCommand(arg);
     case 'buildRunExe':
       return build({ run: true, mode: 'exe' });
     case 'stop':
@@ -574,6 +612,7 @@ async function boot() {
   initWorkbench({ tabs: $id('tabs'), editor: $id('editor'), page: $id('page') });
   initSidebar($id('sidebar'));
   initPanel($id('panel'));
+  initDebug(panelBody('debug'));
   initToolchainEvents();
   registerLanguageFeatures();
   initDragDrop();
@@ -587,6 +626,11 @@ async function boot() {
     renderChrome();
   });
   onMain('emu:output', (t) => emuLog(t));
+  onMain('debug:output', (t) => emuLog(t));
+  onMain('debug:state', (s) => onDebugState(s));
+  bus.on('debugState', () => renderChrome());
+  bus.on('showPanel', (tab) => showPanel(tab));
+  bus.on('emuLog', (t) => emuLog(t));
   onMain('emu:state', ({ running, code }) => {
     state.emuRunning = running;
     if (!running && code !== undefined && code !== null) emuLog(`Emulator beendet (Code ${code}).\n`);

@@ -9,6 +9,7 @@ const { Settings, defaultDataDir } = require('./settings');
 const { Toolchain } = require('./toolchain');
 const { Builder } = require('./builder');
 const { Runner } = require('./runner');
+const { Debugger } = require('./debugger');
 const projectLib = require('./project');
 const assetsLib = require('./assets');
 const { decodeTim } = require('./convert/tim');
@@ -33,6 +34,7 @@ const settings = new Settings(app.getPath('userData'));
 const toolchain = new Toolchain(settings);
 const builder = new Builder({ toolchain, resourcesDir: RESOURCES });
 const runner = new Runner({ toolchain, settings });
+const debugSession = new Debugger({ toolchain, runner });
 const updater = new Updater({ appDir: ROOT, settings, packaged: app.isPackaged });
 
 let win = null;
@@ -44,6 +46,12 @@ let buildConfig = settings.get('buildConfig') || 'debug';
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
+
+debugSession.on('state', (s) => {
+  send('debug:state', s);
+  if (s.state === 'off') send('emu:state', { running: false });
+});
+debugSession.on('output', (t) => send('debug:output', t));
 
 // --------------------------------------------------------------------------------------------
 // helpers
@@ -437,6 +445,7 @@ const handlers = {
     if (buildAbort) throw new Error('Es läuft bereits ein Build.');
     buildAbort = new AbortController();
     send('build:state', { running: true });
+    if (debugSession.active) await debugSession.stop();
     if (runner.running) {
       // the emulator keeps the disc image open; F5 restarts it after the build anyway
       runner.stop();
@@ -469,7 +478,8 @@ const handlers = {
     send('build:log', 'build/ wurde gelöscht.\n');
     return true;
   },
-  'emu:start': (opts = {}) => {
+  'emu:start': async (opts = {}) => {
+    if (debugSession.active) await debugSession.stop();
     const p = requireProject();
     const out = builder.outputs(p, opts.buildConfig || buildConfig);
     const mode = opts.mode || p.config.run.mode || 'iso';
@@ -487,11 +497,43 @@ const handlers = {
     send('emu:state', { running: true });
     return { ...r, biosMissing: !r.bios };
   },
-  'emu:stop': () => {
+  'emu:stop': async () => {
+    if (debugSession.active) await debugSession.stop();
     runner.stop();
     send('emu:state', { running: false });
     return true;
   },
+
+  // ---- debugging (gdb-multiarch + GDB server of PCSX-Redux, see debugger.js)
+  'debug:start': async (opts = {}) => {
+    const p = requireProject();
+    const out = builder.outputs(p, opts.buildConfig || buildConfig);
+    const mode = opts.mode || p.config.run.mode || 'iso';
+    if (!fs.existsSync(out.elf)) throw new Error('Keine ELF-Datei vorhanden. Bitte zuerst bauen.');
+    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
+    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
+    send('emu:state', { running: true });
+    try {
+      const r = await debugSession.start({
+        projectDir: p.dir, elf: out.elf, cue: out.cue, exe: out.exe, mode,
+        breakpoints: opts.breakpoints || {},
+        onEmuOutput: (t) => send('emu:output', t),
+      });
+      return { ...r, biosMissing: !r.bios };
+    } catch (err) {
+      send('emu:state', { running: false });
+      throw err;
+    }
+  },
+  'debug:stop': () => debugSession.stop(),
+  'debug:continue': () => debugSession.continue(),
+  'debug:pause': () => debugSession.pause(),
+  'debug:stepOver': () => debugSession.stepOver(),
+  'debug:stepInto': () => debugSession.stepInto(),
+  'debug:stepOut': () => debugSession.stepOut(),
+  'debug:locals': (frame) => debugSession.locals(frame),
+  'debug:evaluate': ({ expr, frame }) => debugSession.evaluate(expr, frame),
+  'debug:setBreakpoints': ({ file, lines }) => debugSession.setBreakpoints(file, lines),
 
   // ---- language support
   'psyq:index': async () => {
@@ -596,11 +638,28 @@ function buildMenu() {
         { label: 'Emulator beenden', accelerator: 'Shift+F5', click: action('stop') },
         { label: 'Build abbrechen', accelerator: 'CmdOrCtrl+Pause', click: action('cancelBuild') },
         { type: 'separator' },
+        { label: 'Bauen && Debuggen', accelerator: 'F6', enabled: hasProject, click: action('debugStart') },
+        { type: 'separator' },
         { label: 'Debug', type: 'radio', checked: buildConfig === 'debug', click: action('setConfig', 'debug') },
         { label: 'Release', type: 'radio', checked: buildConfig === 'release', click: action('setConfig', 'release') },
         { type: 'separator' },
         { label: 'Aufräumen (build/ löschen)', enabled: hasProject, click: action('clean') },
         { label: 'Assets konvertieren', enabled: hasProject, click: action('convertAssets') },
+      ],
+    },
+    {
+      label: '&Debuggen',
+      submenu: [
+        { label: 'Bauen && Debuggen', accelerator: 'F6', registerAccelerator: false, enabled: hasProject, click: action('debugStart') },
+        { label: 'Fortsetzen', accelerator: 'F8', click: action('debug', 'continue') },
+        { label: 'Anhalten', accelerator: 'CmdOrCtrl+F8', click: action('debug', 'pause') },
+        { label: 'Prozedurschritt (überspringen)', accelerator: 'F10', click: action('debug', 'stepOver') },
+        { label: 'Einzelschritt (hineinspringen)', accelerator: 'F11', click: action('debug', 'stepInto') },
+        { label: 'Rücksprung (herausspringen)', accelerator: 'Shift+F11', click: action('debug', 'stepOut') },
+        { label: 'Debuggen beenden', accelerator: 'Shift+F5', registerAccelerator: false, click: action('stop') },
+        { type: 'separator' },
+        { label: 'Haltepunkt ein/aus', accelerator: 'F9', click: action('debug', 'toggleBreakpoint') },
+        { label: 'Alle Haltepunkte entfernen', click: action('debug', 'clearBreakpoints') },
       ],
     },
     {
@@ -657,6 +716,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // UI tests (tools/cdp.mjs) reach the editor through window.__ps1ide; only with a debug port
+      additionalArguments: app.commandLine.hasSwitch('remote-debugging-port') ? ['--ps1ide-testing'] : [],
     },
   });
   if (settings.get('windowMaximized')) win.maximize();
@@ -719,6 +780,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
   });
   app.on('window-all-closed', () => {
+    debugSession.stop();
     runner.stop();
     if (watcher) watcher.close();
     app.quit();

@@ -145,6 +145,32 @@ const COMPONENTS = [
     },
     license: 'MIT',
   },
+  {
+    id: 'gdb',
+    name: 'GDB (Debugger)',
+    installs: '12.1',
+    description: 'Debugger für Haltepunkte, Einzelschritte und Variablen. Verbindet sich mit dem GDB-Server von PCSX-Redux.',
+    required: false,
+    marker: 'gdb-multiarch' + EXE,
+    root: (m) => m,
+    systemCandidates: () => [
+      which('gdb-multiarch'),
+      IS_WIN && process.env.APPDATA && path.join(process.env.APPDATA, 'mips', 'mips', 'bin', 'gdb-multiarch.exe'),
+    ],
+    download: IS_WIN && {
+      sources: [
+        {
+          label: 'GDB 12.1 (pcsx-redux-Projekt)',
+          url: 'https://static.grumpycoder.net/pixel/gdb-multiarch-windows/gdb-multiarch-12.1.zip',
+          file: 'gdb-multiarch-12.1.zip',
+          sha256: '27ecf4a283128be446e7dfd8863f9b033f91d4ea6d8dc9c060ffe94d4eea4b07',
+          size: 25352096,
+        },
+      ],
+    },
+    version: async (exe) => firstLine((await run(exe, ['--version'])).stdout),
+    license: 'GPL-3.0',
+  },
 ];
 
 function firstLine(s) {

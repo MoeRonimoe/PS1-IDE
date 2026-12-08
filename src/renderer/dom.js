@@ -61,6 +61,12 @@ const ICONS = {
   disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>',
   code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
   home: '<path d="M3 11l9-7 9 7v9H3z"/>',
+  bug: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9 5l1.5 3M15 5l-1.5 3M3 12h4M17 12h4M4 18l3.5-2M20 18l-3.5-2M4 6l3.5 2.5M20 6l-3.5 2.5"/>',
+  continue: '<path d="M5 4v16" /><path d="M9 4l11 8-11 8z" fill="currentColor"/>',
+  pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  stepOver: '<path d="M4 13a8 8 0 0 1 15-3.5"/><path d="M20 5v5h-5"/><circle cx="12" cy="18" r="2" fill="currentColor"/>',
+  stepInto: '<path d="M12 3v11M7 9l5 5 5-5"/><circle cx="12" cy="19" r="2" fill="currentColor"/>',
+  stepOut: '<path d="M12 15V4M7 9l5-5 5 5"/><circle cx="12" cy="19" r="2" fill="currentColor"/>',
 };
 
 export function icon(name, size = 18) {
