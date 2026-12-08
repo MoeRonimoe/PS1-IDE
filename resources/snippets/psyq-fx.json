@@ -1,0 +1,121 @@
+[
+  {
+    "id": "neon-lines",
+    "category": "Action & Effekte",
+    "label": "Neon-Linien: gedrehte Formen, additiv",
+    "prefix": "ps1neon",
+    "description": "Vektorgrafik wie in der Vorlage „Arena-Shooter“: eine Form aus Punkten wird gedreht und als Linienzug gezeichnet. Die Linien sind halbtransparent; neon_layer() schaltet für ihre Ebene additives Mischen ein, so leuchten Überschneidungen heller.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Linie, halbtransparent: wie gemischt wird, bestimmt das DR_TPAGE ihrer Ebene (neon_layer) */\nstatic void neon_line(int x0, int y0, int x1, int y1, int r, int g, int b, int z)\n{\n    LINE_F2 *l = (LINE_F2 *)gfx_alloc(sizeof(LINE_F2));\n    if (!l) return;\n    setLineF2(l);\n    setSemiTrans(l, 1);\n    setXY2(l, x0, y0, x1, y1);\n    setRGB0(l, r, g, b);\n    addPrim(gfx_ot() + z, l);\n}\n\n/* Nach allen Linien einer Ebene aufrufen: additiv mischen (Hintergrund + Farbe). Das zuletzt\n   in einen OT-Eintrag gehaengte Primitiv wird zuerst ausgefuehrt und gilt fuer die anderen. */\nstatic void neon_layer(int z)\n{\n    DR_TPAGE *tp = (DR_TPAGE *)gfx_alloc(sizeof(DR_TPAGE));\n    if (!tp) return;\n    setDrawTPage(tp, 0, 0, getTPage(0, 1, 0, 0));\n    addPrim(gfx_ot() + z, tp);\n}\n\n/* Form aus n Punkten (x, y) um (x, y) drehen (4096 = 360 Grad) und geschlossen zeichnen */\nstatic void neon_shape(const signed char *pts, int n, int x, int y, int angle, int r, int g, int b, int z)\n{\n    int s = isin(angle), c = icos(angle), i;\n    int px = x + ((pts[0] * c - pts[1] * s) >> 12), py = y + ((pts[0] * s + pts[1] * c) >> 12);\n    for (i = 1; i <= n; i++) {\n        int k = (i % n) * 2;\n        int qx = x + ((pts[k] * c - pts[k + 1] * s) >> 12), qy = y + ((pts[k] * s + pts[k + 1] * c) >> 12);\n        neon_line(px, py, qx, qy, r, g, b, z);\n        neon_line(px + 1, py + 1, qx + 1, qy + 1, r >> 1, g >> 1, b >> 1, z);   /* Leuchten */\n        px = qx;\n        py = qy;\n    }\n}",
+    "body": [
+      "{",
+      "    static const signed char ${1:arrow}[] = { 12, 0, -8, -8, -4, 0, -8, 8 };   /* Spitze nach rechts */",
+      "    neon_shape(${1:arrow}, 4, ${2:160}, ${3:120}, gfx_frame_count() * 16, ${4:80}, ${5:230}, ${6:255}, ${7:10});",
+      "    neon_layer(${7:10});          /* einmal pro Ebene, nach allen Linien dieser Ebene */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "sparks",
+    "category": "Action & Effekte",
+    "label": "Partikel-Explosion (Funken)",
+    "prefix": "ps1sparks",
+    "description": "Funken fliegen in alle Richtungen, werden langsamer und dunkler. Ein Ringpuffer mit fester Größe: Ist er voll, wird der älteste Funke wiederverwendet.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Funken: Position und Geschwindigkeit in 1/16 Pixel, Ringpuffer ohne malloc */\n#define MAX_SPARKS 96\ntypedef struct { int x, y, vx, vy; short life, maxLife; u_char r, g, b, unused; } Spark;\nstatic Spark sparks[MAX_SPARKS];\nstatic int sparkNext;\n\n/* n Funken in alle Richtungen bei (x, y) Pixel */\nstatic void sparks_burst(int x, int y, int n, int r, int g, int b)\n{\n    static u_long seed = 99;\n    while (n-- > 0) {\n        Spark *p = &sparks[sparkNext];\n        int a, v;\n        sparkNext = (sparkNext + 1) % MAX_SPARKS;\n        seed = seed * 1103515245 + 12345;\n        a = (int)((seed >> 8) & 4095);              /* Richtung (4096 = 360 Grad)   */\n        v = 16 + (int)((seed >> 20) & 63);          /* 1 bis 5 Pixel pro Bild       */\n        p->x = x << 4;\n        p->y = y << 4;\n        p->vx = icos(a) * v >> 12;\n        p->vy = isin(a) * v >> 12;\n        p->life = p->maxLife = 20 + (int)((seed >> 4) & 15);\n        p->r = r;\n        p->g = g;\n        p->b = b;\n    }\n}\n\n/* bewegen, abbremsen und zeichnen: 2x2 Pixel, je aelter desto dunkler */\nstatic void sparks_update_draw(int z)\n{\n    int i, k;\n    for (i = 0; i < MAX_SPARKS; i++) {\n        Spark *p = &sparks[i];\n        if (p->life <= 0) continue;\n        p->life--;\n        p->x += p->vx;\n        p->y += p->vy;\n        p->vx -= p->vx >> 4;                        /* Luftwiderstand */\n        p->vy -= p->vy >> 4;\n        k = (p->life << 8) / p->maxLife;            /* 256 .. 0 */\n        gfx_rect(p->x >> 4, p->y >> 4, 2, 2, p->r * k >> 8, p->g * k >> 8, p->b * k >> 8, z);\n    }\n}",
+    "body": [
+      "if (pad_pressed(0, PADRdown)) sparks_burst(${1:160}, ${2:120}, ${3:24}, ${4:255}, ${5:180}, ${6:60});",
+      "sparks_update_draw(${7:10});$0"
+    ]
+  },
+  {
+    "id": "screen-shake",
+    "category": "Action & Effekte",
+    "label": "Bildschirmwackeln",
+    "prefix": "ps1shake",
+    "description": "Lässt das Bild bei Explosionen oder Treffern ein paar Bilder lang wackeln, zum Ende hin schwächer. Den Versatz zu allen Bildschirmpositionen (oder zur Kamera) addieren.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Bildschirmwackeln: shake_start(Bilder), dann jedes Bild shake_offset() zu allen Positionen addieren */\nstatic int shakeTimer;\n\nstatic void shake_start(int frames)\n{\n    if (frames > shakeTimer) shakeTimer = frames;\n}\n\nstatic void shake_offset(int *ox, int *oy)\n{\n    static u_long seed = 7;\n    int amp;\n    *ox = *oy = 0;\n    if (shakeTimer <= 0) return;\n    amp = shakeTimer > 12 ? 4 : 1 + shakeTimer / 4;    /* klingt zum Ende hin ab */\n    seed = seed * 1103515245 + 12345;\n    *ox = (int)((seed >> 16) % (u_long)(amp * 2 + 1)) - amp;\n    *oy = (int)((seed >> 8) % (u_long)(amp * 2 + 1)) - amp;\n    shakeTimer--;\n}",
+    "body": [
+      "{",
+      "    int ox, oy;",
+      "    if (pad_pressed(0, PADRdown)) shake_start(${1:20});    /* z. B. bei einer Explosion */",
+      "    shake_offset(&ox, &oy);",
+      "    gfx_rect(${2:150} + ox, ${3:110} + oy, 20, 20, 255, 80, 80, ${4:10});   /* alles mit +ox/+oy zeichnen */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "vector-font",
+    "category": "Action & Effekte",
+    "label": "Vektorschrift (16 Segmente)",
+    "prefix": "ps1vfont",
+    "description": "Text in beliebiger Größe aus Linien, wie eine 16-Segment-Anzeige: Buchstaben A–Z, Ziffern, - und +. Braucht keine Schrift-Textur und lässt sich mit ps1neon additiv leuchten lassen.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Linie fuer die Vektorschrift (deckend; mit setSemiTrans + neon_layer aus ps1neon leuchtend) */\nstatic void vf_line(int x0, int y0, int x1, int y1, int r, int g, int b, int z)\n{\n    LINE_F2 *l = (LINE_F2 *)gfx_alloc(sizeof(LINE_F2));\n    if (!l) return;\n    setLineF2(l);\n    setXY2(l, x0, y0, x1, y1);\n    setRGB0(l, r, g, b);\n    addPrim(gfx_ot() + z, l);\n}\n\n/* Segmente in halben Zeichenbreiten/-hoehen: (0,0) (1,0) (2,0) / (0,1) (1,1) (2,1) / (0,2) (1,2) (2,2) */\nstatic const u_char vfSegs[18][4] = {\n    { 0, 0, 1, 0 }, { 1, 0, 2, 0 }, { 2, 0, 2, 1 }, { 2, 1, 2, 2 },   /*  0.. 3 oben, rechts  */\n    { 2, 2, 1, 2 }, { 1, 2, 0, 2 }, { 0, 2, 0, 1 }, { 0, 1, 0, 0 },   /*  4.. 7 unten, links  */\n    { 0, 1, 1, 1 }, { 1, 1, 2, 1 },                                   /*  8, 9  Mitte         */\n    { 0, 0, 1, 1 }, { 1, 0, 1, 1 }, { 2, 0, 1, 1 },                   /* 10..12 obere Haelfte */\n    { 1, 1, 0, 2 }, { 1, 1, 1, 2 }, { 1, 1, 2, 2 },                   /* 13..15 untere Haelfte */\n    { 0, 1, 1, 2 }, { 2, 1, 1, 2 },                                   /* 16, 17 fuer V        */\n};\n#define VF(n) (1UL << (n))\n#define VF_O  (VF(0) | VF(1) | VF(2) | VF(3) | VF(4) | VF(5) | VF(6) | VF(7))\nstatic const u_long vfLetters[26] = {\n    VF(0) | VF(1) | VF(2) | VF(3) | VF(6) | VF(7) | VF(8) | VF(9),           /* A */\n    VF(0) | VF(1) | VF(2) | VF(3) | VF(4) | VF(5) | VF(9) | VF(11) | VF(14), /* B */\n    VF(0) | VF(1) | VF(4) | VF(5) | VF(6) | VF(7),                           /* C */\n    VF(0) | VF(1) | VF(2) | VF(3) | VF(4) | VF(5) | VF(11) | VF(14),         /* D */\n    VF(0) | VF(1) | VF(4) | VF(5) | VF(6) | VF(7) | VF(8),                   /* E */\n    VF(0) | VF(1) | VF(6) | VF(7) | VF(8),                                   /* F */\n    VF(0) | VF(1) | VF(3) | VF(4) | VF(5) | VF(6) | VF(7) | VF(9),           /* G */\n    VF(2) | VF(3) | VF(6) | VF(7) | VF(8) | VF(9),                           /* H */\n    VF(0) | VF(1) | VF(4) | VF(5) | VF(11) | VF(14),                         /* I */\n    VF(2) | VF(3) | VF(4) | VF(5) | VF(6),                                   /* J */\n    VF(6) | VF(7) | VF(8) | VF(12) | VF(15),                                 /* K */\n    VF(4) | VF(5) | VF(6) | VF(7),                                           /* L */\n    VF(2) | VF(3) | VF(6) | VF(7) | VF(10) | VF(12),                         /* M */\n    VF(2) | VF(3) | VF(6) | VF(7) | VF(10) | VF(15),                         /* N */\n    VF_O,                                                                    /* O */\n    VF(0) | VF(1) | VF(2) | VF(6) | VF(7) | VF(8) | VF(9),                   /* P */\n    VF_O | VF(15),                                                           /* Q */\n    VF(0) | VF(1) | VF(2) | VF(6) | VF(7) | VF(8) | VF(9) | VF(15),          /* R */\n    VF(0) | VF(1) | VF(3) | VF(4) | VF(5) | VF(7) | VF(8) | VF(9),           /* S */\n    VF(0) | VF(1) | VF(11) | VF(14),                                         /* T */\n    VF(2) | VF(3) | VF(4) | VF(5) | VF(6) | VF(7),                           /* U */\n    VF(2) | VF(7) | VF(16) | VF(17),                                         /* V */\n    VF(2) | VF(3) | VF(6) | VF(7) | VF(13) | VF(15),                         /* W */\n    VF(10) | VF(12) | VF(13) | VF(15),                                       /* X */\n    VF(10) | VF(12) | VF(14),                                                /* Y */\n    VF(0) | VF(1) | VF(4) | VF(5) | VF(12) | VF(13),                         /* Z */\n};\nstatic const u_long vfDigits[10] = {\n    VF_O | VF(12) | VF(13),                                                  /* 0 */\n    VF(11) | VF(14),                                                         /* 1 */\n    VF(0) | VF(1) | VF(2) | VF(4) | VF(5) | VF(6) | VF(8) | VF(9),           /* 2 */\n    VF(0) | VF(1) | VF(2) | VF(3) | VF(4) | VF(5) | VF(9),                   /* 3 */\n    VF(2) | VF(3) | VF(7) | VF(8) | VF(9),                                   /* 4 */\n    VF(0) | VF(1) | VF(3) | VF(4) | VF(5) | VF(7) | VF(8) | VF(9),           /* 5 */\n    VF(0) | VF(1) | VF(3) | VF(4) | VF(5) | VF(6) | VF(7) | VF(8) | VF(9),   /* 6 */\n    VF(0) | VF(1) | VF(2) | VF(3),                                           /* 7 */\n    VF_O | VF(8) | VF(9),                                                    /* 8 */\n    VF(0) | VF(1) | VF(2) | VF(3) | VF(4) | VF(5) | VF(7) | VF(8) | VF(9),   /* 9 */\n};\n\nstatic u_long vf_glyph(int ch)\n{\n    if (ch >= 'a' && ch <= 'z') ch -= 32;\n    if (ch >= 'A' && ch <= 'Z') return vfLetters[ch - 'A'];\n    if (ch >= '0' && ch <= '9') return vfDigits[ch - '0'];\n    if (ch == '-') return VF(8) | VF(9);\n    if (ch == '+') return VF(8) | VF(9) | VF(11) | VF(14);\n    return 0;                                    /* Leerzeichen */\n}\n\n/* Text mit Zeichen von w x h Pixeln (Abstand w/2); liefert die Breite in Pixeln */\nstatic int vtext(const char *t, int x, int y, int w, int h, int r, int g, int b, int z)\n{\n    int x0 = x;\n    for (; *t; t++, x += w + w / 2) {\n        u_long m = vf_glyph(*t);\n        int i;\n        for (i = 0; m; i++, m >>= 1) {\n            const u_char *s = vfSegs[i];\n            if (m & 1) vf_line(x + s[0] * w / 2, y + s[1] * h / 2, x + s[2] * w / 2, y + s[3] * h / 2, r, g, b, z);\n        }\n    }\n    return x - x0 - w / 2;\n}",
+    "body": [
+      "vtext(\"${1:GAME OVER}\", ${2:88}, ${3:100}, ${4:16}, ${5:24}, ${6:255}, ${7:80}, ${8:160}, ${9:2});$0"
+    ]
+  },
+  {
+    "id": "aim-8dir",
+    "category": "Action & Effekte",
+    "label": "Schießen in 8 Richtungen (Symboltasten)",
+    "prefix": "ps1aim",
+    "description": "„Twin-Stick“ mit Digitaltasten: Dreieck, Kreis, X und Quadrat geben die Schussrichtung an, zwei gleichzeitig schräg. ratan2() aus libgte liefert den Winkel, Sinus und Kosinus die Geschwindigkeit.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "body": [
+      "{",
+      "    int ax = 0, ay = 0;",
+      "    if (pad_held(0, PADRup))    ay = -1;    /* Dreieck */",
+      "    if (pad_held(0, PADRdown))  ay = 1;     /* X       */",
+      "    if (pad_held(0, PADRleft))  ax = -1;    /* Quadrat */",
+      "    if (pad_held(0, PADRright)) ax = 1;     /* Kreis   */",
+      "    if (ax || ay) {",
+      "        int angle = ratan2(ay, ax);                     /* 4096 = 360 Grad */",
+      "        int vx = icos(angle) * ${1:96} >> 12;           /* 1/16 Pixel pro Bild: 96 = 6 Pixel */",
+      "        int vy = isin(angle) * ${1:96} >> 12;",
+      "        /* hier einen Schuss mit (vx, vy) erzeugen, z. B. bullet_fire() aus ps1pool */",
+      "        gfx_rect(${2:x} + (vx >> 2), ${3:y} + (vy >> 2), 3, 3, 255, 240, 120, ${4:10});$0",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "bullet-pool",
+    "category": "Action & Effekte",
+    "label": "Schüsse als Objekt-Pool",
+    "prefix": "ps1pool",
+    "description": "Feste Anzahl Plätze statt malloc: bullet_fire() sucht einen freien Platz (life = 0), bullets_update_draw() bewegt alle aktiven Schüsse und gibt sie am Bildrand wieder frei.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Objekt-Pool: feste Anzahl Plaetze, life > 0 = belegt. Kein malloc, kein Aufraeumen noetig. */\n#define MAX_BULLETS 32\ntypedef struct { int x, y, vx, vy, life; } Bullet;   /* 1/16 Pixel */\nstatic Bullet bullets[MAX_BULLETS];\n\n/* Schuss bei (x, y) Pixel mit (vx, vy) in 1/16 Pixel pro Bild; 0 = Pool voll */\nstatic int bullet_fire(int x, int y, int vx, int vy)\n{\n    int i;\n    for (i = 0; i < MAX_BULLETS; i++) {\n        if (bullets[i].life > 0) continue;\n        bullets[i].x = x << 4;\n        bullets[i].y = y << 4;\n        bullets[i].vx = vx;\n        bullets[i].vy = vy;\n        bullets[i].life = 90;                  /* nach 1,5 Sekunden spaetestens frei */\n        return 1;\n    }\n    return 0;\n}\n\nstatic void bullets_update_draw(int z)\n{\n    int i;\n    for (i = 0; i < MAX_BULLETS; i++) {\n        Bullet *b = &bullets[i];\n        if (b->life <= 0) continue;\n        b->life--;\n        b->x += b->vx;\n        b->y += b->vy;\n        if (b->x < 0 || b->y < 0 || b->x >= (GFX_SCREEN_W << 4) || b->y >= (GFX_SCREEN_H << 4)) {\n            b->life = 0;                       /* aus dem Bild: Platz wieder frei */\n            continue;\n        }\n        gfx_rect((b->x >> 4) - 1, (b->y >> 4) - 1, 3, 3, 255, 240, 120, z);\n    }\n}",
+    "body": [
+      "if (pad_held(0, PADRdown) && gfx_frame_count() % ${1:6} == 0) {   /* alle 6 Bilder ein Schuss */",
+      "    bullet_fire(${2:x}, ${3:y}, ${4:96}, ${5:0});                    /* 96/16 = 6 Pixel nach rechts */",
+      "}",
+      "bullets_update_draw(${6:10});$0"
+    ]
+  }
+]

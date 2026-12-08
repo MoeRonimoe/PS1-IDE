@@ -3,6 +3,12 @@
 Die Versionsnummer steht in `package.json`. Der Update-Dialog („Hilfe › Nach Updates suchen …“) zeigt
 sie zusammen mit der Liste der einzelnen Änderungen.
 
+## Neu seit 0.3.0
+
+- Snippets **Action & Effekte**: Neon-Linien (gedrehte Formen, additiv), Partikel-Explosion,
+  Bildschirmwackeln, Vektorschrift, Schießen in acht Richtungen mit den Symboltasten, Schüsse als
+  Objekt-Pool.
+
 ## 0.3.0 – 08.12.2026
 
 - Vorlage **Top-Down-RPG** („The Three Crystals“): Kachelkarten mit Kamera, Dorf und Mine,
