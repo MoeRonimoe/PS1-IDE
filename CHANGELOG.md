@@ -1,0 +1,31 @@
+# Änderungen
+
+Die Versionsnummer steht in `package.json`. Der Update-Dialog („Hilfe › Nach Updates suchen …“) zeigt
+sie zusammen mit der Liste der einzelnen Änderungen.
+
+## 0.2.0 – 08.12.2026
+
+- **Debugger:** Haltepunkte, Einzelschritte, Aufrufliste und Variablen mit GDB im Emulator (F6).
+- **PSn00bSDK:** Projekte mit dem freien SDK anlegen, bauen und starten, Vorlage „Hallo Welt (PSn00bSDK)“,
+  Vervollständigung aus den PSn00bSDK-Headern und eigene Snippets (Präfix `pn`).
+- **Installer:** `install.cmd` oder ein PowerShell-Befehl installiert die IDE für den Benutzer, mit
+  Startmenü, Desktop-Verknüpfung, Eintrag unter „Apps“ und eigenem Icon.
+- **Musik:** XA-Musik von CD (ps1lib-Modul `music`), in Stereo und ohne Übersteuern.
+- **Video:** STR-Videos abspielen (ps1lib-Modul `video`), Intro-Video in Star Catcher.
+- **Memory Card:** Spielstände mit Titel und Icon speichern und laden (ps1lib-Modul `card`).
+- **3D:** Große Flächen werden beim Konvertieren unterteilt und verschwinden nicht mehr am Bildrand.
+- Neues Projekt: Vorlagen mit Vorschaubild und Beschreibung.
+- Star Catcher: Sterne landen nur noch dort, wo man sie erreichen kann.
+
+## 0.1.0 – 07.12.2026
+
+Erster Stand im Repository:
+
+- Editor (Monaco) mit PSYQ-Vervollständigung, Hover-Hilfe und Snippets.
+- Build-System: C → PS-EXE → CD-Image, inkrementell, Debug und Release.
+- Asset-Konverter: PNG → TIM, WAV → VAG/XA, Video → STR, OBJ → 3D-Modell.
+- Start im Emulator PCSX-Redux, Anzeige der VRAM-Belegung.
+- Toolchain-Download mit Prüfsummen, Spiegeln und Offline-Paket.
+- Hilfsbibliothek ps1lib (Grafik, Controller, Menüs, Sound, 3D, Skelette, HUD).
+- Vorlagen: Hallo Welt, Spiel-Grundgerüst (Star Catcher), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
+- Selbst-Update aus dem GitHub-Repository.

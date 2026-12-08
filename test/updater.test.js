@@ -88,3 +88,20 @@ test('updater: neue Version über eine Ordner-Installation kopieren', async () =
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('updater: Versionsnummer eines Commits aus package.json lesen', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'upd-ver-'));
+  try {
+    const u = new Updater({ appDir: tmp, settings: noSettings });
+    if (!u.gitExe()) return t.skip('git nicht installiert');
+    writeTree(tmp, { 'package.json': JSON.stringify({ name: 'ps1ide', version: '1.2.3' }) });
+    await u.git(['init', '-q']);
+    await u.git(['add', 'package.json']);
+    await u.git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '-m', 'v']);
+    const sha = (await u.git(['rev-parse', 'HEAD'])).trim();
+    assert.strictEqual(await u.versionAt({}, sha, 'git'), '1.2.3');
+    assert.strictEqual(await u.versionAt({}, 'f'.repeat(40), 'git'), null, 'unbekannter Commit');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

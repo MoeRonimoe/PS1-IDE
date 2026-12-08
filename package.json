@@ -1,7 +1,7 @@
 {
   "name": "ps1ide",
   "productName": "PS1 IDE",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "All-in-one development environment for PlayStation 1 homebrew (PSYQ / PSn00bSDK)",
   "repository": {
     "type": "git",

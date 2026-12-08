@@ -34,9 +34,12 @@ function remember(res) {
 export async function checkOnStart() {
   try {
     const st = await api('update:status');
-    if (st.commit && st.lastSeen !== st.commit) {
-      if (st.lastSeen) toast(`PS1 IDE wurde aktualisiert: ${short(st.lastSeen)} → ${short(st.commit)}`, 'success', 8000);
-      api('update:setOptions', { lastSeen: st.commit });
+    if (st.commit && (st.lastSeen !== st.commit || st.lastVersion !== st.version)) {
+      if (st.lastSeen && st.lastSeen !== st.commit) {
+        const to = st.lastVersion && st.lastVersion !== st.version ? ` auf Version ${st.version}` : '';
+        toast(`PS1 IDE wurde${to} aktualisiert: ${short(st.lastSeen)} → ${short(st.commit)}`, 'success', 8000);
+      }
+      api('update:setOptions', { lastSeen: st.commit, lastVersion: st.version });
     }
     if (!st.checkOnStart || st.mode === 'packaged') return;
     const res = await api('update:check');
@@ -54,7 +57,8 @@ function renderResult(el, res) {
     if (res.reason) el.append(h('p', { class: 'muted' }, res.reason));
     return;
   }
-  el.append(h('p', null, h('b', null, `Neu: ${short(res.latest.commit)} vom ${fmtDate(res.latest.date)}`), ` – ${changes(res)}`));
+  const version = res.latest.version && res.latest.version !== res.current.version ? `Version ${res.latest.version} · ` : '';
+  el.append(h('p', null, h('b', null, `Neu: ${version}${short(res.latest.commit)} vom ${fmtDate(res.latest.date)}`), ` – ${changes(res)}`));
   if (!res.current.commit) {
     el.append(h('p', { class: 'muted' }, 'Der installierte Stand ist unbekannt (z. B. aus einem ZIP entpackt). Das Update installiert den neuesten Stand.'));
   }

@@ -71,6 +71,7 @@ class Updater {
     if ('checkOnStart' in opts) u.checkOnStart = Boolean(opts.checkOnStart);
     if ('branch' in opts) u.branch = String(opts.branch || '').trim() || undefined;
     if ('lastSeen' in opts) u.lastSeen = opts.lastSeen ? String(opts.lastSeen) : undefined;
+    if ('lastVersion' in opts) u.lastVersion = opts.lastVersion ? String(opts.lastVersion) : undefined;
     this.settings.set('update', u);
     return this.config();
   }
@@ -113,6 +114,7 @@ class Updater {
       dirty: [],
       checkOnStart: cfg.checkOnStart,
       lastSeen: (this.settings.get('update') || {}).lastSeen || null, // commit of the previous start
+      lastVersion: (this.settings.get('update') || {}).lastVersion || null, // its version number
     };
     if (mode === 'git') {
       const head = (await this.git(['log', '-1', '--format=%H%x1f%cI']).catch(() => '')).trim();
@@ -142,8 +144,21 @@ class Updater {
     }
     if (!cfg.repo) throw new Error('Kein GitHub-Repository eingetragen (package.json → repository).');
     const res = cur.mode === 'git' ? await this.checkGit(cfg, cur) : await this.checkArchive(cfg, cur);
+    if (!res.upToDate) res.latest.version = await this.versionAt(cfg, res.latest.commit, cur.mode);
     this.last = res;
     return res;
+  }
+
+  /** Version number in package.json at a commit of the repository (null if unknown). */
+  async versionAt(cfg, sha, mode) {
+    try {
+      if (mode === 'git') return JSON.parse(await this.git(['show', `${sha}:package.json`])).version || null;
+      const url = `https://raw.githubusercontent.com/${cfg.repo.owner}/${cfg.repo.name}/${sha}/package.json`;
+      const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+      return res.ok ? (await res.json()).version || null : null;
+    } catch {
+      return null;
+    }
   }
 
   async checkGit(cfg, cur) {

@@ -68,7 +68,8 @@ normale Starts laufen danach wieder mit voller Geschwindigkeit.
 
 **Hilfe › Nach Updates suchen …** zeigt die Änderungen seit dem installierten Stand und installiert sie;
 die IDE startet danach von selbst neu. Beim Start wird automatisch gesucht (abschaltbar im selben Dialog),
-ein neuer Stand erscheint unten in der Statusleiste.
+ein neuer Stand erscheint unten in der Statusleiste. Was die einzelnen Versionen gebracht haben, steht in
+[CHANGELOG.md](CHANGELOG.md).
 
 - Git-Arbeitskopie: `git fetch` + Fast-Forward. Lokal geänderte Dateien oder eigene Commits
   verhindern das Update (die IDE sagt dann, was zu tun ist).
