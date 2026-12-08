@@ -3,7 +3,7 @@
 Die Versionsnummer steht in `package.json`. Der Update-Dialog („Hilfe › Nach Updates suchen …“) zeigt
 sie zusammen mit der Liste der einzelnen Änderungen.
 
-## Neu seit 0.2.0
+## 0.3.0 – 08.12.2026
 
 - Vorlage **Top-Down-RPG** („The Three Crystals“): Kachelkarten mit Kamera, Dorf und Mine,
   Dialoge mit Story-Flags, Schwertkampf gegen Schleime, Truhen, Herzen und Spielstand auf der
