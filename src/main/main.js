@@ -727,6 +727,7 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: '#14121c',
     title: 'PS1 IDE',
+    icon: path.join(RESOURCES, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

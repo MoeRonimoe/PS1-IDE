@@ -12,7 +12,17 @@ den Projekteinstellungen; die Hilfsbibliothek ps1lib gibt es bisher nur für PSY
 
 ## Installation auf einem neuen Rechner
 
-**Mit Git**
+**Installieren (empfohlen):** In PowerShell
+
+```
+irm https://raw.githubusercontent.com/MoeRonimoe/PS1-IDE/main/scripts/install.ps1 | iex
+```
+
+oder auf GitHub „Code › Download ZIP“, entpacken und `install.cmd` doppelklicken. Die IDE landet in
+`%LOCALAPPDATA%\Programs\PS1 IDE` (keine Administratorrechte nötig), mit Verknüpfungen im Startmenü und auf
+dem Desktop. Entfernen lässt sie sich über „Einstellungen › Apps“ – Projekte bleiben dabei erhalten.
+
+**Ohne Installation** (zum Ausprobieren oder Mitentwickeln):
 
 ```
 git clone https://github.com/MoeRonimoe/PS1-IDE.git
@@ -20,9 +30,8 @@ cd PS1-IDE
 start.cmd
 ```
 
-**Ohne Git:** Auf GitHub „Code › Download ZIP“, entpacken und `start.cmd` doppelklicken.
-
-`start.cmd` erledigt beim ersten Start alles Nötige:
+(oder die entpackte ZIP mit `start.cmd` starten). `start.cmd` und der Installer erledigen beim ersten Start
+alles Nötige:
 
 - Ist kein Node.js ab Version 18 installiert, lädt es eine portable Version nach `.tools\node`
   (Prüfsumme wird kontrolliert, am System wird nichts verändert).

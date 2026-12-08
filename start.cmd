@@ -29,4 +29,6 @@ if defined NEED_INSTALL (
 )
 
 node scripts\build-renderer.mjs || (pause & exit /b 1)
-start "" "node_modules\electron\dist\electron.exe" .
+rem "start.cmd --setup" (Installer): nur einrichten, nicht starten
+if /i "%~1"=="--setup" exit /b 0
+start """node_modules\electron\dist\electron.exe" .
