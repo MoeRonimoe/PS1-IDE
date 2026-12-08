@@ -22,7 +22,8 @@ const HELP = `PS1 IDE - Kommandozeile
   ps1ide import-offline <ordner>        Toolchain aus so einem Ordner installieren (ohne Internet)
   ps1ide mirrors [url ...]              Eigene Download-Spiegel anzeigen/setzen ("-" = keine)
   ps1ide templates                      Projektvorlagen auflisten
-  ps1ide new <ordner> <name> [vorlage]  Neues Projekt anlegen
+  ps1ide new <ordner> <name> [vorlage] [--sdk psyq|psn00bsdk]
+                                        Neues Projekt anlegen (Vorlagen mit beiden SDKs: Standard PSYQ)
   ps1ide build <projekt> [--release] [--no-disc] [--force]
   ps1ide clean <projekt>
   ps1ide update-lib <projekt> [--check]  ps1lib-Kopie im Projekt auf den Stand der IDE bringen
@@ -34,9 +35,11 @@ const HELP = `PS1 IDE - Kommandozeile
 async function main(argv) {
   const [cmd, ...args] = argv;
   const flags = new Set(args.filter((a) => a.startsWith('--')));
-  const archiveAt = args.indexOf('--archive');
-  const archive = archiveAt >= 0 ? args[archiveAt + 1] : null;
-  const pos = args.filter((a, i) => !a.startsWith('--') && !(archiveAt >= 0 && i === archiveAt + 1));
+  const valueOf = (flag) => (args.indexOf(flag) >= 0 ? args[args.indexOf(flag) + 1] || null : null);
+  const archive = valueOf('--archive');
+  // flags followed by a value: that value is no positional argument
+  const valueAt = new Set(['--archive', '--branch', '--sdk'].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
+  const pos = args.filter((a, i) => !a.startsWith('--') && !valueAt.has(i));
   const settings = new Settings();
   const toolchain = new Toolchain(settings);
 
@@ -102,13 +105,15 @@ async function main(argv) {
       return 0;
     }
     case 'templates': {
-      for (const t of await project.listTemplates(RESOURCES)) console.log(`${t.id.padEnd(16)} ${t.name} - ${t.description}`);
+      for (const t of await project.listTemplates(RESOURCES)) {
+        console.log(`${t.id.padEnd(20)} ${t.name} [${t.sdks.map((s) => project.SDK_NAMES[s] || s).join(', ')}] - ${t.description}`);
+      }
       return 0;
     }
     case 'new': {
       const [parent, name, template] = pos;
-      if (!parent || !name) throw new Error('Aufruf: new <ordner> <name> [vorlage]');
-      const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: path.resolve(parent), name, template: template || 'psyq-hello' });
+      if (!parent || !name) throw new Error('Aufruf: new <ordner> <name> [vorlage] [--sdk psyq|psn00bsdk]');
+      const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: path.resolve(parent), name, template: template || 'psyq-hello', sdk: valueOf('--sdk') || undefined });
       console.log(`Projekt angelegt: ${p.dir}`);
       return 0;
     }

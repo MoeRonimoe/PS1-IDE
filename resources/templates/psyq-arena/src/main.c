@@ -1,5 +1,5 @@
 /*
- * PRISM ARENA - Arena-Shooter im Neon-Vektorstil fuer die PlayStation (PSYQ + ps1lib)
+ * PRISM ARENA - Arena-Shooter im Neon-Vektorstil fuer die PlayStation (ps1lib, laeuft mit PSYQ und PSn00bSDK)
  *
  * Zeigt, wie ein Action-Spiel ohne eine einzige Textur aussehen kann:
  *   - Vektorgrafik: alles besteht aus Linien (LINE_F2), gedreht mit Sinus/Kosinus und
@@ -21,9 +21,6 @@
  */
 #include <sys/types.h>
 #include <stdio.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libetc.h>
 
 #include "ps1lib/gfx.h"
 #include "ps1lib/pad.h"

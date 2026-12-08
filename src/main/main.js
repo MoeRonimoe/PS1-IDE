@@ -265,8 +265,7 @@ const handlers = {
   'project:save': (config) => saveConfig(config),
   'project:addModules': async (modules) => {
     const p = requireProject();
-    // ps1lib is written against the PSYQ libraries (libetc pads, libcd streaming, BIOS card calls)
-    if (p.config.sdk !== 'psyq') throw new Error('Die Hilfsbibliothek ps1lib gibt es bisher nur für PSYQ-Projekte.');
+    // ps1lib builds with PSYQ and PSn00bSDK (ps1lib/sdk.h picks the SDK headers)
     return projectLib.addModules(RESOURCES, p.dir, modules);
   },
   'project:libStatus': async () => projectLib.libStatus(RESOURCES, requireProject().dir),

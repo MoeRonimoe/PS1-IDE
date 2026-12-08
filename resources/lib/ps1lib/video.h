@@ -9,7 +9,7 @@
  * laufende XA-Musik (music.h) wird dafuer angehalten.
  *
  * Bild: 16 Bit Farbe, hoechstens 320x240 Pixel, kleinere Videos werden zentriert.
- * Die IDE erzeugt STR-Dateien aus MP4/AVI usw. (Codec v2, wird von PSYQ dekodiert).
+ * Die IDE erzeugt STR-Dateien aus MP4/AVI usw. (Codec v2, dekodieren PSYQ und PSn00bSDK).
  * Speicherbedarf waehrend des ganzen Programms: ca. 230 KB (Ringpuffer und Dekodierpuffer).
  * Laeuft nur von der CD (Ausfuehren mit CD-Image).
  * Lizenz: MIT
@@ -17,7 +17,7 @@
 #ifndef PS1LIB_VIDEO_H
 #define PS1LIB_VIDEO_H
 
-#include <sys/types.h>
+#include "sdk.h"
 
 typedef struct {
     const char *file;     /* Dateiname auf der CD, z. B. "\\INTRO.STR;1" */

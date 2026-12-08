@@ -1,7 +1,7 @@
 {
   "name": "Arena-Shooter (Neon)",
   "description": "Schneller Shooter in einer Arena, ganz aus leuchtenden Linien: Vektorgrafik mit Drehung und additivem Überblenden, eigene Vektorschrift, Kamera mit Vorausschau, Gegnerwellen mit vier Gegnertypen, Extras, Bombe, Partikel-Explosionen und Highscore auf der Memory Card. Steuerkreuz fliegt, die Symboltasten schießen in vier (schräg acht) Richtungen. Musik und Sounds sind im Projekt enthalten. Nutzt die Hilfsbibliothek ps1lib (Grafik, Controller, Sound, Musik, Memory Card).",
-  "sdk": "psyq",
+  "sdks": ["psyq", "psn00bsdk"],
   "order": 4,
   "modules": [
     "gfx",

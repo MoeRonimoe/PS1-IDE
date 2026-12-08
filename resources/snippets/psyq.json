@@ -1,6 +1,7 @@
 [
   {
     "id": "main-ps1lib",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grundgerüst",
     "label": "Hauptschleife mit ps1lib",
     "prefix": "ps1main",
@@ -9,9 +10,6 @@
     "modules": ["gfx", "pad"],
     "body": [
       "#include <sys/types.h>",
-      "#include <libgte.h>",
-      "#include <libgpu.h>",
-      "#include <libetc.h>",
       "#include \"ps1lib/gfx.h\"",
       "#include \"ps1lib/pad.h\"",
       "",
@@ -24,7 +22,7 @@
       "    while (1) {",
       "        pad_update();",
       "        $0",
-      "        FntPrint(\"FRAME %d\\n\", gfx_frame_count());",
+      "        FntPrint(gfx_text_debug(), \"FRAME %d\\n\", gfx_frame_count());",
       "        gfx_frame_end();",
       "    }",
       "    return 0;",
@@ -33,6 +31,7 @@
   },
   {
     "id": "state-machine",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grundgerüst",
     "label": "Spielzustände (State Machine)",
     "prefix": "ps1state",
@@ -57,6 +56,7 @@
   },
   {
     "id": "pad-ps1lib",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Eingabe",
     "label": "Controller abfragen (ps1lib)",
     "prefix": "ps1pad",
@@ -99,6 +99,7 @@
   },
   {
     "id": "tim-sprite",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grafik",
     "label": "Sprite aus Asset laden und zeichnen",
     "prefix": "ps1sprite",
@@ -119,6 +120,7 @@
   },
   {
     "id": "sprite-anim",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grafik",
     "label": "Sprite-Animation (Spritesheet)",
     "prefix": "ps1anim",
@@ -137,6 +139,7 @@
   },
   {
     "id": "rect",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grafik",
     "label": "Farbiges Rechteck (TILE)",
     "prefix": "ps1rect",
@@ -149,6 +152,7 @@
   },
   {
     "id": "poly-g4",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grafik",
     "label": "Farbverlauf-Viereck (POLY_G4)",
     "prefix": "ps1polyg4",
@@ -170,6 +174,7 @@
   },
   {
     "id": "fade",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grafik",
     "label": "Bildschirm abdunkeln (Fade)",
     "prefix": "ps1fade",
@@ -186,17 +191,20 @@
   },
   {
     "id": "print",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Text",
     "label": "Text ausgeben (FntPrint)",
     "prefix": "ps1print",
     "description": "Text in den Debug-Textbereich schreiben (erscheint beim nächsten gfx_frame_end).",
     "context": "function",
+    "modules": ["gfx"],
     "body": [
-      "FntPrint(\"${1:SCORE} %d\\n\", ${2:score});$0"
+      "FntPrint(gfx_text_debug(), \"${1:SCORE} %d\\n\", ${2:score});$0"
     ]
   },
   {
     "id": "textbox",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Text",
     "label": "Eigener Textbereich",
     "prefix": "ps1textbox",
@@ -211,6 +219,7 @@
   },
   {
     "id": "menu-main",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Menüs",
     "label": "Hauptmenü",
     "prefix": "ps1menu",
@@ -231,6 +240,7 @@
   },
   {
     "id": "menu-options",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Menüs",
     "label": "Optionsmenü mit Werten",
     "prefix": "ps1options",
@@ -250,6 +260,7 @@
   },
   {
     "id": "menu-yesno",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Menüs",
     "label": "Ja/Nein-Abfrage",
     "prefix": "ps1yesno",
@@ -321,6 +332,7 @@
   },
   {
     "id": "vag-play",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Audio",
     "label": "Soundeffekt (VAG) abspielen",
     "prefix": "ps1sound",
@@ -336,6 +348,7 @@
   },
   {
     "id": "xa-music",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Audio",
     "label": "Musik (XA) von CD abspielen",
     "prefix": "ps1music",
@@ -351,6 +364,7 @@
   },
   {
     "id": "video-play",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Video",
     "label": "Video (STR) von CD abspielen",
     "prefix": "ps1video",
@@ -365,6 +379,7 @@
   },
   {
     "id": "card-save",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Memory Card",
     "label": "Spielstand speichern und laden",
     "prefix": "ps1card",

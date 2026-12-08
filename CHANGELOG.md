@@ -11,6 +11,17 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - Jump'n'Run: Wer auf der auf- und abfahrenden Plattform pausiert, fällt nach dem Weiterspielen
   nicht mehr herunter. Auch das Landen auf der hochfahrenden Plattform klappt jetzt zuverlässig.
 - Das LOD von ps1lib heißt in Vorlagen, Snippets und Doku nur noch „LOD-System“.
+- **ps1lib läuft jetzt auch mit PSn00bSDK**: Grafik, Controller, Sound, XA-Musik, Memory Card, STR-Video,
+  3D, Bones, HUD und Menüs. Alle sechs Spielvorlagen lassen sich wahlweise mit PSYQ oder PSn00bSDK anlegen
+  (neue Auswahl „SDK“ im Dialog „Neues Projekt“, auf der Kommandozeile `new … --sdk psn00bsdk`).
+  Spielstände sind zwischen beiden Versionen austauschbar.
+- 57 der ps1lib-Snippets stehen auch in PSn00bSDK-Projekten zur Verfügung; die Vervollständigung kennt ps1lib
+  dort ebenfalls.
+- Neues ps1lib-Modul `sdk` (kommt automatisch mit): bindet die passenden SDK-Header ein und ergänzt unter
+  PSn00bSDK die PSYQ-Namen (Tasten wie `PADstart`, `SetRotMatrix`, `ratan2` …). Für `FntPrint` gibt es
+  `gfx_text_debug()`, weil PSn00bSDK immer eine Stream-ID braucht. Bestehende Projekte bekommen das Modul beim
+  ps1lib-Update.
+- PSn00bSDK-Projekte werden mit `-fno-strict-aliasing` übersetzt (wie PSYQ-Projekte schon immer).
 
 ## 0.3.0 – 08.12.2026
 

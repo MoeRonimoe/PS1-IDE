@@ -17,7 +17,7 @@
 #ifndef PS1LIB_SOUND_H
 #define PS1LIB_SOUND_H
 
-#include <sys/types.h>
+#include "sdk.h"
 
 #define SOUND_MAX_SAMPLES 32   /* maximale Anzahl geladener Samples          */
 #define SOUND_FX_VOICES   8    /* Stimmen 0..7 fuer sound_fx(), Rest frei     */

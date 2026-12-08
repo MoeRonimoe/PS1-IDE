@@ -154,6 +154,40 @@ for (const s of snippets.filter((x) => x.sdk === 'psyq')) {
   });
 }
 
+// ps1lib snippets marked for both SDKs: also compile them against PSn00bSDK (ps1lib/sdk.h maps the names)
+const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card']
+  .map((m) => `#include "ps1lib/${m}.h"`).join('\n') + '\n#include "assets.h"\n';
+for (const s of snippets.filter((x) => x.sdk === 'psyq' && (x.sdks || []).includes('psn00bsdk'))) {
+  const skip = !gcc.found || !psn00b.found ? 'gcc oder PSn00bSDK nicht installiert' : false;
+  test(`Snippet ${s.id} kompiliert auch mit PSn00bSDK`, { skip }, async () => {
+    const body = expand(s.body.join('\n'));
+    const globals = s.globals ? expand(s.globals) + '\n' : '';
+    const src = s.context === 'file'
+      ? PN_LIB_PRELUDE + globals + body + '\n'
+      : PN_LIB_PRELUDE + globals +
+        'void snippet_test(void)\n{\n' +
+        '    int x = 0, y = 0, score = 0, lives = 3, fadeSteps = 2;\n' +
+        '    static GfxTexture tex;\n' +
+        (s.setup ? '    ' + expand(s.setup).split('\n').join('\n    ') + '\n' : '') +
+        '    ' + body.split('\n').join('\n    ') + '\n' +
+        '    (void)x; (void)y; (void)score; (void)lives; (void)fadeSteps; (void)tex;\n' +
+        '}\n';
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pnlibsnip-'));
+    const file = path.join(dir, `${s.id}.c`);
+    fs.writeFileSync(file, src);
+    fs.writeFileSync(path.join(dir, 'assets.h'), ASSETS_H);
+    const res = await run(path.join(gcc.path, 'mipsel-none-elf-gcc' + EXE), [
+      '-fsyntax-only', '-march=r3000', '-msoft-float', '-ffreestanding', '-fno-builtin', '-DPSN00BSDK=1',
+      '-Werror=implicit-function-declaration',
+      '-I' + path.join(psn00b.path, 'include', 'libpsn00b'),
+      '-I' + path.join(ROOT, 'resources', 'lib'),
+      file,
+    ], { pathPrepend: [gcc.path] });
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.strictEqual(res.code, 0, `${s.id}:\n${res.stderr}\n--- Quelltext ---\n${src}`);
+  });
+}
+
 test('Snippets haben eindeutige IDs und Prefixe', () => {
   const ids = new Set();
   const prefixes = new Set();

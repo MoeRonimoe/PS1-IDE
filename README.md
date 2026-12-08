@@ -7,8 +7,10 @@ OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten �
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
-Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Das SDK eines Projekts steht in
-den Projekteinstellungen; die Hilfsbibliothek ps1lib gibt es bisher nur für PSYQ.
+Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
+mit beiden SDKs (`ps1lib/sdk.h` gleicht die Unterschiede aus). Deshalb lassen sich alle Spielvorlagen wahlweise
+mit PSYQ oder PSn00bSDK anlegen (Auswahl „SDK“ im Dialog „Neues Projekt“), und die ps1lib-Snippets stehen in
+beiden Projektarten zur Verfügung. Das SDK eines Projekts steht in den Projekteinstellungen.
 
 ## Installation auf einem neuen Rechner
 

@@ -1,9 +1,8 @@
 /*
- * gfx.c - Grafik-Grundgeruest fuer PSYQ (Teil von ps1lib, PS1 IDE)
+ * gfx.c - Grafik-Grundgeruest (Teil von ps1lib, PS1 IDE; PSYQ und PSn00bSDK)
  * Lizenz: MIT
  */
 #include "gfx.h"
-#include <libetc.h>
 
 static DISPENV s_disp[2];
 static DRAWENV s_draw[2];
@@ -44,8 +43,10 @@ void gfx_init(int pal)
 
     if (pal) {
         SetVideoMode(MODE_PAL);
+#ifndef PSN00BSDK                   /* PSn00bSDK zentriert das Bild selbst */
         s_disp[0].screen.y += 8;
         s_disp[1].screen.y += 8;
+#endif
     }
 
     s_draw[0].isbg = 1;
@@ -67,7 +68,9 @@ void gfx_init(int pal)
     s_charBudget  = 1024;
     s_debugStream = -1;
     s_debugStream = gfx_text_open(16, 16, GFX_SCREEN_W - 32, GFX_SCREEN_H - 32);
+#ifndef PSN00BSDK
     SetDumpFnt(s_debugStream);
+#endif
 
     SetDispMask(1);
 }
@@ -105,9 +108,16 @@ int gfx_text_open(int x, int y, int w, int h)
     s_streamRect[s_streamCount][3] = h;
     s_streamCount++;
 
+#ifndef PSN00BSDK
     /* FntPrint ohne ID soll weiter im Debug-Bereich landen */
     if (s_debugStream >= 0) SetDumpFnt(s_debugStream);
+#endif
     return id;
+}
+
+int gfx_text_debug(void)
+{
+    return s_debugStream;
 }
 
 u_long *gfx_ot(void)
@@ -193,8 +203,12 @@ int gfx_load_tim(u_long *tim, GfxTexture *tex)
 
     if (tim == 0 || tim[0] != 0x10) return -1;   /* keine TIM-Datei */
 
+#ifdef PSN00BSDK
+    GetTimInfo(tim, &img);
+#else
     OpenTIM(tim);
     ReadTIM(&img);
+#endif
 
     LoadImage(img.prect, img.paddr);
     DrawSync(0);

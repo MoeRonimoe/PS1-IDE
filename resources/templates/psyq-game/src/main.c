@@ -1,5 +1,5 @@
 /*
- * STAR CATCHER - Spiel-Grundgeruest fuer die PlayStation (PSYQ + ps1lib)
+ * STAR CATCHER - Spiel-Grundgeruest fuer die PlayStation (ps1lib, laeuft mit PSYQ und PSn00bSDK)
  *
  * Zeigt den typischen Aufbau eines Spiels:
  *   - Zustaende (Titel, Optionen, Credits, Spiel, Pause)
@@ -18,9 +18,6 @@
  * Steuerung: Steuerkreuz bewegen, START = Pause, X = Auswahl, Kreis = zurueck
  */
 #include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libetc.h>
 
 #include "ps1lib/gfx.h"
 #include "ps1lib/pad.h"
@@ -310,7 +307,7 @@ static void game_draw(void)
     gfx_sprite(&texPlayer, px, py - bob, 2);
     gfx_rect(0, GROUND_Y, GFX_SCREEN_W, GFX_SCREEN_H - GROUND_Y, 60, 40, 110, 10);
 
-    FntPrint("SCORE %d   LIVES %d   BEST %d\n", score, lives, best);
+    FntPrint(gfx_text_debug(), "SCORE %d   LIVES %d   BEST %d\n", score, lives, best);
 }
 
 /* Hintergrund fuer Titel/Optionen: langsam fallende Sterne */
@@ -381,10 +378,10 @@ int main(void)
             break;
 
         case STATE_CREDITS:
-            FntPrint("\n\n\n      STAR CATCHER\n\n");
-            FntPrint("  MADE WITH PS1 IDE + PSYQ\n\n");
-            FntPrint("  CHANGE ME IN src/main.c\n\n\n");
-            FntPrint("  PRESS ANY BUTTON\n");
+            FntPrint(gfx_text_debug(), "\n\n\n      STAR CATCHER\n\n");
+            FntPrint(gfx_text_debug(), "  MADE WITH PS1 IDE\n\n");
+            FntPrint(gfx_text_debug(), "  CHANGE ME IN src/main.c\n\n\n");
+            FntPrint(gfx_text_debug(), "  PRESS ANY BUTTON\n");
             if (pad_pressed(0, PADRdown | PADRright | PADRup | PADRleft | PADstart)) {
                 sfx(&sndSelect);
                 state = STATE_TITLE;
@@ -399,8 +396,8 @@ int main(void)
 
         case STATE_GAMEOVER:
             game_draw();                       /* schreibt die Punktezeile */
-            FntPrint("\n\n\n\n\n          GAME OVER\n\n");
-            FntPrint("       PRESS X TO CONTINUE\n");
+            FntPrint(gfx_text_debug(), "\n\n\n\n\n          GAME OVER\n\n");
+            FntPrint(gfx_text_debug(), "       PRESS X TO CONTINUE\n");
             gfx_rect_alpha(56, 56, 208, 40, 0, 0, 0, 1);
             if (pad_pressed(0, PADRdown | PADstart)) {
                 sfx(&sndSelect);

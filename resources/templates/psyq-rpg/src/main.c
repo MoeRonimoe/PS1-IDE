@@ -1,5 +1,5 @@
 /*
- * THE THREE CRYSTALS - kleines Top-Down-RPG fuer die PlayStation (PSYQ + ps1lib)
+ * THE THREE CRYSTALS - kleines Top-Down-RPG fuer die PlayStation (ps1lib, laeuft mit PSYQ und PSn00bSDK)
  *
  * Zeigt, wie ein Abenteuer aufgebaut ist:
  *   - Karten als Text direkt in diesem Quelltext (ein Zeichen = eine 16x16-Kachel aus
@@ -21,9 +21,6 @@
  */
 #include <sys/types.h>
 #include <stdio.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libetc.h>
 
 #include "ps1lib/gfx.h"
 #include "ps1lib/pad.h"
@@ -1006,10 +1003,10 @@ int main(void)
             break;
 
         case STATE_CREDITS:
-            FntPrint("\n\n\n\n     THE THREE CRYSTALS\n\n");
-            FntPrint("   MADE WITH PS1 IDE + PSYQ\n\n");
-            FntPrint("   CHANGE ME IN src/main.c\n\n\n");
-            FntPrint("   PRESS ANY BUTTON\n");
+            FntPrint(gfx_text_debug(), "\n\n\n\n     THE THREE CRYSTALS\n\n");
+            FntPrint(gfx_text_debug(), "   MADE WITH PS1 IDE\n\n");
+            FntPrint(gfx_text_debug(), "   CHANGE ME IN src/main.c\n\n\n");
+            FntPrint(gfx_text_debug(), "   PRESS ANY BUTTON\n");
             if (pad_pressed(0, PADRdown | PADRright | PADRup | PADRleft | PADstart)) {
                 sfx(&sndSelect);
                 state = STATE_TITLE;
@@ -1055,8 +1052,8 @@ int main(void)
             break;
 
         case STATE_GAMEOVER:
-            FntPrint("\n\n\n\n\n\n\n            GAME OVER\n\n");
-            FntPrint("       PRESS X TO TRY AGAIN\n");
+            FntPrint(gfx_text_debug(), "\n\n\n\n\n\n\n            GAME OVER\n\n");
+            FntPrint(gfx_text_debug(), "       PRESS X TO TRY AGAIN\n");
             world_draw();
             fade_draw(6);
             if (pad_pressed(0, PADRdown | PADstart)) {   /* Fortschritt bleibt, Leben voll */
@@ -1070,9 +1067,9 @@ int main(void)
             break;
 
         case STATE_END:
-            FntPrint("\n\n\n\n        THE VALLEY IS SAVED!\n\n\n\n\n\n\n\n\n\n");
-            FntPrint("       THANK YOU FOR PLAYING\n\n");
-            FntPrint("      MADE WITH PS1 IDE + PSYQ\n");
+            FntPrint(gfx_text_debug(), "\n\n\n\n        THE VALLEY IS SAVED!\n\n\n\n\n\n\n\n\n\n");
+            FntPrint(gfx_text_debug(), "       THANK YOU FOR PLAYING\n\n");
+            FntPrint(gfx_text_debug(), "         MADE WITH PS1 IDE\n");
             /* z = 0: vor der Abdunkelung (Z_FADE) */
             for (i = 0; i < 3; i++) draw_cell(SPR_CRYSTAL + i, 128 + i * 24, 72 - (((gfx_frame_count() >> 3) + i) & 1) * 2, 0);
             draw_cell(SPR_HERO, 152, 96, 0);

@@ -104,6 +104,10 @@ export async function newProjectDialog() {
   const templates = await api('project:templates');
   const settings = await api('settings:get');
   let chosen = templates[0] ? templates[0].id : null;
+  // SDK for templates that build with both; remembered across templates and dialogs
+  let sdkChoice = settings.lastProjectSdk || 'psyq';
+  const sdksOf = (t) => (t.sdks && t.sdks.length ? t.sdks : [t.sdk || 'psyq']);
+  const sdkFor = (t) => (sdksOf(t).includes(sdkChoice) ? sdkChoice : sdksOf(t)[0]);
   const name = h('input', { class: 'ui-input', type: 'text', value: 'Mein Spiel' });
   const location = h('input', { class: 'ui-input', type: 'text', value: settings.lastProjectParent || '' , placeholder: 'Ordner wählen …' });
   const browse = h('button', {
@@ -135,7 +139,14 @@ export async function newProjectDialog() {
       h('div', { class: 'tpl-title' }, t.name),
       h('div', { class: 'tpl-desc' }, t.description),
       h('div', { class: 'tpl-meta' },
-        h('span', { class: 'tpl-sdk' }, SDK_LABEL[t.sdk] || t.sdk),
+        sdksOf(t).length > 1
+          ? h('label', { class: 'tpl-sdk-pick' }, 'SDK',
+            h('select', {
+              class: 'ui-input',
+              'aria-label': 'SDK für das neue Projekt',
+              onchange: (e) => { sdkChoice = e.target.value; },
+            }, sdksOf(t).map((s) => h('option', { value: s, selected: s === sdkFor(t) }, SDK_LABEL[s] || s))))
+          : h('span', { class: 'tpl-sdk' }, SDK_LABEL[t.sdk] || t.sdk),
         t.modules && t.modules.length ? h('span', null, 'ps1lib: ' + t.modules.join(', ')) : null),
     );
   };
@@ -149,7 +160,7 @@ export async function newProjectDialog() {
         ondblclick: () => { select(t.id); if (closeDialog) closeDialog(true); },
       },
       h('div', { class: 'tpl-item-name' }, t.name),
-      h('div', { class: 'tpl-item-sdk' }, SDK_LABEL[t.sdk] || t.sdk)),
+      h('div', { class: 'tpl-item-sdk' }, sdksOf(t).map((s) => SDK_LABEL[s] || s).join(' · '))),
     );
   }
   // arrow keys move through the list
@@ -187,8 +198,11 @@ export async function newProjectDialog() {
       continue;
     }
     try {
-      const project = await api('project:create', { parentDir: location.value.trim(), name: name.value.trim(), template: chosen });
+      const t = templates.find((x) => x.id === chosen);
+      const sdk = t ? sdkFor(t) : undefined;
+      const project = await api('project:create', { parentDir: location.value.trim(), name: name.value.trim(), template: chosen, sdk });
       await api('settings:set', 'lastProjectParent', location.value.trim());
+      if (t && sdksOf(t).length > 1) await api('settings:set', 'lastProjectSdk', sdk);
       return project;
     } catch (err) {
       error.textContent = errorMessage(err);

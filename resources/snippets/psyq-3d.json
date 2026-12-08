@@ -1,6 +1,7 @@
 [
   {
     "id": "r3d-main",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "3D-Grundgerüst (Kamera, Mesh, Nebel)",
     "prefix": "ps13d",
@@ -14,9 +15,6 @@
     "needsAsset": true,
     "body": [
       "#include <sys/types.h>",
-      "#include <libgte.h>",
-      "#include <libgpu.h>",
-      "#include <libetc.h>",
       "#include \"assets.h\"",
       "#include \"ps1lib/gfx.h\"",
       "#include \"ps1lib/pad.h\"",
@@ -51,6 +49,7 @@
   },
   {
     "id": "r3d-mesh",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "OBJ-Mesh laden und zeichnen",
     "prefix": "ps1mesh",
@@ -72,6 +71,7 @@
   },
   {
     "id": "r3d-mesh-textured",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Texturiertes Mesh (OBJ + TIM)",
     "prefix": "ps1meshtex",
@@ -93,6 +93,7 @@
   },
   {
     "id": "r3d-vertex-anim",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Vertex-Animation (OBJ-Sequenz)",
     "prefix": "ps1vanim",
@@ -118,6 +119,7 @@
   },
   {
     "id": "r3d-skeleton",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Figur mit Bones (Skelett-Animation)",
     "prefix": "ps1bones",
@@ -141,6 +143,7 @@
   },
   {
     "id": "r3d-lod",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "LOD-Stufen",
     "prefix": "ps1lod",
@@ -162,6 +165,7 @@
   },
   {
     "id": "r3d-fog",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Nebel, Sichtweite und Himmel",
     "prefix": "ps1fog",
@@ -177,6 +181,7 @@
   },
   {
     "id": "r3d-chase-camera",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Verfolgerkamera",
     "prefix": "ps1chasecam",
@@ -203,6 +208,7 @@
   },
   {
     "id": "r3d-orbit-camera",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Kamera mit dem Pad drehen (Orbit)",
     "prefix": "ps1orbit",
@@ -231,6 +237,7 @@
   },
   {
     "id": "r3d-attach",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Teil an Objekt hängen (Propeller, Rad, Waffe)",
     "prefix": "ps1attach",
@@ -259,6 +266,7 @@
   },
   {
     "id": "r3d-procedural",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Mesh per Code erzeugen (Boden-Gitter)",
     "prefix": "ps1gridmesh",
@@ -279,6 +287,7 @@
   },
   {
     "id": "r3d-billboard",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Billboard (Wolke, Explosion, Baum)",
     "prefix": "ps1billboard",
@@ -299,6 +308,7 @@
   },
   {
     "id": "r3d-shadow",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Runder Schatten unter einer Figur",
     "prefix": "ps1shadow",
@@ -321,6 +331,7 @@
   },
   {
     "id": "r3d-sort",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Tiefensortierung für Böden und Plattformen",
     "prefix": "ps1sort",
@@ -338,6 +349,7 @@
   },
   {
     "id": "r3d-project",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Weltpunkt auf den Bildschirm (Namensschild, Zielmarker)",
     "prefix": "ps1project",
@@ -360,6 +372,7 @@
   },
   {
     "id": "r3d-collision",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Kollision: Kugeln und Boxen",
     "prefix": "ps1collide",
@@ -381,6 +394,7 @@
   },
   {
     "id": "r3d-move-heading",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Bewegen in Blickrichtung (Festkomma)",
     "prefix": "ps1heading",
@@ -403,6 +417,7 @@
   },
   {
     "id": "r3d-turn-to",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",
     "label": "Zum Ziel drehen (atan2, Winkeldifferenz)",
     "prefix": "ps1turnto",
@@ -425,6 +440,7 @@
   },
   {
     "id": "hud-speedometer",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "HUD",
     "label": "Tacho (Rundinstrument + Ziffern)",
     "prefix": "ps1tacho",
@@ -441,6 +457,7 @@
   },
   {
     "id": "hud-compass",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "HUD",
     "label": "Richtungspfeil zum Ziel",
     "prefix": "ps1compass",
@@ -461,6 +478,7 @@
   },
   {
     "id": "hud-bar",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "HUD",
     "label": "Energie-/Turbo-Balken",
     "prefix": "ps1bar",
@@ -476,6 +494,7 @@
   },
   {
     "id": "loop-vblanks",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Grundgerüst",
     "label": "Spiellogik unabhängig von der Bildrate",
     "prefix": "ps1fixedstep",
@@ -498,6 +517,7 @@
   },
   {
     "id": "debug-perf",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Debug",
     "label": "Leistungsanzeige (Flächen, CPU-Zeit)",
     "prefix": "ps1perf",
@@ -516,6 +536,7 @@
   },
   {
     "id": "sound-engine",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Audio",
     "label": "Motorsound mit Drehzahl",
     "prefix": "ps1engine",

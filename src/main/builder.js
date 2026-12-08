@@ -23,7 +23,7 @@ const PSN00B_ARCH_FLAGS = [
   '-fno-pic', '-mno-abicalls', '-G8',
 ];
 const PSN00B_C_FLAGS = [
-  '-ffreestanding', '-fno-builtin', '-nostdlib', '-fdata-sections', '-ffunction-sections', '-fsigned-char',
+  '-ffreestanding', '-fno-builtin', '-nostdlib', '-fdata-sections', '-ffunction-sections', '-fsigned-char', '-fno-strict-aliasing',
   '-fno-strict-overflow', '-mgpopt', '-mno-extern-sdata', '-Wa,--strip-local-absolute', '-g',
 ];
 const SDKS = ['psyq', 'psn00bsdk'];

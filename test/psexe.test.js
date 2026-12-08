@@ -89,7 +89,23 @@ test('Projekt: Bibliotheken passend zum SDK', () => {
 const toolchain = new Toolchain(new Settings());
 const ready = toolchain.resolve('gcc').found && toolchain.resolve('psn00bsdk').found;
 
-test('PSn00bSDK: Vorlage baut zu einer gültigen PS-EXE', { skip: ready ? false : 'gcc oder PSn00bSDK nicht installiert' }, async () => {
+test('PSn00bSDK: alle ps1lib-Vorlagen bauen ohne Warnung', { skip: ready ? false : 'gcc oder PSn00bSDK nicht installiert' }, async () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pnlib-'));
+  try {
+    const builder = new Builder({ toolchain, resourcesDir: RESOURCES });
+    for (const t of (await project.listTemplates(RESOURCES)).filter((x) => x.sdks.includes('psn00bsdk') && x.sdks.length > 1)) {
+      const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: parent, name: 'PN ' + t.id, template: t.id, sdk: 'psn00bsdk' });
+      let log = '';
+      const res = await builder.build(p, { buildConfig: 'debug', disc: false, log: (x) => (log += x) });
+      assert.ok(res.ok, `${t.id}:\n${log}`);
+      assert.doesNotMatch(log, /warning:/, `${t.id}:\n${log}`);
+    }
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('PSn00bSDK: Vorlage baut zu einer gültigen PS-EXE',{ skip: ready ? false : 'gcc oder PSn00bSDK nicht installiert' }, async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pnbuild-'));
   try {
     const p = await project.createProject({ resourcesDir: RESOURCES, parentDir: parent, name: 'Noob Build', template: 'psn00b-hello' });

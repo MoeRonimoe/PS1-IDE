@@ -1,14 +1,23 @@
 /*
  * sound.c - Soundeffekte (VAG) abspielen (Teil von ps1lib, PS1 IDE)
+ * PSYQ: libspu mit SpuMalloc. PSn00bSDK: psxspu, Samples liegen einfach hintereinander im
+ * Soundspeicher, die Stimmen werden direkt ueber die SPU-Register gesteuert.
  * Lizenz: MIT
  */
-#include <sys/types.h>
-#include <libspu.h>
 #include "sound.h"
 
-#define VAG_HEADER_SIZE 48
-
+#ifdef PSN00BSDK
+#include <psxspu.h>
+/* Die ersten 4 KB belegen die Aufnahmepuffer, dahinter legt psxspu ein Leer-Sample ab */
+#define SPU_ALLOC_START 0x1010
+#define SPU_RAM_END     0x80000
+static u_long s_next;
+#else
+#include <libspu.h>
 static char s_mallocTable[SPU_MALLOC_RECSIZ * (SOUND_MAX_SAMPLES + 1)];
+#endif
+
+#define VAG_HEADER_SIZE 48
 
 /* Werte im VAG-Header sind Big Endian */
 static u_long read_be32(const u_char *p)
@@ -21,11 +30,17 @@ static int s_ready;
 /* nur beim ersten Aufruf wirksam: ein zweites SpuInit() wuerde z. B. die XA-Musik stummschalten */
 void sound_init(void)
 {
+#ifndef PSN00BSDK
     SpuCommonAttr attr;
+#endif
 
     if (s_ready) return;
     s_ready = 1;
     SpuInit();
+#ifdef PSN00BSDK
+    s_next = SPU_ALLOC_START;
+    SpuSetCommonMasterVolume(0x3fff, 0x3fff);
+#else
     SpuInitMalloc(SOUND_MAX_SAMPLES, s_mallocTable);
 
     attr.mask       = SPU_COMMON_MVOLL | SPU_COMMON_MVOLR;
@@ -33,12 +48,17 @@ void sound_init(void)
     attr.mvol.right = 0x3fff;
     SpuSetCommonAttr(&attr);
     SpuSetIRQ(SPU_OFF);
+#endif
 }
 
 int sound_load_vag(const u_char *vag, SoundSample *out)
 {
-    long addr;
     u_long freq;
+#ifdef PSN00BSDK
+    u_long size;
+#else
+    long addr;
+#endif
 
     if (vag[0] != 'V' || vag[1] != 'A' || vag[2] != 'G' || vag[3] != 'p') return -1;
 
@@ -46,6 +66,18 @@ int sound_load_vag(const u_char *vag, SoundSample *out)
     freq      = read_be32(vag + 16);
     out->pitch = (u_short)((freq << 12) / 44100);
 
+#ifdef PSN00BSDK
+    size = (out->size + 63) & ~63;      /* die DMA uebertraegt 64-Byte-Bloecke */
+    if (!s_ready) sound_init();
+    if (s_next + size > SPU_RAM_END) return -1;   /* Soundspeicher voll */
+    out->addr = s_next;
+    s_next += size;
+
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
+    SpuSetTransferStartAddr(out->addr);
+    SpuWrite((const uint32_t *)(vag + VAG_HEADER_SIZE), size);
+    SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
+#else
     addr = SpuMalloc(out->size);
     if (addr < 0) return -1;            /* Soundspeicher voll */
     out->addr = (u_long)addr;
@@ -54,11 +86,21 @@ int sound_load_vag(const u_char *vag, SoundSample *out)
     SpuSetTransferStartAddr(out->addr);
     SpuWrite((u_char *)vag + VAG_HEADER_SIZE, out->size);
     SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
+#endif
     return 0;
 }
 
 void sound_play(const SoundSample *s, int voice, int volume)
 {
+#ifdef PSN00BSDK
+    SPU_CH_VOL_L(voice) = (u_short)volume;
+    SPU_CH_VOL_R(voice) = (u_short)volume;
+    SPU_CH_FREQ(voice)  = s->pitch;
+    SPU_CH_ADDR(voice)  = getSPUAddr(s->addr);
+    SPU_CH_ADSR1(voice) = 0x000f;       /* sofort volle Lautstaerke, Sustain-Pegel maximal */
+    SPU_CH_ADSR2(voice) = 0x0000;       /* Release sofort */
+    SpuSetKey(1, 1L << voice);
+#else
     SpuVoiceAttr v;
 
     v.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA |
@@ -80,11 +122,16 @@ void sound_play(const SoundSample *s, int voice, int volume)
     v.sl           = 0xf;
     SpuSetVoiceAttr(&v);
     SpuSetKey(SpuOn, 1L << voice);
+#endif
 }
 
 void sound_stop(int voice)
 {
+#ifdef PSN00BSDK
+    SpuSetKey(0, 1L << voice);
+#else
     SpuSetKey(SpuOff, 1L << voice);
+#endif
 }
 
 /* Soundeffekt auf der naechsten freien Effekt-Stimme (reihum 0..SOUND_FX_VOICES-1) */

@@ -27,6 +27,8 @@ static SVECTOR s_tmp[R3D_MAX_VERTS];    /* ueberblendete Vertex-Animation */
 #define SX(v) ((short)(v))
 #define SY(v) ((short)((v) >> 16))
 #define SETXY(dst, v) (*(long *)&(dst) = (v))
+/* Die GTE-Lade-Makros lesen Speicher, ohne es dem Compiler zu sagen: vorher alles schreiben */
+#define GTE_BARRIER() __asm__ volatile("" ::: "memory")
 
 /* ------------------------------------------------------------------------- */
 
@@ -313,6 +315,7 @@ int r3d_faces_tested(void)
 static void transform(const SVECTOR *v, int first, int count)
 {
     int i = first, end = first + count;
+    GTE_BARRIER();
     for (; i + 2 < end; i += 3) {
         gte_ldv3(&v[i], &v[i + 1], &v[i + 2]);
         gte_rtpt();
@@ -376,6 +379,7 @@ static void corner_color(const PsmFace *f, int k, int textured, int fog, u_long 
     }
     if (fog) {                                  /* GTE-Depth-Cueing: Farbe + fog * (Nebel - Farbe) */
         gte_lddp(fog);
+        GTE_BARRIER();
         gte_ldrgb(out);
         gte_dpcs();
         gte_strgb(out);
@@ -704,6 +708,7 @@ void r3d_shadow(const VECTOR *pos, int radius, int darkness)
     SetRotMatrix(&c);
     SetTransMatrix(&c);
     v.vx = v.vy = v.vz = 0;
+    GTE_BARRIER();
     gte_ldv0(&v);
     gte_rtps();
     gte_stsxy(&sxy[8]);
@@ -711,6 +716,7 @@ void r3d_shadow(const VECTOR *pos, int radius, int darkness)
     for (i = 0; i < 8; i++) {
         v.vx = (ring[i][0] * radius) >> 12;
         v.vz = (ring[i][1] * radius) >> 12;
+        GTE_BARRIER();
         gte_ldv0(&v);
         gte_rtps();
         gte_stsxy(&sxy[i]);

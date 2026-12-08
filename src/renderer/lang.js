@@ -1,6 +1,6 @@
 // C language support: PSYQ/ps1lib completions, hover, signature help and smart snippet insertion.
 import { monaco } from './workbench.js';
-import { api, state, bus, errorMessage, projectSdk, projectSnippets } from './api.js';
+import { api, state, bus, errorMessage, projectSnippets } from './api.js';
 import { confirm, toast } from './dialogs.js';
 
 const LIB_HEADERS = {
@@ -8,7 +8,7 @@ const LIB_HEADERS = {
   r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h', card: 'ps1lib/card.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: [] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -101,9 +101,9 @@ function signature(f) {
   return `${f.ret} ${f.name}(${f.params || 'void'})`;
 }
 
-/** ps1lib functions: only PSYQ projects have the library. */
+/** ps1lib functions (the library builds with both SDKs) */
 function ps1libFunctions() {
-  return projectSdk() === 'psyq' ? PS1LIB : [];
+  return PS1LIB;
 }
 
 function rebuildLookup() {
@@ -280,7 +280,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        if (projectSdk() === 'psyq') for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

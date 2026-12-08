@@ -19,7 +19,7 @@
 #ifndef PS1LIB_MUSIC_H
 #define PS1LIB_MUSIC_H
 
-#include <sys/types.h>
+#include "sdk.h"
 
 typedef struct {
     const char *file;     /* Dateiname auf der CD, z. B. "\\MUSIC.XA;1"           */

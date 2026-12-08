@@ -1,7 +1,7 @@
 {
   "name": "Top-Down-RPG",
   "description": "Kleines Abenteuer aus der Vogelperspektive: scrollende Tilemap aus Text-Karten, Held mit Schwert, Schleime mit einfacher KI, Dorfbewohner mit Dialogen und Story-Flags, Truhen, Kartenwechsel in eine Mine, Herzen-Anzeige und Spielstand auf der Memory Card. Grafik, Musik und Sounds sind im Projekt enthalten. Nutzt die Hilfsbibliothek ps1lib (Grafik, Controller, Menüs, Sound, Musik, Memory Card).",
-  "sdk": "psyq",
+  "sdks": ["psyq", "psn00bsdk"],
   "order": 3,
   "modules": [
     "gfx",

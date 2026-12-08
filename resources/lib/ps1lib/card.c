@@ -8,14 +8,21 @@
  *   0x100  Groesse und Pruefsumme der Daten (von ps1lib), danach die Daten
  * Ob eine Karte steckt, zeigt ein Lesezugriff auf Sektor 0 (Ereignisse HwCARD). _get_errno()
  * wird nicht benutzt, und Loeschen fehlt: beides haelt OpenBIOS (Standard-BIOS des Emulators) an.
+ * PSYQ (libapi) und PSn00bSDK (psxapi) rufen dieselben BIOS-Funktionen auf; nur format() fehlt
+ * in PSn00bSDK und wird hier direkt im BIOS aufgerufen.
  * Lizenz: MIT
  */
-#include <sys/types.h>
+#include "card.h"
+#ifdef PSN00BSDK
+#include <sys/fcntl.h>
+#define O_RDONLY FREAD
+#define O_WRONLY FWRITE
+#define O_CREAT  FCREATE
+#else
 #include <sys/file.h>
 #include <kernel.h>
 #include <libapi.h>
-#include <libetc.h>
-#include "card.h"
+#endif
 
 #define HEADER 256
 #define META   8
@@ -96,6 +103,25 @@ static void default_icon(u_char *h)
         h[0x60 + x * 2 + 1] = DEFAULT_CLUT[x] >> 8;
     }
 }
+
+#ifdef PSN00BSDK
+/* BIOS-Funktion B(0x41): format(device) */
+static int format(const char *dev)
+{
+    register const char *a0 __asm__("$4") = dev;
+    register int v0 __asm__("$2");
+    __asm__ volatile(
+        "li $9, 0x41\n\t"
+        "li $8, 0xb0\n\t"
+        "jalr $8\n\t"
+        "nop"
+        : "=r"(v0), "+r"(a0)
+        :
+        : "$3", "$5", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15",
+          "$24", "$25", "$31", "memory");
+    return v0;
+}
+#endif
 
 static u_long checksum(const u_char *p, int n)
 {

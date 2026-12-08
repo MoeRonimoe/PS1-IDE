@@ -1,5 +1,5 @@
 /*
- * gfx.h - Grafik-Grundgeruest fuer PSYQ (Teil von ps1lib, PS1 IDE)
+ * gfx.h - Grafik-Grundgeruest (Teil von ps1lib, PS1 IDE; PSYQ und PSn00bSDK)
  *
  * Kuemmert sich um Double-Buffering, Ordering Table, Primitive-Speicher,
  * den Debug-Font und das Laden von TIM-Texturen.
@@ -7,7 +7,7 @@
  *   gfx_init(0);                  // 0 = NTSC, 1 = PAL
  *   while (1) {
  *       gfx_rect(10, 10, 50, 50, 255, 0, 0, 1);
- *       FntPrint("Hallo!\n");
+ *       FntPrint(gfx_text_debug(), "Hallo!\n");
  *       gfx_frame_end();          // zeichnen, auf VSync warten, Puffer tauschen
  *   }
  *
@@ -17,9 +17,7 @@
 #ifndef PS1LIB_GFX_H
 #define PS1LIB_GFX_H
 
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include "sdk.h"
 
 /* Sinus/Kosinus in Festkomma: Winkel 4096 = 360 Grad, Ergebnis 4096 = 1.0.
    Eigene Umsetzung, weil rcos() aus libgte falsche Werte liefert (z. B. rcos(2000) = 0)
@@ -71,6 +69,8 @@ int      gfx_prim_overflow(void);   /* Anzahl abgewiesener gfx_alloc im letzten 
 
 /* Eigener Textbereich fuer FntPrint(id, ...); liefert die Stream-ID */
 int      gfx_text_open(int x, int y, int w, int h);
+/* Stream-ID des bildschirmfuellenden Debug-Textbereichs (mit PSYQ geht auch FntPrint ohne ID) */
+int      gfx_text_debug(void);
 
 /* TIM aus dem Speicher (z. B. ASSET_PLAYER aus assets.h) in den VRAM laden */
 int      gfx_load_tim(u_long *tim, GfxTexture *tex);

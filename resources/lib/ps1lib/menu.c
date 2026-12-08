@@ -2,9 +2,6 @@
  * menu.c - Einfache Menues mit dem Debug-Font (Teil von ps1lib, PS1 IDE)
  * Lizenz: MIT
  */
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
 #include "menu.h"
 #include "gfx.h"
 #include "pad.h"

@@ -17,9 +17,6 @@
  * Winkel: 4096 = 360 Grad.
  */
 #include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libetc.h>
 #include "assets.h"
 #include "ps1lib/gfx.h"
 #include "ps1lib/pad.h"

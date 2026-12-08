@@ -1,6 +1,7 @@
 [
   {
     "id": "tilemap",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Tilemap aus Text-Karte",
     "prefix": "ps1tilemap",
@@ -21,6 +22,7 @@
   },
   {
     "id": "camera-2d",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Kamera folgt dem Spieler (2D)",
     "prefix": "ps1camera2d",
@@ -41,6 +43,7 @@
   },
   {
     "id": "move-2d",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Laufen mit Wand-Kollision (Top-Down)",
     "prefix": "ps1move2d",
@@ -66,6 +69,7 @@
   },
   {
     "id": "overlap-2d",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Rechtecke überlappen (2D-Kollision)",
     "prefix": "ps1overlap",
@@ -80,6 +84,7 @@
   },
   {
     "id": "dialog",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Dialogfeld mit Schreibmaschinen-Text",
     "prefix": "ps1dialog",
@@ -99,6 +104,7 @@
   },
   {
     "id": "chase-ai",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Gegner: herumwandern und verfolgen",
     "prefix": "ps1chase",
@@ -118,6 +124,7 @@
   },
   {
     "id": "hurt-blink",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Treffer: Rückstoß und Blinken",
     "prefix": "ps1hurt",
@@ -146,6 +153,7 @@
   },
   {
     "id": "y-sort",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Tiefe nach Y (Top-Down)",
     "prefix": "ps1ysort",
@@ -161,6 +169,7 @@
   },
   {
     "id": "scene-fade",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Szenenwechsel mit Abblende",
     "prefix": "ps1scene",
@@ -180,6 +189,7 @@
   },
   {
     "id": "walk-4dir",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "2D / Top-Down",
     "label": "Figur mit 4 Richtungen und Laufanimation",
     "prefix": "ps1walk4",

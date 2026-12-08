@@ -21,7 +21,7 @@
 #ifndef PS1LIB_CARD_H
 #define PS1LIB_CARD_H
 
-#include <sys/types.h>
+#include "sdk.h"
 
 #define CARD_SLOT1 0
 #define CARD_SLOT2 1

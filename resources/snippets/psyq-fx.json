@@ -1,6 +1,7 @@
 [
   {
     "id": "neon-lines",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Neon-Linien: gedrehte Formen, additiv",
     "prefix": "ps1neon",
@@ -20,6 +21,7 @@
   },
   {
     "id": "sparks",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Partikel-Explosion (Funken)",
     "prefix": "ps1sparks",
@@ -37,6 +39,7 @@
   },
   {
     "id": "screen-shake",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Bildschirmwackeln",
     "prefix": "ps1shake",
@@ -58,6 +61,7 @@
   },
   {
     "id": "vector-font",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Vektorschrift (16 Segmente)",
     "prefix": "ps1vfont",
@@ -73,6 +77,7 @@
   },
   {
     "id": "aim-8dir",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Schießen in 8 Richtungen (Symboltasten)",
     "prefix": "ps1aim",
@@ -101,6 +106,7 @@
   },
   {
     "id": "bullet-pool",
+    "sdks": ["psyq", "psn00bsdk"],
     "category": "Action & Effekte",
     "label": "Schüsse als Objekt-Pool",
     "prefix": "ps1pool",

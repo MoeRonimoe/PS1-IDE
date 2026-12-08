@@ -5,14 +5,21 @@
  * XA-Wiedergabe ein, CdlReadS liest ab dem Dateianfang. Audio-Sektoren gehen direkt an den
  * Soundchip. Am Ende der Datei steht ein Daten-Sektor (von der IDE angehaengt): den meldet das
  * Laufwerk der CPU (CdReadyCallback), dann springt music_update() zum Anfang zurueck.
+ * libcd (PSYQ) und psxcd (PSn00bSDK) sind hier fast gleich, nur die CD-Lautstaerke im
+ * Soundchip wird unterschiedlich gesetzt.
  * Lizenz: MIT
  */
-#include <sys/types.h>
-#include <libetc.h>
-#include <libcd.h>
-#include <libspu.h>
 #include "sound.h"
 #include "music.h"
+#ifdef PSN00BSDK
+#include <psxcd.h>
+#include <psxspu.h>
+typedef CdlIntrResult CdIntr;
+#else
+#include <libcd.h>
+#include <libspu.h>
+typedef u_char CdIntr;
+#endif
 
 #define STATE_STOPPED 0
 #define STATE_PLAYING 1
@@ -28,6 +35,10 @@ static volatile int s_ended;
 
 static void set_cd_volume(int v)
 {
+#ifdef PSN00BSDK
+    SpuSetCommonCDVolume(v * 2, v * 2);   /* 0..0x7ffe */
+    SPU_CTRL |= 0x0001;                   /* CD-Ton in den Soundchip mischen */
+#else
     SpuCommonAttr attr;
 
     attr.mask            = SPU_COMMON_CDVOLL | SPU_COMMON_CDVOLR | SPU_COMMON_CDMIX;
@@ -35,11 +46,12 @@ static void set_cd_volume(int v)
     attr.cd.volume.right = v * 2;
     attr.cd.mix          = SPU_ON;
     SpuSetCommonAttr(&attr);
+#endif
 }
 
 /* Laeuft im Interrupt: im XA-Modus kommen hier nur Daten-Sektoren (Ende-Markierung oder die
  * naechste Datei) und Lesefehler an. Nur merken, music_update() erledigt den Rest. */
-static void ready_cb(u_char intr, u_char *result)
+static void ready_cb(CdIntr intr, u_char *result)
 {
     (void)intr;
     (void)result;

@@ -18,8 +18,7 @@
 #ifndef PS1LIB_PAD_H
 #define PS1LIB_PAD_H
 
-#include <sys/types.h>
-#include <libetc.h>
+#include "sdk.h"
 
 void pad_init(void);
 void pad_update(void);

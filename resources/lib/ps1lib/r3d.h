@@ -1,5 +1,5 @@
 /*
- * r3d.h - 3D-Grundlagen fuer PSYQ (Teil von ps1lib, PS1 IDE)
+ * r3d.h - 3D-Grundlagen (Teil von ps1lib, PS1 IDE; PSYQ und PSn00bSDK)
  *
  * Kamera, Meshes aus OBJ-Dateien (von der IDE ins PSM-Format konvertiert),
  * Nebel, LOD-System, Billboards und Schatten.
@@ -36,7 +36,8 @@
 
 /*
  * GTE-Befehle. Die Makros aus PSYQs inline_c.h/inline_o.h schreiben nur Platzhalter
- * (.word 0x...3f), die Sonys DMPSX-Werkzeug nachtraeglich im Objektcode ersetzt.
+ * (.word 0x...3f), die Sonys DMPSX-Werkzeug nachtraeglich im Objektcode ersetzt (PSn00bSDK
+ * hat echte Befehle, die Definitionen hier sind dieselben).
  * Mit GCC ohne DMPSX fuehrt das zu einer Exception - darum hier die echten COP2-Befehle.
  * Lade-/Speicher-Makros (gte_ldv3, gte_stsxy3, ...) aus inline_c.h funktionieren normal.
  * Wichtig: inline_c.h nicht nach r3d.h noch einmal einbinden.

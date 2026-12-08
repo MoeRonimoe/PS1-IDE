@@ -28,10 +28,10 @@ export function projectSdk() {
   return (state.project && state.project.config && state.project.config.sdk) || 'psyq';
 }
 
-/** Snippets written for the open project's SDK ("any" fits every SDK). */
+/** Snippets for the open project's SDK: a list in sdks, or one sdk ("any" fits every SDK). */
 export function projectSnippets() {
   const sdk = projectSdk();
-  return (state.snippets || []).filter((s) => !s.sdk || s.sdk === sdk || s.sdk === 'any');
+  return (state.snippets || []).filter((s) => (s.sdks ? s.sdks.includes(sdk) : !s.sdk || s.sdk === sdk || s.sdk === 'any'));
 }
 
 export const state = {

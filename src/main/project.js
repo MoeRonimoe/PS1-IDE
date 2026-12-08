@@ -105,6 +105,9 @@ async function listTemplates(resourcesDir) {
     try {
       const meta = JSON.parse(await fsp.readFile(path.join(root, e.name, 'template.json'), 'utf8'));
       const t = { id: e.name, order: 100, ...meta };
+      // sdks: every SDK the template builds with, the first one is the default
+      t.sdks = meta.sdks && meta.sdks.length ? meta.sdks.slice() : [meta.sdk || 'psyq'];
+      t.sdk = t.sdks[0];
       // screenshot of the finished example for the "Neues Projekt" dialog
       const preview = path.join(root, e.name, TEMPLATE_PREVIEW);
       if (await exists(preview)) t.preview = 'data:image/png;base64,' + (await fsp.readFile(preview)).toString('base64');
@@ -128,7 +131,7 @@ async function copyDir(src, dst, skip) {
 }
 
 /** Create a new project folder from a template. Returns the loaded project. */
-async function createProject({ resourcesDir, parentDir, name, template = 'psyq-hello' }) {
+async function createProject({ resourcesDir, parentDir, name, template = 'psyq-hello', sdk }) {
   const folder = name.trim().replace(/[<>:"/\\|?*]/g, '_') || 'PS1Projekt';
   const dir = path.join(parentDir, folder);
   if (await exists(dir)) {
@@ -137,20 +140,25 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
   }
   const tdir = path.join(resourcesDir, 'templates', template);
   if (!(await exists(tdir))) throw new Error(`Vorlage nicht gefunden: ${template}`);
-  await copyDir(tdir, dir, (n) => n === 'template.json' || n === TEMPLATE_PREVIEW || n === PROJECT_FILE);
   let meta = {};
   try {
     meta = JSON.parse(await fsp.readFile(path.join(tdir, 'template.json'), 'utf8'));
   } catch {
     /* template without metadata */
   }
+  const sdks = meta.sdks && meta.sdks.length ? meta.sdks : [meta.sdk || 'psyq'];
+  if (sdk && !sdks.includes(sdk)) {
+    throw new Error(`Die Vorlage „${meta.name || template}“ gibt es nur für ${sdks.map((s) => SDK_NAMES[s] || s).join(' und ')}.`);
+  }
+  const useSdk = sdk || sdks[0];
+  await copyDir(tdir, dir, (n) => n === 'template.json' || n === TEMPLATE_PREVIEW || n === PROJECT_FILE);
   if (meta.modules && meta.modules.length) await addModules(resourcesDir, dir, meta.modules);
 
-  let cfg = defaults(name, meta.sdk || 'psyq');
+  let cfg = defaults(name, useSdk);
   const tplProject = path.join(tdir, PROJECT_FILE);
   if (await exists(tplProject)) {
     const t = JSON.parse(await fsp.readFile(tplProject, 'utf8'));
-    cfg = withDefaults({ sdk: cfg.sdk, ...t, name, disc: { ...(t.disc || {}), volume: cfg.disc.volume } });
+    cfg = withDefaults({ ...t, sdk: useSdk, name, disc: { ...(t.disc || {}), volume: cfg.disc.volume } });
   }
   const project = { dir, file: path.join(dir, PROJECT_FILE), config: cfg };
   await saveProject(project);
@@ -158,7 +166,7 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
 }
 
 /** Library modules (resources/lib/ps1lib) and the modules each one needs. */
-const MODULE_DEPS = { gfx: [], pad: [], menu: ['gfx', 'pad'], sound: [], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: [] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'] };
 
 /**
  * Copy ps1lib modules (plus dependencies) into <project>/src/ps1lib.
