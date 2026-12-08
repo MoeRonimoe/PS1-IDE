@@ -157,6 +157,43 @@ const SOUNDS = {
     }
     return out;
   },
+  // ---- Arena-Shooter
+  // laser shot: short falling square chirp (plays very often, so quiet and short)
+  laser: () => tone(0.07, (t) => 1500 * Math.pow(0.35, t / 0.07), attackDecay(0.07, 0.001), sq).map((s) => s * 0.22),
+  // enemy explodes: noise burst through a closing low-pass plus a low thump
+  explode: () => {
+    seed = 782;
+    const n = Math.round(0.35 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.6 - 0.55 * t);
+      ph += (120 * Math.pow(0.4, t)) / RATE;
+      out[i] = (lp * 0.9 + Math.sin(2 * Math.PI * ph) * 0.5 * (1 - t)) * (1 - t) ** 2 * 0.7;
+    }
+    return out;
+  },
+  // ship destroyed / bomb: long rumbling explosion
+  bigboom: () => {
+    seed = 783;
+    const n = Math.round(1.1 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.45 - 0.42 * t);
+      ph += (70 * Math.pow(0.5, t)) / RATE;
+      out[i] = (lp * 1.1 + Math.sin(2 * Math.PI * ph) * 0.6) * Math.min(1, t * 60) * (1 - t) ** 1.5 * 0.6;
+    }
+    return out;
+  },
+  // power-up collected: fast rising arpeggio with a shimmer
+  powerup: () => concat(...[523, 659, 784, 1047, 1319, 1568].map((f, i) => tone(i === 5 ? 0.2 : 0.04, (t) => f * (1 + 0.01 * Math.sin(2 * Math.PI * 25 * t)), attackDecay(i === 5 ? 0.2 : 0.04), sq))).map((s) => s * 0.3),
+  // new wave: two-tone alert, twice
+  wave: () => concat(...[660, 990, 660, 990].map((f) => tone(0.11, () => f, attackDecay(0.11, 0.003), tri))).map((s) => s * 0.55),
 };
 
 const outDir = process.argv[2];

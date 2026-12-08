@@ -8,6 +8,9 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - Vorlage **Top-Down-RPG** („The Three Crystals“): Kachelkarten mit Kamera, Dorf und Mine,
   Dialoge mit Story-Flags, Schwertkampf gegen Schleime, Truhen, Herzen und Spielstand auf der
   Memory Card. Grafik, Musik und Soundeffekte erzeugen die Skripte in `tools/gen-assets`.
+- Vorlage **Arena-Shooter (Neon)** („Prism Arena“): Vektorgrafik nur aus Linien mit additivem
+  Überblenden, eigene Vektorschrift, Arena mit Kamera, Gitter und Sternen, Gegnerwellen mit vier
+  Gegnertypen, Extras, Bombe, Partikel-Explosionen und Highscore auf der Memory Card.
 - Snippets **2D / Top-Down**: Tilemap aus Text, Kamera, Laufen mit Wand-Kollision, Rechteck-Kollision,
   Dialogfeld mit Schreibmaschinen-Text, Gegner-KI (wandern und verfolgen), Treffer mit Rückstoß,
   Tiefe nach Y, Szenenwechsel mit Abblende, Figur mit vier Richtungen.

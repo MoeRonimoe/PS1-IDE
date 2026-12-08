@@ -1,18 +1,19 @@
 // Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav> [catcher|valley]
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon]
 // catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
+// neon (Arena-Shooter): 8 bars in D minor at 138 BPM, driving octave bass, lead with echo.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley)`);
+if (!['catcher', 'valley', 'neon'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = SONG === 'valley' ? 112 : 160;
+const BPM = SONG === 'valley' ? 112 : SONG === 'neon' ? 138 : 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -69,8 +70,29 @@ const VALLEY_MELODY = [
   [[71, 4], [74, 4], [79, 6], [77, 2]],
 ];
 
-const CHORDS = SONG === 'valley' ? VALLEY_CHORDS : CATCHER_CHORDS;
-const MELODY = SONG === 'valley' ? VALLEY_MELODY : CATCHER_MELODY;
+const NEON_CHORDS = [
+  [38, [62, 65, 69, 74]], // Dm
+  [34, [58, 62, 65, 70]], // Bb
+  [36, [60, 64, 67, 72]], // C
+  [33, [57, 60, 64, 69]], // Am
+  [38, [62, 65, 69, 74]], // Dm
+  [34, [58, 62, 65, 70]], // Bb
+  [41, [57, 60, 65, 69]], // F
+  [33, [57, 61, 64, 69]], // A (leads back to Dm)
+];
+const NEON_MELODY = [
+  [[74, 3], [72, 1], [74, 2], [77, 2], [76, 4], [74, 4]],
+  [[70, 4], [74, 2], [77, 2], [82, 4], [81, 4]],
+  [[79, 3], [77, 1], [76, 4], [72, 4], [76, 4]],
+  [[76, 6], [74, 2], [72, 4], [69, 4]],
+  [[74, 2], [77, 2], [81, 4], [79, 2], [77, 2], [74, 4]],
+  [[82, 4], [81, 2], [79, 2], [77, 4], [74, 4]],
+  [[77, 3], [79, 1], [81, 4], [84, 4], [81, 4]],
+  [[85, 6], [81, 2], [76, 4], [73, 4]],
+];
+
+const CHORDS = SONG === 'valley' ? VALLEY_CHORDS : SONG === 'neon' ? NEON_CHORDS : CATCHER_CHORDS;
+const MELODY = SONG === 'valley' ? VALLEY_MELODY : SONG === 'neon' ? NEON_MELODY : CATCHER_MELODY;
 
 const total = Math.round(STEPS * STEP * RATE);
 const mix = new Float32Array(total);
@@ -139,9 +161,36 @@ function valleyBar(bar) {
   }
 }
 
+function neonBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // bass: driving 16ths, root and octave in turn, short and punchy
+  for (let k = 0; k < 16; k++) note(base + k, 1, midi(root + (k % 2 ? 12 : 0)), pulse(0.5), k % 2 ? 0.1 : 0.16, { release: 0.015 });
+  // arpeggio: 16ths up and down the chord, two octaves up, thin pulse
+  const order = [0, 1, 2, 3, 2, 1];
+  for (let k = 0; k < 16; k++) note(base + k, 1, midi(arp[order[k % 6]] + 12), pulse(0.125), 0.045, { release: 0.01 });
+  // lead: square with vibrato, plus a quieter echo three 16ths later
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), pulse(0.5), 0.13, { vibrato: 0.007, release: 0.04 });
+    if (pos + 3 < STEPS) note(pos + 3, Math.min(len, STEPS - pos - 3), midi(n), pulse(0.25), 0.045, { release: 0.04 });
+    pos += len;
+  }
+  // drums: four on the floor, snare on 2 and 4, 16th hats
+  for (let k = 0; k < 16; k++) {
+    if (k % 4 === 0) drum(base + k, 'kick');
+    if (k === 4 || k === 12) drum(base + k, 'snare');
+    drum(base + k, 'hat');
+  }
+}
+
 for (let bar = 0; bar < BARS; bar++) {
   if (SONG === 'valley') {
     valleyBar(bar);
+    continue;
+  }
+  if (SONG === 'neon') {
+    neonBar(bar);
     continue;
   }
   const base = bar * 16;
@@ -199,7 +248,7 @@ function wav(samples, gain) {
 
 const out = process.argv[2];
 if (!out) {
-  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley]');
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon]');
   process.exit(1);
 }
 fs.writeFileSync(out, wav(mix, 0.85 / peak));

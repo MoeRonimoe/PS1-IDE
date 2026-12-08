@@ -2,6 +2,6 @@
   "name": "3D-Rennspiel",
   "description": "Rundkurs mit drei Autos aus OBJ-Modellen: Strecke per Code erzeugt (texturiert, Spyro-LOD und Nebel), Verfolgerkamera, KI-Gegner, Runden und Zeiten, Tacho, Minikarte und Motorsound mit Drehzahl. Nutzt ps1lib (r3d, hud, sound).",
   "sdk": "psyq",
-  "order": 4,
+  "order": 5,
   "modules": ["gfx", "pad", "r3d", "hud", "sound"]
 }

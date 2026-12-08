@@ -1,0 +1,117 @@
+{
+  "assets": [
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "laser",
+      "type": "vag",
+      "source": "assets/laser.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "LASER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "explode",
+      "type": "vag",
+      "source": "assets/explode.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "EXPLODE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "bigboom",
+      "type": "vag",
+      "source": "assets/bigboom.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BIGBOOM.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "powerup",
+      "type": "vag",
+      "source": "assets/powerup.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POWERUP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "wave",
+      "type": "vag",
+      "source": "assets/wave.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WAVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SELECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gameover",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GAMEOVER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}
