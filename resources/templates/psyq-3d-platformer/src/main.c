@@ -227,7 +227,9 @@ static void hero_push_out(void)
     for (i = 0; i < NBOX; i++) {
         const Box *b = &boxes[i];
         long ox, oz;
-        if (py <= b->y + 2 || py - HEIGHT >= b->y + b->th) continue;   /* drueber oder drunter */
+        /* drueber oder drunter; faehrt die Box nach oben, darf der Fuss um ihren
+           Weg eintauchen: das Landen setzt ihn danach wieder obendrauf */
+        if (py <= b->y + 2 + (b->dy < 0 ? -b->dy : 0) || py - HEIGHT >= b->y + b->th) continue;
         ox = b->hw + RADIUS - (px > b->x ? px - b->x : b->x - px);
         oz = b->hd + RADIUS - (pz > b->z ? pz - b->z : b->z - pz);
         if (ox <= 0 || oz <= 0) continue;
@@ -349,6 +351,12 @@ static void update(void)
     int inX = 0, inZ = 0, i;
 
     stateTime++;
+    /* Pause vor dem Bewegen der Plattformen: sonst faehrt eine Plattform
+       in diesem Frame noch los, der Held aber nicht mehr mit */
+    if (state == ST_PLAY && pad_pressed(0, PADstart)) {
+        set_state(ST_PAUSE);
+        return;
+    }
     if (state != ST_PAUSE) {
         levelTime++;
         update_boxes(levelTime);
@@ -363,7 +371,6 @@ static void update(void)
         break;
 
     case ST_PLAY:
-        if (pad_pressed(0, PADstart)) { set_state(ST_PAUSE); break; }
         if (pad_held(0, PADLleft)) inX = -1;
         if (pad_held(0, PADLright)) inX = 1;
         if (pad_held(0, PADLup)) inZ = 1;
