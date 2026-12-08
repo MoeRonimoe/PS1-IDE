@@ -47,3 +47,15 @@ test('.cmd-Dateien haben im Repository CRLF-Zeilenenden', () => {
   assert.match(attrs, /^\*\.cmd text eol=crlf$/m);
   for (const f of ['start.cmd', 'install.cmd']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });
+
+test('start.cmd startet Electron (Fenstertitel "" und Programm getrennt)', () => {
+  const lines = fs.readFileSync(path.join(ROOT, 'start.cmd'), 'utf8').split(/\r?\n/);
+  // "start" nimmt das erste Wort in Anführungszeichen als Fenstertitel: ohne das Leerzeichen
+  // nach "" wird der Programmpfad zum Titel und Windows öffnet nur den Ordner im Explorer.
+  assert.ok(lines.includes('start "" "node_modules\\electron\\dist\\electron.exe" .'), 'Startzeile fehlt oder ist kaputt');
+  for (const l of lines.filter((x) => /^\s*start\s/i.test(x))) assert.match(l, /^\s*start "" \S/i, l);
+  // --setup (Installer) muss vor dem Start der IDE enden
+  const setup = lines.findIndex((l) => /--setup.*exit \/b 0/.test(l));
+  const launch = lines.findIndex((l) => /^start /.test(l));
+  assert.ok(setup >= 0 && setup < launch, '--setup endet nicht vor dem Start');
+});
