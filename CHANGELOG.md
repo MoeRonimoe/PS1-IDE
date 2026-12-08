@@ -8,6 +8,9 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - Snippets **Action & Effekte**: Neon-Linien (gedrehte Formen, additiv), Partikel-Explosion,
   Bildschirmwackeln, Vektorschrift, Schießen in acht Richtungen mit den Symboltasten, Schüsse als
   Objekt-Pool.
+- Jump'n'Run: Wer auf der auf- und abfahrenden Plattform pausiert, fällt nach dem Weiterspielen
+  nicht mehr herunter. Auch das Landen auf der hochfahrenden Plattform klappt jetzt zuverlässig.
+- Das LOD von ps1lib heißt in Vorlagen, Snippets und Doku nur noch „LOD-System“.
 
 ## 0.3.0 – 08.12.2026
 

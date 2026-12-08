@@ -8,7 +8,7 @@
  *   - Strecke per Code erzeugt (Catmull-Rom-Spline), in Abschnitte (Meshes) geteilt,
  *     damit die Teile hinter der Kamera gar nicht erst transformiert werden
  *   - Textur-Atlas (Fahrbahn, Gras, Startlinie) in einer TIM
- *   - LOD wie in Spyro: ab LOD_DIST werden Flaechen untexturiert gezeichnet und laufen
+ *   - LOD-System: ab LOD_DIST werden Flaechen untexturiert gezeichnet und laufen
  *     in den Nebel; Baeume haben zusaetzlich ein einfaches Modell fuer die Ferne
  *   - Autos aus OBJ-Dateien (assets/), KI folgt der Ideallinie und bremst vor Kurven
  *   - Tacho, Minikarte, Rundenzeiten, Motorsound mit Drehzahl (Tonhoehe)

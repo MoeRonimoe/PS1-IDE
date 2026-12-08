@@ -10,7 +10,7 @@
  *     Meshes zu 8x8 Feldern, damit nur sichtbare Teile transformiert werden
  *   - Farben nach Hoehe (Strand, Wiese, Fels, Schnee) und Sonnenlicht in die Eckfarben
  *     eingebacken, darueber eine graue Detailtextur (Textur * Farbe / 128)
- *   - Spyro-LOD: ferne Flaechen untexturiert, dann Nebel. Das Meer ist kein Mesh, sondern der
+ *   - LOD-System: ferne Flaechen untexturiert, dann Nebel. Das Meer ist kein Mesh, sondern der
  *     Boden von r3d_horizon - der Verlauf passt sich der Flughoehe an
  *   - Flugzeug aus OBJ, Propeller als eigenes Mesh: Weltmatrix = Flugzeug * Propeller
  *   - Kamera folgt weich und rollt mit, Wolken als Billboards, Schatten auf dem Gelaende

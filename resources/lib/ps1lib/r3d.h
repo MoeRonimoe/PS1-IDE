@@ -2,7 +2,7 @@
  * r3d.h - 3D-Grundlagen fuer PSYQ (Teil von ps1lib, PS1 IDE)
  *
  * Kamera, Meshes aus OBJ-Dateien (von der IDE ins PSM-Format konvertiert),
- * Nebel, LOD wie in Spyro the Dragon, Billboards und Schatten.
+ * Nebel, LOD-System, Billboards und Schatten.
  *
  *   #include "ps1lib/r3d.h"
  *   static Mesh car;
@@ -191,7 +191,7 @@ void r3d_matrix_compose(const MATRIX *parent, const MATRIX *child, MATRIX *out);
 void r3d_set_fog(int near, int far, u_char r, u_char g, u_char b);
 /* Alles hinter far wird nicht gezeichnet (Standard 12000) */
 void r3d_set_draw_distance(int far);
-/* Spyro-LOD: texturierte Flaechen hinter dist werden einfarbig (mittlere Texturfarbe)
+/* LOD-System: texturierte Flaechen hinter dist werden einfarbig (mittlere Texturfarbe)
    und laufen sauber in den Nebel. 0 = aus. */
 void r3d_set_lod(int dist);
 /* Tiefe >> shift = OT-Eintrag (Standard 3: 8 Einheiten pro Eintrag) */

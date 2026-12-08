@@ -142,7 +142,7 @@
   {
     "id": "r3d-lod",
     "category": "3D",
-    "label": "LOD-Stufen (wie in Spyro)",
+    "label": "LOD-Stufen",
     "prefix": "ps1lod",
     "description": "Nah das detaillierte Modell, fern ein einfaches, ganz fern nichts. r3d_set_lod zeichnet zusätzlich texturierte Flächen ab einer Entfernung einfarbig – so laufen sie sauber in den Nebel.",
     "context": "function",
