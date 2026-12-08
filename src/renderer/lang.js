@@ -6,9 +6,10 @@ import { confirm, toast } from './dialogs.js';
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
   r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h', card: 'ps1lib/card.h',
+  disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -58,6 +59,22 @@ const PS1LIB = [
   ['card_free_blocks', 'int', 'int slot', 'Freie Blöcke auf der Karte (0..15) oder ein Fehlercode < 0.', 'ps1lib/card.h'],
   ['card_format', 'int', 'int slot', 'Karte formatieren - löscht ALLE Spielstände darauf. Für CARD_UNFORMATTED, nur nach Rückfrage.', 'ps1lib/card.h'],
   ['card_message', 'const char *', 'int result', 'Kurzer Text zu einem Ergebnis von card_save/card_load (für FntPrint).', 'ps1lib/card.h'],
+  ['disc_init', 'void', 'void', 'CD-Laufwerk für disc_load vorbereiten (einmal beim Start).', 'ps1lib/disc.h'],
+  ['disc_size', 'long', 'const char *name', 'Größe einer Datei auf der CD in Bytes oder DISC_NOT_FOUND.', 'ps1lib/disc.h'],
+  ['disc_load', 'long', 'const char *name, void *buf, long bufBytes', 'Datei von der CD laden (z. B. DISC_LEVEL aus assets.h). Puffer mit DISC_BUFFER_WORDS(bytes) anlegen. Liefert die Größe oder < 0.', 'ps1lib/disc.h'],
+  ['stage_init', 'void', 'const Stage *s, u_long *pool, long poolBytes', 'Kulisse aus Blender (level.h) vorbereiten; pool nimmt die Kamerabilder eines Raums auf (LEVEL_POOL_WORDS).', 'ps1lib/stage.h'],
+  ['stage_load_room', 'int', 'int room', 'Alle Kamerabilder eines Raums von der CD laden. 0 = ok, < 0 = Fehler (DISC_…).', 'ps1lib/stage.h'],
+  ['stage_set_camera', 'void', 'int cam', 'Feste Kamera einstellen: Hintergrundbild in den VRAM, r3d-Kamera und Brennweite setzen.', 'ps1lib/stage.h'],
+  ['stage_follow', 'int', 'const VECTOR *pos', 'Kamera nach der Kamerazone unter pos wählen. 1 = Kameraschnitt.', 'ps1lib/stage.h'],
+  ['stage_draw', 'void', 'void', 'Hintergrundbild und Verdecker in die Ordering Table einsortieren.', 'ps1lib/stage.h'],
+  ['stage_floor', 'int', 'long x, long y, long z, long *floorY', 'Boden unter (x, z) suchen, der y am nächsten liegt. 1 = gefunden.', 'ps1lib/stage.h'],
+  ['stage_move', 'int', 'VECTOR *pos, long dx, long dz, int r', 'Figur mit Radius r über den Boden bewegen, gleitet an Kanten. 0 = frei, 1 = Kante, 2 = blockiert.', 'ps1lib/stage.h'],
+  ['stage_trigger', 'int', 'const VECTOR *pos', 'Auslöser (LEVEL_TRIG_…) unter pos oder -1.', 'ps1lib/stage.h'],
+  ['stage_door', 'int', 'const VECTOR *pos', 'Ziel-Marke (LEVEL_MARK_…) der Tür unter pos oder -1.', 'ps1lib/stage.h'],
+  ['stage_mark', 'const StageMark *', 'int id', 'Marke aus Blender (Empty): Position, Blickrichtung und Raum.', 'ps1lib/stage.h'],
+  ['stage_debug', 'void', 'int what', 'Hilfslinien: 1 = Boden, 2 = Kamerazonen, 4 = Auslöser und Türen.', 'ps1lib/stage.h'],
+  ['r3d_camera_matrix', 'void', 'const MATRIX *view', 'Welt→Kamera-Matrix direkt setzen (z. B. feste Kamera aus Blender).', 'ps1lib/r3d.h'],
+  ['r3d_ot_index', 'int', 'int depth', 'OT-Eintrag für eine Kameratiefe (2D-Sprites zwischen 3D-Flächen einsortieren).', 'ps1lib/r3d.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
 /** Short German notes for the most used PSYQ functions (shown in hover). */
@@ -280,7 +297,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave', 'Mesh', 'Skeleton', 'Stage', 'StageMark', 'StageCamera']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

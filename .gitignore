@@ -9,3 +9,5 @@ toolchain/
 # self-update: staging folder and the installed version of a folder install
 .update/
 .ps1ide-version.json
+# Blender backup copies
+*.blend1

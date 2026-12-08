@@ -1,0 +1,9 @@
+# ammo materials
+newmtl box
+Kd 0.700 0.100 0.060
+
+newmtl band
+Kd 0.950 0.800 0.150
+
+newmtl shell
+Kd 0.900 0.350 0.100

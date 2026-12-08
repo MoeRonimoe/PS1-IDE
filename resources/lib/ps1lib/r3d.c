@@ -204,6 +204,14 @@ void r3d_camera(const VECTOR *pos, const SVECTOR *rot)
     view_translation(pos);
 }
 
+void r3d_camera_matrix(const MATRIX *view)
+{
+    s_view = *view;
+    /* Augenhoehe fuer r3d_horizon: Auge = -R^T * t */
+    s_eyeY = -(((long)s_view.m[0][1] * s_view.t[0] + (long)s_view.m[1][1] * s_view.t[1] +
+                (long)s_view.m[2][1] * s_view.t[2]) >> 12);
+}
+
 void r3d_camera_lookat(const VECTOR *eye, const VECTOR *target)
 {
     long dx = target->vx - eye->vx, dy = target->vy - eye->vy, dz = target->vz - eye->vz;
@@ -275,7 +283,13 @@ void r3d_set_ot_shift(int shift)
 static int ot_index(int z)
 {
     int i = R3D_OT_FIRST + (z >> s_otShift);
+    if (i < R3D_OT_FIRST) return R3D_OT_FIRST;
     return i < GFX_OT_LEN - 1 ? i : GFX_OT_LEN - 2;
+}
+
+int r3d_ot_index(int depth)
+{
+    return ot_index(depth);
 }
 
 /* Nebelanteil 0..4096 fuer eine Tiefe */

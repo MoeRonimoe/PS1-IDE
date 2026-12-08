@@ -1,0 +1,6 @@
+# key materials
+newmtl brass
+Kd 0.900 0.680 0.200
+
+newmtl brass2
+Kd 0.600 0.420 0.100

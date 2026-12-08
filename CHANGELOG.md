@@ -5,6 +5,21 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
 ## Neu seit 0.3.0
 
+- Neue Vorlage **Survival-Horror (feste Kameras)**: Ein Leuchtturmwärter erkundet bei Sturm ein Haus
+  und den Turm, findet Schlüssel, Sicherung und Leuchtpatronen und wehrt sich gegen Wesen aus dem Meer.
+  Panzersteuerung, Zielen mit R1, feste Kameras vor vorgerenderten Hintergründen, Möbel und Treppen
+  verdecken die Figuren, die Räume werden beim Durchqueren der Türen von der CD geladen. Mit PSYQ oder
+  PSn00bSDK.
+- **Blender-Anbindung**: „Build › Blender-Szene › Exportieren“ rendert die Kamerabilder der Szene
+  `blender/level.blend` und schreibt Kameras, Boden, Zonen, Auslöser, Türen und Marken als C-Code. Dazu
+  „Nur Daten exportieren“ (ohne Rendern) und „In Blender öffnen“. Blender steht als optionales Werkzeug
+  auf der Seite „Toolchain“ (wird gesucht, sonst den Pfad angeben, ab Version 4.2).
+- Neue ps1lib-Module `disc` (Dateien von der CD in den Speicher laden) und `stage` (Kulisse mit festen
+  Kameras: Hintergrund und Verdecker zeichnen, Kamera nach Zonen wählen, auf dem Boden laufen und gleiten,
+  Auslöser, Türen, Marken). `r3d` kann jetzt eine fertige Kameramatrix übernehmen
+  (`r3d_camera_matrix`) und meldet die Zeichenreihenfolge für eine Tiefe (`r3d_ot_index`).
+- Die VRAM-Ansicht zeigt Bilder, die sich eine Stelle teilen (wie die Kamerabilder), als einen Eintrag.
+
 - Snippets **Action & Effekte**: Neon-Linien (gedrehte Formen, additiv), Partikel-Explosion,
   Bildschirmwackeln, Vektorschrift, Schießen in acht Richtungen mit den Symboltasten, Schüsse als
   Objekt-Pool.

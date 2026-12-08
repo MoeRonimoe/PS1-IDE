@@ -5,6 +5,7 @@ const fsp = fs.promises;
 const path = require('path');
 const { IS_WIN, EXE, which, findFile, run, exists } = require('./util');
 const { download, extractZip, sha256File } = require('./download');
+const blenderLib = require('./blender');
 
 /**
  * Component definitions. `marker` is the file whose presence identifies an install;
@@ -207,6 +208,22 @@ const COMPONENTS = [
     version: async (exe) => firstLine((await run(exe, ['--version'])).stdout),
     license: 'GPL-3.0',
   },
+  {
+    // not downloaded by the IDE (several hundred MB, the user usually has it already)
+    id: 'blender',
+    name: 'Blender',
+    description: 'Für Projekte mit vorgerenderten Hintergründen (Survival-Horror): rendert die Kamerabilder und schreibt Kameras, Boden und Auslöser als C-Code. Kostenlos von blender.org, ab Version 4.2. Wird nicht von der IDE installiert: gib den Pfad zu blender.exe an.',
+    required: false,
+    homepage: 'https://www.blender.org/download/',
+    marker: 'blender' + EXE,
+    root: (m) => m,
+    systemCandidates: () => [which('blender'), ...(IS_WIN ? blenderLib.windowsCandidates() : ['/Applications/Blender.app/Contents/MacOS/Blender'])],
+    // an old Blender (e.g. 2.83 left over in Program Files) cannot run the exporter: skip it
+    validate: (exe) => !blenderLib.tooOld(exe),
+    whyInvalid: (p) => blenderLib.whyInvalid(p),
+    version: (exe) => blenderLib.versionOf(exe),
+    license: 'GPL-2.0+',
+  },
 ];
 
 function firstLine(s) {
@@ -222,7 +239,7 @@ class Toolchain {
   }
 
   components() {
-    return COMPONENTS.map(({ id, name, installs, description, required, license, download: dl, sdk }) => ({
+    return COMPONENTS.map(({ id, name, installs, description, required, license, download: dl, sdk, homepage }) => ({
       sources: dl && dl.sources ? dl.sources.map((x) => ({ label: x.label, url: x.url, file: x.file, sha256: x.sha256, size: x.size })) : [],
       id,
       name,
@@ -231,6 +248,7 @@ class Toolchain {
       required,
       license,
       sdk: sdk || null,
+      homepage: homepage || null,
       installable: Boolean(dl),
     }));
   }
@@ -253,6 +271,8 @@ class Toolchain {
     let marker = null;
     if (stat.isFile()) {
       if (path.basename(p).toLowerCase() === def.marker.toLowerCase()) marker = p;
+      // another file next to it (e.g. blender-launcher.exe instead of blender.exe)
+      else if (fs.existsSync(path.join(path.dirname(p), def.marker))) marker = path.join(path.dirname(p), def.marker);
       else return null;
     } else {
       marker = findFile(p, def.marker, def.id === 'psyq' ? 3 : 4);
@@ -269,7 +289,8 @@ class Toolchain {
     const custom = (this.settings.get('toolPaths') || {})[id];
     if (custom) {
       const p = this._fromPath(def, custom);
-      return p ? { id, found: true, path: p, source: 'custom' } : { id, found: false, path: custom, source: 'custom', error: 'Pfad ungültig' };
+      if (p) return { id, found: true, path: p, source: 'custom' };
+      return { id, found: false, path: custom, source: 'custom', error: (def.whyInvalid && def.whyInvalid(custom)) || 'Pfad ungültig' };
     }
     const managed = this._fromPath(def, path.join(this.dir, id));
     if (managed) return { id, found: true, path: managed, source: 'ide' };

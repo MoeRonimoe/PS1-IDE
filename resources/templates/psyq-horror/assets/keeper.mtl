@@ -1,0 +1,27 @@
+# keeper materials
+newmtl coat
+Kd 0.920 0.720 0.100
+
+newmtl coat2
+Kd 0.620 0.450 0.060
+
+newmtl skin
+Kd 0.900 0.680 0.520
+
+newmtl beard
+Kd 0.550 0.520 0.500
+
+newmtl pants
+Kd 0.140 0.160 0.220
+
+newmtl boot
+Kd 0.070 0.070 0.070
+
+newmtl eye
+Kd 0.040 0.040 0.080
+
+newmtl gun
+Kd 0.850 0.220 0.080
+
+newmtl metal
+Kd 0.300 0.300 0.330

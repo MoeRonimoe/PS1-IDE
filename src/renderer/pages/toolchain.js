@@ -195,8 +195,9 @@ function render(el) {
           h('div', { class: 'tool-buttons' },
             c.installable ? h('button', { class: `btn ${!c.found ? 'primary' : ''}`, disabled: busy || installing.size > 0, onclick: () => install(c.id) }, c.found && c.source === 'ide' ? 'Neu installieren' : 'Installieren') : null,
             c.installable ? h('button', { class: 'btn', disabled: busy || installing.size > 0, title: 'Ein selbst heruntergeladenes ZIP-Archiv installieren', onclick: () => installArchive(c) }, 'Archiv wählen …') : null,
-            h('button', { class: 'btn', disabled: busy, onclick: async () => { const r = await api('toolchain:browse', c.id); if (r) { toast(r.found ? `${c.name}: ${r.path}` : 'Dort wurde nichts gefunden.', r.found ? 'success' : 'warn'); refreshToolchain(); } } }, 'Pfad wählen …'),
+            h('button', { class: 'btn', disabled: busy, onclick: async () => { const r = await api('toolchain:browse', c.id); if (r) { toast(r.found ? `${c.name}: ${r.path}` : r.error && r.error !== 'Pfad ungültig' ? r.error : 'Dort wurde nichts gefunden.', r.found ? 'success' : 'warn', r.found ? 3500 : 7000); refreshToolchain(); } } }, 'Pfad wählen …'),
             c.source === 'custom' ? h('button', { class: 'btn', onclick: async () => { await api('toolchain:setPath', c.id, null); refreshToolchain(); } }, 'Zurücksetzen') : null,
+            c.homepage && !c.found ? h('button', { class: 'btn', title: c.homepage, onclick: () => api('shell:openExternal', c.homepage) }, 'Download-Seite öffnen') : null,
           ),
         ),
       );

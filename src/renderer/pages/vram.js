@@ -62,7 +62,7 @@ function render(el) {
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, Math.max(hh, 1) - 1);
       if (it.kind !== 'clut' && w > 24 && hh > 14) {
         ctx.fillStyle = '#fff';
-        const label = it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Font' : it.id;
+        const label = it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Font' : it.others && it.others.length ? `${it.id} +${it.others.length}` : it.id;
         ctx.fillText(label, x + 4, y + 14, w - 8);
       }
     }
@@ -84,10 +84,11 @@ function render(el) {
       return;
     }
     const [x, y, w, hh] = it.rect;
-    tip.textContent = `${it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Reserviert' : it.id}${it.kind === 'tim' ? ` · ${it.bpp} bpp` : it.kind === 'clut' ? ' · CLUT' : ''} · x ${x}, y ${y}, ${w} × ${hh}`;
+    const shared = it.others && it.others.length ? `${[it.id, ...it.others].join(', ')} (teilen sich die Stelle, immer nur eines geladen)` : it.id;
+    tip.textContent = `${it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Reserviert' : shared}${it.kind === 'tim' ? ` · ${it.bpp} bpp` : it.kind === 'clut' ? ' · CLUT' : ''} · x ${x}, y ${y}, ${w} × ${hh}`;
     tip.style.display = 'block';
     const wr = canvas.parentElement.getBoundingClientRect();
-    tip.style.left = e.clientX - wr.left + 12 + 'px';
+    tip.style.left = Math.max(0, Math.min(e.clientX - wr.left + 12, wr.width - tip.offsetWidth - 4)) + 'px';   // nicht ueber den Rand
     tip.style.top = e.clientY - wr.top + 12 + 'px';
     canvas.style.cursor = it.kind === 'tim' || it.kind === 'clut' ? 'pointer' : 'default';
   });
@@ -99,8 +100,17 @@ function render(el) {
 
   const load = async () => {
     try {
-      items = await api('assets:vram');
-      const tims = items.filter((i) => i.kind === 'tim');
+      // images loaded one after another into the same place (e.g. the camera images of a scene)
+      // are drawn as one entry, the highest of them, with all names in the tooltip
+      items = [];
+      for (const it of await api('assets:vram')) {
+        const same = (it.kind === 'tim' || it.kind === 'clut') && items.find((m) => m.kind === it.kind && m.rect[0] === it.rect[0] && m.rect[1] === it.rect[1] && m.rect[2] === it.rect[2]);
+        if (same) {
+          same.others.push(it.id);
+          same.rect = [...same.rect.slice(0, 3), Math.max(same.rect[3], it.rect[3])];
+        } else items.push({ ...it, others: [] });
+      }
+      const tims = items.filter((i) => i.kind === 'tim').flatMap((i) => [i.id, ...i.others]);
       const used = items.reduce((s, i) => s + i.rect[2] * Math.max(1, i.rect[3]), 0);
       info.textContent = `${tims.length} Texturen · ca. ${Math.round((used / (1024 * 512)) * 100)} % belegt. Klick auf eine Textur öffnet sie.` +
         (state.project.config.assets.some((a) => a.type === 'tim') && !tims.length ? ' Noch nichts konvertiert – baue das Projekt einmal.' : '');

@@ -1,0 +1,350 @@
+{
+  "assets": [
+    {
+      "id": "keeper",
+      "type": "mesh",
+      "source": "assets/keeper.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KEEPER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "creature",
+      "type": "mesh",
+      "source": "assets/creature.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "CREATURE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "key",
+      "type": "mesh",
+      "source": "assets/key.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KEY.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "fuse",
+      "type": "mesh",
+      "source": "assets/fuse.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FUSE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "ammo",
+      "type": "mesh",
+      "source": "assets/ammo.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "AMMO.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "step",
+      "type": "vag",
+      "source": "assets/step.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STEP.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "flare",
+      "type": "vag",
+      "source": "assets/flare.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FLARE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "splat",
+      "type": "vag",
+      "source": "assets/splat.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SPLAT.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "growl",
+      "type": "vag",
+      "source": "assets/growl.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GROWL.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "ouch",
+      "type": "vag",
+      "source": "assets/ouch.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "OUCH.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "door",
+      "type": "vag",
+      "source": "assets/door.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DOOR.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "pickup",
+      "type": "vag",
+      "source": "assets/pickup.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "PICKUP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "thunder",
+      "type": "vag",
+      "source": "assets/thunder.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "THUNDER.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "storm",
+      "type": "vag",
+      "source": "assets/storm.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STORM.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": true
+      }
+    },
+    {
+      "id": "power",
+      "type": "vag",
+      "source": "assets/power.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POWER.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "lv_haus_flur",
+      "type": "tim",
+      "source": "assets/level/haus_flur.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV00.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "lv_haus_kammer",
+      "type": "tim",
+      "source": "assets/level/haus_kammer.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV01.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "lv_haus_stube_nord",
+      "type": "tim",
+      "source": "assets/level/haus_stube_nord.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV02.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "lv_haus_stube_sued",
+      "type": "tim",
+      "source": "assets/level/haus_stube_sued.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV03.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "lv_turm_turm_kasten",
+      "type": "tim",
+      "source": "assets/level/turm_turm_kasten.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV04.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "lv_turm_turm_tuer",
+      "type": "tim",
+      "source": "assets/level/turm_turm_tuer.png",
+      "embed": false,
+      "disc": true,
+      "discName": "LV05.TIM",
+      "blender": true,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 511,
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": true
+      }
+    }
+  ]
+}

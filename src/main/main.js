@@ -11,6 +11,7 @@ const { Builder } = require('./builder');
 const { Runner } = require('./runner');
 const { Debugger } = require('./debugger');
 const projectLib = require('./project');
+const blenderLib = require('./blender');
 const assetsLib = require('./assets');
 const { decodeTim } = require('./convert/tim');
 const { encodePng } = require('./convert/png');
@@ -79,6 +80,14 @@ function inProject(rel) {
   const abs = path.resolve(p.dir, rel);
   if (abs !== p.dir && !abs.startsWith(p.dir + path.sep)) throw new Error(`Pfad liegt außerhalb des Projekts: ${rel}`);
   return abs;
+}
+
+function requireBlender() {
+  const r = toolchain.resolve('blender');
+  if (r.found) return r.path;
+  const err = new Error('Blender wurde nicht gefunden. Gib unter Ansicht › Toolchain den Pfad zu blender.exe an.');
+  err.code = 'TOOLCHAIN_MISSING';
+  throw err;
 }
 
 function projectInfo() {
@@ -398,6 +407,31 @@ const handlers = {
     });
     return results.map((r) => ({ id: r.asset.id, meta: r.meta }));
   },
+  // ---- Blender scene (pre-rendered backgrounds): headless export or open it in Blender
+  'blender:export': async (opts = {}) => {
+    const p = requireProject();
+    const exe = requireBlender();
+    if (buildAbort) throw new Error('Es läuft bereits ein Build.');
+    buildAbort = new AbortController();
+    send('build:state', { running: true });
+    try {
+      const r = await blenderLib.exportScene({
+        blender: exe,
+        projectDir: p.dir,
+        resourcesDir: RESOURCES,
+        noRender: Boolean(opts.noRender),
+        log: (t) => send('build:log', t),
+        signal: buildAbort.signal,
+      });
+      // the exporter adds and removes the camera images in ps1project.json
+      p.config = (await projectLib.loadProject(p.file)).config;
+      return { ...r, project: projectInfo() };
+    } finally {
+      buildAbort = null;
+      send('build:state', { running: false });
+    }
+  },
+  'blender:open': () => blenderLib.openScene({ blender: requireBlender(), projectDir: requireProject().dir }),
   'assets:preview': async (id) => {
     const p = requireProject();
     const asset = p.config.assets.find((a) => a.id === id);
@@ -664,6 +698,17 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Aufräumen (build/ löschen)', enabled: hasProject, click: action('clean') },
         { label: 'Assets konvertieren', enabled: hasProject, click: action('convertAssets') },
+        { type: 'separator' },
+        {
+          label: 'Blender-Szene',
+          enabled: hasProject,
+          submenu: [
+            { label: 'Exportieren (Kamerabilder rendern)', click: action('blenderExport') },
+            { label: 'Nur Daten exportieren (ohne Rendern)', click: action('blenderExport', 'noRender') },
+            { type: 'separator' },
+            { label: 'In Blender öffnen', click: action('blenderOpen') },
+          ],
+        },
       ],
     },
     {

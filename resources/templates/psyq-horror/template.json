@@ -1,0 +1,15 @@
+{
+  "name": "Survival-Horror (feste Kameras)",
+  "description": "Erkunden mit Panzersteuerung vor vorgerenderten Hintergründen aus Blender: feste Kameras mit Kamerazonen, Möbel und Treppen als Verdecker, Räume mit Türen (die Kamerabilder kommen von der CD), Gegenstände, Rätsel und Gegner. Die Szene liegt als blender/level.blend bei; „Build › Blender-Szene › Exportieren“ rendert sie neu. Nutzt ps1lib (Grafik, Controller, 3D, Bones, Sound, Kulisse).",
+  "sdks": ["psyq", "psn00bsdk"],
+  "order": 8,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "stage"
+  ]
+}

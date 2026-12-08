@@ -31,17 +31,18 @@ function isTransparent(rgba, i, mode, threshold) {
 }
 
 /** Validate VRAM placement and return human-readable warnings (German, shown in the UI). */
-function vramWarnings({ bpp, x, y, clutX, clutY }, width, height) {
+function vramWarnings({ bpp, x, y, clutX, clutY, multiPage = false }, width, height) {
   const w = [];
   const hw = halfwordsFor(width, bpp);
   if (x < 0 || y < 0 || x + hw > VRAM_W || y + height > VRAM_H) {
     w.push(`Bild (${x},${y} ${hw}×${height}) liegt außerhalb des VRAM (1024×512).`);
   }
   const span = tpageSpan(bpp);
-  if ((x % 64) + hw > span) {
+  // multiPage: the image is drawn in strips (e.g. a 320x240 background), crossing pages is intended
+  if (!multiPage && (x % 64) + hw > span) {
     w.push(`Bild überschreitet die Texture-Page horizontal (max. ${span} Halbwörter ab x=${Math.floor(x / 64) * 64}). Als Textur nur teilweise nutzbar.`);
   }
-  if ((y % 256) + height > 256) {
+  if (!multiPage && (y % 256) + height > 256) {
     w.push('Bild überschreitet die Texture-Page vertikal (Grenze bei y=256).');
   }
   if (bpp !== 16) {
@@ -60,7 +61,7 @@ function rectsOverlap(a, b) {
 /**
  * Encode an RGBA image as TIM.
  * opts: { bpp: 4|8|16, x, y, clutX, clutY, transparency: 'alpha'|'black'|'magenta'|'none',
- *         semiTransparent: bool, dither: bool, alphaThreshold }
+ *         semiTransparent: bool, dither: bool, alphaThreshold, multiPage: bool }
  * @returns {{buffer: Buffer, info: object}}
  */
 function encodeTim(img, opts = {}) {
@@ -88,7 +89,7 @@ function encodeTim(img, opts = {}) {
 
   const hw = halfwordsFor(width, bpp);
   const info = { bpp, width, height, x, y, clutX, clutY, halfwords: hw, transparentPixels: transparentCount };
-  info.warnings = vramWarnings({ bpp, x, y, clutX, clutY }, width, height);
+  info.warnings = vramWarnings({ bpp, x, y, clutX, clutY, multiPage: Boolean(opts.multiPage) }, width, height);
 
   let clutBlock = null;
   let pixels;

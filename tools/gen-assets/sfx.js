@@ -194,6 +194,112 @@ const SOUNDS = {
   powerup: () => concat(...[523, 659, 784, 1047, 1319, 1568].map((f, i) => tone(i === 5 ? 0.2 : 0.04, (t) => f * (1 + 0.01 * Math.sin(2 * Math.PI * 25 * t)), attackDecay(i === 5 ? 0.2 : 0.04), sq))).map((s) => s * 0.3),
   // new wave: two-tone alert, twice
   wave: () => concat(...[660, 990, 660, 990].map((f) => tone(0.11, () => f, attackDecay(0.11, 0.003), tri))).map((s) => s * 0.55),
+  // ---- Survival-Horror
+  // footstep on old boards: dull low knock with a little grit
+  step: () => {
+    seed = 790;
+    return tone(0.09, (t) => 95 * Math.pow(0.6, t / 0.09), decay(0.09, 3)).map((s, i) => s * 0.55 + (i < 300 ? noise() * 0.12 * (1 - i / 300) : 0));
+  },
+  // flare pistol: sharp pop, then the hiss of the burning flare
+  flare: () => {
+    seed = 791;
+    const n = Math.round(0.6 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      lp += (noise() - lp) * 0.5;
+      const pop = Math.exp(-t * 60) * (noise() * 0.8 + Math.sin(2 * Math.PI * 140 * t) * 0.6);
+      const hiss = (noise() - lp) * 0.25 * Math.min(1, t * 20) * Math.max(0, 1 - t / 0.6);
+      out[i] = pop + hiss;
+    }
+    return out;
+  },
+  // flare hits the creature: wet slap
+  splat: () => {
+    seed = 792;
+    const n = Math.round(0.22 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.25 - 0.2 * t);
+      out[i] = (lp * 1.6 + Math.sin(2 * Math.PI * 70 * (i / RATE)) * 0.4) * (1 - t) ** 2;
+    }
+    return out;
+  },
+  // creature growl: low rough voice with a wobble
+  growl: () => {
+    seed = 793;
+    const n = Math.round(0.9 * RATE);
+    const out = new Float32Array(n);
+    let ph = 0;
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      ph += (62 + 18 * Math.sin(2 * Math.PI * 3.3 * t) + 10 * t) / RATE;
+      lp += (noise() - lp) * 0.15;
+      const v = saw(ph) * 0.5 + lp * 0.9;
+      out[i] = v * Math.min(1, t * 8) * (1 - t) ** 1.2 * (0.7 + 0.3 * Math.sin(2 * Math.PI * 9 * t));
+    }
+    return out;
+  },
+  // keeper is grabbed: short low groan
+  ouch: () => tone(0.3, (t) => 180 - 80 * t, (t) => Math.min(1, t / 0.02) * Math.max(0, 1 - t / 0.3), tri).map((s, i) => s * 0.5 + noise() * 0.06 * Math.max(0, 1 - i / 6000)),
+  // heavy door: creaking hinge, then a thud
+  door: () => {
+    seed = 794;
+    const creak = tone(0.55, (t) => 300 + 120 * Math.sin(2 * Math.PI * 1.6 * t) + 90 * t, (t) => Math.min(1, t / 0.05) * Math.max(0, 1 - t / 0.55), saw)
+      .map((s, i) => s * (0.5 + 0.5 * Math.sin(i * 0.017)) * 0.18);
+    const thud = tone(0.25, (t) => 70 * Math.pow(0.5, t / 0.25), decay(0.25, 2)).map((s, i) => s * 0.8 + (i < 250 ? noise() * 0.3 * (1 - i / 250) : 0));
+    return concat(creak, thud);
+  },
+  // item picked up: two soft bell tones
+  pickup: () => concat(tone(0.12, () => 660, decay(0.12, 2)), tone(0.4, () => 990, decay(0.4, 2))).map((s) => s * 0.45),
+  // thunder: crack, then a long rumble
+  thunder: () => {
+    seed = 795;
+    const n = Math.round(2.6 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let lp2 = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.5 * Math.exp(-t * 6) + 0.03);
+      lp2 += (lp - lp2) * 0.2;
+      const swell = Math.min(1, t * 40) * (1 - t) ** 1.3 * (0.75 + 0.25 * Math.sin(2 * Math.PI * 2.2 * t));
+      out[i] = lp2 * 2.4 * swell;
+    }
+    return out;
+  },
+  // storm outside (seamless loop): wind with gusts and rain
+  storm: () => {
+    seed = 796;
+    const len = Math.round(3 * RATE);
+    const fade = Math.round(0.5 * RATE);
+    const raw = new Float32Array(len + fade);
+    let lp = 0;
+    let lp2 = 0;
+    let rain = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const t = (i % len) / len;
+      const gust = 0.55 + 0.3 * Math.sin(2 * Math.PI * 2 * t) + 0.15 * Math.sin(2 * Math.PI * 5 * t + 1);
+      lp += (noise() - lp) * (0.02 + 0.03 * gust);
+      lp2 += (lp - lp2) * 0.3;
+      rain = rain * 0.6 + (noise() > 0.93 ? noise() * 0.5 : 0);
+      raw[i] = lp2 * 3.2 * gust + rain * 0.18;
+    }
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
+    return out.map((s) => s * 0.6);
+  },
+  // fuse goes in and the power comes back: clunk, rising hum
+  power: () => {
+    seed = 797;
+    const clunk = tone(0.15, (t) => 110 * Math.pow(0.5, t / 0.15), decay(0.15, 2)).map((s, i) => s * 0.8 + (i < 300 ? noise() * 0.4 * (1 - i / 300) : 0));
+    const hum = tone(1.2, (t) => 50 + 70 * Math.min(1, t / 0.8), (t) => Math.min(1, t / 0.3) * Math.max(0, 1 - Math.max(0, t - 0.9) / 0.3), saw).map((s) => s * 0.25);
+    return concat(clunk, hum);
+  },
 };
 
 const outDir = process.argv[2];

@@ -178,6 +178,9 @@ void r3d_set_projection(int h);              /* Brennweite (Standard 300 ~ 56 Gr
 void r3d_camera_lookat(const VECTOR *eye, const VECTOR *target);
 void r3d_camera(const VECTOR *pos, const SVECTOR *rot);  /* Position + Blickrichtung */
 const MATRIX *r3d_view(void);                /* aktuelle Welt -> Kamera Matrix */
+/* Welt -> Kamera Matrix direkt setzen (Zeilen: rechts, unten, vorne; t = -R * Auge),
+   z. B. eine aus Blender exportierte feste Kamera (stage.h) */
+void r3d_camera_matrix(const MATRIX *view);
 
 /* Drehmatrix: zuerst Rollen (z), dann Nicken (x), dann Gieren (y) */
 void r3d_rot_matrix(const SVECTOR *rot, MATRIX *m);
@@ -197,6 +200,9 @@ void r3d_set_draw_distance(int far);
 void r3d_set_lod(int dist);
 /* Tiefe >> shift = OT-Eintrag (Standard 3: 8 Einheiten pro Eintrag) */
 void r3d_set_ot_shift(int shift);
+/* OT-Eintrag fuer eine Kameratiefe, z. B. um ein 2D-Sprite zwischen 3D-Flaechen einzusortieren:
+   gfx_sprite(&t, x, y, r3d_ot_index(r3d_view_depth(&pos))) */
+int  r3d_ot_index(int depth);
 
 /* ---- Meshes zeichnen (liefern die Anzahl gezeichneter Flaechen) ---- */
 int  r3d_draw_mesh(const Mesh *m, const VECTOR *pos, const SVECTOR *rot);

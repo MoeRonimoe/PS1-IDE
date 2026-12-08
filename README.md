@@ -4,7 +4,8 @@ Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) 
 und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
 OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
-Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
+Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
+Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -45,6 +46,20 @@ selbst herunter (Seite „Toolchain“). Ohne Internet geht das über ein Offlin
 (`node src/cli.js export-offline` / `import-offline`).
 
 Einstellungen, Toolchain und Downloads liegen in `%APPDATA%\PS1IDE`, nicht im Programmordner.
+
+## Vorgerenderte Hintergründe mit Blender
+
+Die Vorlage „Survival-Horror (feste Kameras)“ bringt eine Blender-Szene mit (`blender/level.blend`). Darin
+stehen Räume, Kameras, Boden, Kamerazonen, Auslöser, Türen und Marken (Startpunkt, Gegenstände, Gegner).
+**Build › Blender-Szene › Exportieren** rendert jedes Kamerabild mit Cycles (320 × 240, gedithert auf
+15 Bit), dazu Masken für Möbel, hinter denen Figuren verschwinden sollen, und schreibt Kameras und
+Kollision als `src/level.c`/`level.h`. Die Kamerabilder kommen als TIM auf die CD; das Spiel lädt beim
+Betreten eines Raums alle seine Bilder. „Nur Daten exportieren“ überspringt das Rendern (schnell, wenn nur
+Boden, Zonen oder Marken verschoben wurden), „In Blender öffnen“ öffnet die Szene.
+
+Blender (ab 4.2, kostenlos von blender.org) installiert die IDE nicht selbst: auf der Seite „Toolchain“ den
+Pfad zu `blender.exe` angeben, falls er nicht gefunden wird. Die Regeln für die Szene (Namen der
+Objekte und Sammlungen) stehen am Anfang von `blender/ps1_export.py` und im Textblock „LIESMICH“ der Szene.
 
 ## Debuggen
 
@@ -94,7 +109,7 @@ node tools/emu-smoke.js     # Projekt bauen, im Emulator starten, Screenshot spe
 | --- | --- |
 | `src/main` | Electron-Hauptprozess: Build, Assets, Toolchain, Emulator, Updates |
 | `src/renderer` | Oberfläche (Editor, Seiten, Dialoge) |
-| `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD) |
+| `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD, CD-Dateien, Kulissen mit festen Kameras) |
 | `resources/templates` | Projektvorlagen |
 | `resources/snippets` | Snippets für den Editor |
 | `resources/sdk/nugget` | Startcode und Linker-Skript aus PCSX-Redux (MIT-Lizenz) |

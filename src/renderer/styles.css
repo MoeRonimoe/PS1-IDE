@@ -394,7 +394,7 @@ body.panel-hidden #panel, body.panel-hidden #sash-panel { display: none; }
 .vram-wrap { position: relative; max-width: 1024px; margin: 8px 0 10px; }
 .vram-canvas { width: 100%; height: auto; display: block; border: 1px solid var(--border-2); border-radius: 4px; image-rendering: pixelated; }
 .vram-tip {
-  display: none; position: absolute; pointer-events: none; z-index: 2; white-space: nowrap;
+  display: none; position: absolute; pointer-events: none; z-index: 2; max-width: 420px;
   background: var(--bg-3); border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 8px; font-size: 12px;
 }
 

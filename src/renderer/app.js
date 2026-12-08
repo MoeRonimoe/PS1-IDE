@@ -437,6 +437,49 @@ async function convertAssets() {
   }
 }
 
+/** Blender is not installed by the IDE: point to the toolchain page where its path is set. */
+async function blenderAvailable() {
+  const bl = state.toolchain.find((c) => c.id === 'blender');
+  if (!bl || bl.found) return true;
+  const ok = await confirm('Blender fehlt', 'Für Projekte mit vorgerenderten Hintergründen wird Blender gebraucht (kostenlos von blender.org, ab Version 4.2). Installiere es und gib dann auf der Toolchain-Seite den Pfad zu blender.exe an.', 'Toolchain öffnen');
+  if (ok) openToolchainPage();
+  return false;
+}
+
+async function blenderExport(mode) {
+  if (!state.project || !(await blenderAvailable())) return;
+  const noRender = mode === 'noRender';
+  showPanel('output');
+  log(noRender ? '== Blender-Szene: nur Daten exportieren ==\n' : '== Blender-Szene wird exportiert (rendert alle Kamerabilder, das dauert etwas) ==\n');
+  try {
+    const r = await api('blender:export', { noRender });
+    if (r.project) {
+      state.project = r.project;
+      bus.emit('project');
+    }
+    if (r.aborted) log('Export abgebrochen.\n');
+    else if (r.ok) toast('Blender-Szene exportiert. Mit F7 bauen.', 'success');
+    else {
+      log(`Blender hat mit Code ${r.code} abgebrochen.\n`);
+      toast('Export fehlgeschlagen, Details in der Ausgabe.', 'error', 7000);
+    }
+  } catch (err) {
+    log(`Fehler: ${errorMessage(err)}\n`);
+    toast(errorMessage(err), 'error', 7000);
+  }
+  renderChrome();
+}
+
+async function blenderOpen() {
+  if (!state.project || !(await blenderAvailable())) return;
+  try {
+    await api('blender:open');
+    toast('Blender wird gestartet …', 'info');
+  } catch (err) {
+    toast(errorMessage(err), 'error', 7000);
+  }
+}
+
 async function showAssetsHeader() {
   if (!state.project) return;
   const header = await api('assets:header');
@@ -522,6 +565,10 @@ async function runCommand(name, arg) {
       return api('build:clean').catch((err) => toast(errorMessage(err), 'error'));
     case 'convertAssets':
       return convertAssets();
+    case 'blenderExport':
+      return blenderExport(arg);
+    case 'blenderOpen':
+      return blenderOpen();
     case 'view':
       if (arg === 'vram') return runCommand('view:vram');
       if (arg === 'toolchain') return openToolchainPage();
@@ -621,6 +668,8 @@ async function boot() {
 
   // events from the main process
   onMain('menu', ({ action, arg }) => runCommand(action, arg));
+  // UI tests (tools/cdp.mjs) cannot click the native menu: they call the same commands here
+  if (window.ps1.testing) window.__ps1ideCommand = (name, arg) => runCommand(name, arg);
   onMain('build:log', (t) => log(t));
   onMain('build:diagnostics', (list) => liveDiagnostics && addDiagnostics(list));
   onMain('build:state', ({ running }) => {

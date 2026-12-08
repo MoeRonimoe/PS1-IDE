@@ -321,6 +321,123 @@ function hero() {
   return o;
 }
 
+/** Lighthouse keeper in a yellow oilskin with sou'wester; the flare pistol hangs in the right hand
+ *  (pointing down along the arm, so it points forward when the arm is raised to aim). */
+function keeper() {
+  const o = new Obj('keeper')
+    .material('coat', [0.92, 0.72, 0.1])
+    .material('coat2', [0.62, 0.45, 0.06])
+    .material('skin', [0.9, 0.68, 0.52])
+    .material('beard', [0.55, 0.52, 0.5])
+    .material('pants', [0.14, 0.16, 0.22])
+    .material('boot', [0.07, 0.07, 0.07])
+    .material('eye', [0.04, 0.04, 0.08])
+    .material('gun', [0.85, 0.22, 0.08])
+    .material('metal', [0.3, 0.3, 0.33]);
+  o.scope = 'body';
+  o.group('body');
+  box(o, [0, 1.12, 0], [0.56, 0.62, 0.36], 'coat', { taper: [0.86, 0.88] });
+  box(o, [0, 0.66, 0], [0.64, 0.34, 0.42], 'coat', { taper: [0.88, 0.86] });
+  box(o, [0, 0.98, -0.19], [0.07, 0.9, 0.02], { front: 'coat2', left: 'coat2', right: 'coat2' });
+  box(o, [0, 0.86, 0], [0.6, 0.06, 0.4], 'coat2');
+  o.scope = 'head';
+  o.group('head');
+  box(o, [0, 1.66, 0], [0.4, 0.4, 0.38], 'skin');
+  box(o, [0, 1.53, -0.15], [0.42, 0.18, 0.12], 'beard');
+  box(o, [-0.09, 1.7, -0.195], [0.07, 0.07, 0.02], { front: 'eye' });
+  box(o, [0.09, 1.7, -0.195], [0.07, 0.07, 0.02], { front: 'eye' });
+  box(o, [0, 1.89, 0.04], [0.68, 0.05, 0.7], 'coat');
+  box(o, [0, 1.98, 0.02], [0.44, 0.16, 0.44], 'coat', { taper: [0.8, 0.8] });
+  box(o, [0, 1.62, 0.24], [0.44, 0.34, 0.06], 'coat2');
+  for (const [side, x] of [['l', -0.37], ['r', 0.37]]) {
+    o.scope = 'arm_' + side;
+    o.group('arm_' + side);
+    box(o, [x, 1.16, 0], [0.17, 0.52, 0.19], 'coat');
+    box(o, [x, 0.88, 0], [0.18, 0.06, 0.2], 'coat2');
+    box(o, [x, 0.79, 0], [0.12, 0.14, 0.12], 'skin');
+    if (side === 'r') {
+      box(o, [x, 0.66, -0.01], [0.07, 0.22, 0.08], 'gun');
+      box(o, [x, 0.52, -0.01], [0.05, 0.06, 0.06], 'metal');
+    }
+  }
+  for (const [side, x] of [['l', -0.13], ['r', 0.13]]) {
+    o.scope = 'leg_' + side;
+    o.group('leg_' + side);
+    box(o, [x, 0.36, 0], [0.2, 0.5, 0.22], 'pants');
+    box(o, [x, 0.08, -0.03], [0.23, 0.16, 0.32], 'boot');
+  }
+  return o;
+}
+
+/** Hunched sea creature of kelp and pale flesh, long arms, glowing eyes. */
+function creature() {
+  const o = new Obj('creature')
+    .material('kelp', [0.12, 0.2, 0.09])
+    .material('kelp2', [0.06, 0.12, 0.06])
+    .material('flesh', [0.36, 0.42, 0.34])
+    .material('eye', [1, 1, 0.75])
+    .material('mouth', [0.08, 0.01, 0.01]);
+  o.scope = 'body';
+  o.group('body');
+  box(o, [0, 1.12, 0.04], [0.62, 0.58, 0.44], 'kelp', { shiftTop: [0, -0.16], taper: [0.9, 0.85] });
+  box(o, [0, 0.76, 0], [0.5, 0.3, 0.36], 'kelp2');
+  for (const [x, z, l] of [[-0.24, 0.18, 0.55], [-0.05, 0.24, 0.7], [0.16, 0.2, 0.5], [0.27, 0.05, 0.45], [-0.3, -0.02, 0.4]]) {
+    box(o, [x, 1.3 - l / 2, z], [0.08, l, 0.03], 'kelp2');
+  }
+  o.scope = 'head';
+  o.group('head');
+  box(o, [0, 1.46, -0.27], [0.36, 0.32, 0.36], 'flesh', { taper: [0.85, 0.9] });
+  box(o, [-0.09, 1.5, -0.455], [0.08, 0.05, 0.02], { front: 'eye' });
+  box(o, [0.09, 1.5, -0.455], [0.08, 0.05, 0.02], { front: 'eye' });
+  box(o, [0, 1.37, -0.455], [0.2, 0.04, 0.02], { front: 'mouth' });
+  box(o, [0, 1.64, -0.22], [0.42, 0.08, 0.42], 'kelp2');
+  box(o, [0, 1.5, -0.04], [0.4, 0.3, 0.06], 'kelp2');
+  for (const [side, x] of [['l', -0.4], ['r', 0.4]]) {
+    o.scope = 'arm_' + side;
+    o.group('arm_' + side);
+    box(o, [x, 1.12, -0.12], [0.15, 0.5, 0.15], 'kelp');
+    box(o, [x, 0.7, -0.12], [0.12, 0.38, 0.12], 'flesh');
+    box(o, [x, 0.46, -0.14], [0.14, 0.12, 0.16], 'flesh', { taper: [0.6, 0.6] });
+    box(o, [x + (side === 'l' ? -0.02 : 0.02), 0.9, -0.05], [0.05, 0.5, 0.03], 'kelp2');
+  }
+  for (const [side, x] of [['l', -0.15], ['r', 0.15]]) {
+    o.scope = 'leg_' + side;
+    o.group('leg_' + side);
+    box(o, [x, 0.35, 0], [0.2, 0.6, 0.22], 'kelp2');
+    box(o, [x, 0.05, -0.06], [0.22, 0.1, 0.34], 'flesh');
+  }
+  return o;
+}
+
+/** Big old brass key (shown enlarged, so it can be seen on the floor). */
+function key() {
+  const o = new Obj('key').material('brass', [0.9, 0.68, 0.2]).material('brass2', [0.6, 0.42, 0.1]);
+  cylinder(o, [0, 0.08, 0.14], 0.08, 0.04, 8, 'y', 'brass', 'brass2');
+  box(o, [0, 0.08, -0.04], [0.04, 0.04, 0.26], 'brass');
+  box(o, [0.04, 0.08, -0.13], [0.05, 0.04, 0.03], 'brass2');
+  box(o, [0.04, 0.08, -0.07], [0.05, 0.04, 0.03], 'brass2');
+  return o;
+}
+
+/** Ceramic fuse with metal caps, standing upright. */
+function fuse() {
+  const o = new Obj('fuse').material('ceramic', [0.92, 0.9, 0.85]).material('cap', [0.55, 0.57, 0.6]).material('dot', [0.9, 0.1, 0.05]);
+  cylinder(o, [0, 0.14, 0], 0.07, 0.2, 8, 'y', 'ceramic', 'ceramic');
+  cylinder(o, [0, 0.03, 0], 0.08, 0.06, 8, 'y', 'cap', 'cap');
+  cylinder(o, [0, 0.27, 0], 0.08, 0.06, 8, 'y', 'cap', 'cap');
+  box(o, [0, 0.16, -0.07], [0.04, 0.04, 0.02], { front: 'dot' });
+  return o;
+}
+
+/** Box of flare cartridges. */
+function ammo() {
+  const o = new Obj('ammo').material('box', [0.7, 0.1, 0.06]).material('band', [0.95, 0.8, 0.15]).material('shell', [0.9, 0.35, 0.1]);
+  box(o, [0, 0.07, 0], [0.3, 0.14, 0.2], 'box');
+  box(o, [0, 0.075, 0], [0.31, 0.04, 0.21], 'band');
+  for (const x of [-0.08, 0, 0.08]) cylinder(o, [x, 0.17, 0], 0.03, 0.08, 6, 'y', 'shell', 'band');
+  return o;
+}
+
 function gem() {
   const o = new Obj('gem').material('gem', [0.2, 1, 0.45]).material('gem2', [0.1, 0.75, 0.3]);
   const top = [0, 0.55, 0];
@@ -482,6 +599,11 @@ const MODELS = {
   prop: propeller,
   ring,
   hero,
+  keeper,
+  creature,
+  key,
+  fuse,
+  ammo,
   gem,
   crate,
   platform,

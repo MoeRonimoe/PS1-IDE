@@ -1,0 +1,9 @@
+# fuse materials
+newmtl ceramic
+Kd 0.920 0.900 0.850
+
+newmtl cap
+Kd 0.550 0.570 0.600
+
+newmtl dot
+Kd 0.900 0.100 0.050
