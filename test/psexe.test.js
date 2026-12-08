@@ -10,6 +10,7 @@ const project = require('../src/main/project');
 const { Settings } = require('../src/main/settings');
 const { Toolchain } = require('../src/main/toolchain');
 const { Builder } = require('../src/main/builder');
+const { readElf } = require('../src/main/elf');
 
 const RESOURCES = path.join(__dirname, '..', 'resources');
 
@@ -99,6 +100,10 @@ test('PSn00bSDK: alle ps1lib-Vorlagen bauen ohne Warnung', { skip: ready ? false
       const res = await builder.build(p, { buildConfig: 'debug', disc: false, log: (x) => (log += x) });
       assert.ok(res.ok, `${t.id}:\n${log}`);
       assert.doesNotMatch(log, /warning:/, `${t.id}:\n${log}`);
+      // psxapi's _bu_init (BIOS A(55h)) and _card_clear (A(AFh)) halt older OpenBIOS builds:
+      // ps1lib calls the entries PSYQ uses instead
+      const names = readElf(res.outputs.elf).functions.map((x) => x.name);
+      for (const bad of ['_bu_init', '_card_clear']) assert.ok(!names.includes(bad), `${t.id}: ${bad} aus psxapi gelinkt`);
     }
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });

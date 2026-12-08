@@ -22,6 +22,10 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   `gfx_text_debug()`, weil PSn00bSDK immer eine Stream-ID braucht. Bestehende Projekte bekommen das Modul beim
   ps1lib-Update.
 - PSn00bSDK-Projekte werden mit `-fno-strict-aliasing` übersetzt (wie PSYQ-Projekte schon immer).
+- PSn00bSDK-Spiele mit Memory Card (Spiel-Grundgerüst, RPG, Arena …) blieben mit älteren OpenBIOS-Versionen
+  beim Start schwarz: PSn00bSDK ruft für `_bu_init` und `_card_clear` BIOS-Einträge auf, die dort fehlen.
+  ps1lib nimmt jetzt dieselben BIOS-Funktionen wie PSYQ. Bestehende Projekte: beim Öffnen das angebotene
+  ps1lib-Update annehmen.
 
 ## 0.3.0 – 08.12.2026
 

@@ -8,8 +8,10 @@
  *   0x100  Groesse und Pruefsumme der Daten (von ps1lib), danach die Daten
  * Ob eine Karte steckt, zeigt ein Lesezugriff auf Sektor 0 (Ereignisse HwCARD). _get_errno()
  * wird nicht benutzt, und Loeschen fehlt: beides haelt OpenBIOS (Standard-BIOS des Emulators) an.
- * PSYQ (libapi) und PSn00bSDK (psxapi) rufen dieselben BIOS-Funktionen auf; nur format() fehlt
- * in PSn00bSDK und wird hier direkt im BIOS aufgerufen.
+ * PSYQ (libapi) und PSn00bSDK (psxapi) rufen fast dieselben BIOS-Funktionen auf. Unter PSn00bSDK
+ * werden drei direkt aufgerufen: format() fehlt dort, und _bu_init/_card_clear benutzen andere
+ * BIOS-Eintraege (A(55h), A(AFh)), die aeltere OpenBIOS-Versionen nicht kennen (Programm haelt
+ * an). Hier laufen sie wie bei PSYQ ueber A(70h) bzw. _new_card + _card_write.
  * Lizenz: MIT
  */
 #include "card.h"
@@ -18,10 +20,14 @@
 #define O_RDONLY FREAD
 #define O_WRONLY FWRITE
 #define O_CREAT  FCREATE
+#define BU_INIT()     bu_init()
+#define CARD_CLEAR(c) card_clear(c)
 #else
 #include <sys/file.h>
 #include <kernel.h>
 #include <libapi.h>
+#define BU_INIT()     _bu_init()
+#define CARD_CLEAR(c) _card_clear(c)
 #endif
 
 #define HEADER 256
@@ -105,6 +111,28 @@ static void default_icon(u_char *h)
 }
 
 #ifdef PSN00BSDK
+/* BIOS-Funktion A(0x70): _bu_init() wie bei PSYQ (PSn00bSDK nimmt A(0x55)) */
+static void bu_init(void)
+{
+    __asm__ volatile(
+        "li $9, 0x70\n\t"
+        "li $8, 0xa0\n\t"
+        "jalr $8\n\t"
+        "nop"
+        :
+        :
+        : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15",
+          "$24", "$25", "$31", "memory");
+}
+
+/* _card_clear wie bei PSYQ: Karte als bekannt markieren und den Test-Sektor 63 schreiben */
+static void card_clear(long chan)
+{
+    static u_char zero[128];
+    _new_card();
+    _card_write(chan, 0x3f, zero);
+}
+
 /* BIOS-Funktion B(0x41): format(device) */
 static int format(const char *dev)
 {
@@ -139,7 +167,7 @@ void card_init(void)
     s_ready = 1;
     InitCARD(1);   /* 1 = Controller laufen ueber dieselbe Schnittstelle weiter */
     StartCARD();
-    _bu_init();
+    BU_INIT();
     EnterCriticalSection();
     for (i = 0; i < 4; i++) s_ev[i] = OpenEvent(HwCARD, spec[i], EvMdNOINTR, NULL);
     ExitCriticalSection();
@@ -180,9 +208,9 @@ static int probe(int slot)
         if (ev == EV_ERROR)   return CARD_ERROR;
         /* neu eingesteckte Karte: bestaetigen und Verzeichnis neu lesen */
         clear_events();
-        _card_clear(chan);
+        CARD_CLEAR(chan);
         wait_event();
-        _bu_init();
+        BU_INIT();
     }
     return CARD_ERROR;
 }
