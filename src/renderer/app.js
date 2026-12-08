@@ -1,7 +1,7 @@
 // Renderer entry: layout, toolbar, status bar, commands and the build/run flow.
 import './styles.css';
 import { h, clear, icon, formatBytes, debounce, psLogo } from './dom.js';
-import { api, onMain, bus, state, errorMessage } from './api.js';
+import { api, onMain, bus, state, errorMessage, projectSdk } from './api.js';
 import { modal, confirm, toast, newProjectDialog } from './dialogs.js';
 import {
   initWorkbench, getEditor, saveActive, saveAll, dirtyTabs, closeTab, closeAllForProjectSwitch,
@@ -193,7 +193,7 @@ function renderStatus() {
         'RAM ', h('span', { class: 'ram-bar' }, h('i', { style: { width: Math.min(100, pct) + '%' } })), ` ${formatBytes(lastBuild.stats.ramUsed)} / 2 MB`),
     );
   }
-  if (state.project) right.append(h('span', { class: 'sb-item' }, state.project.config.sdk === 'psyq' ? 'PSYQ' : state.project.config.sdk), h('span', { class: 'sb-item' }, state.buildConfig === 'release' ? 'Release' : 'Debug'));
+  if (state.project) right.append(h('span', { class: 'sb-item' }, ({ psyq: 'PSYQ', psn00bsdk: 'PSn00bSDK' })[projectSdk()] || projectSdk()), h('span', { class: 'sb-item' }, state.buildConfig === 'release' ? 'Release' : 'Debug'));
   const t = activeTab();
   if (t && t.kind === 'file' && ui.cursor) right.append(h('span', { class: 'sb-item' }, `Zeile ${ui.cursor.lineNumber}, Spalte ${ui.cursor.column}`));
   if (t && t.kind === 'file') right.append(h('span', { class: 'sb-item' }, t.model.getLanguageId().toUpperCase()));
@@ -241,6 +241,8 @@ async function enterProject(p) {
   clearOutput();
   await refreshFiles();
   await loadAssetMacros();
+  // completion and hover come from the headers of the project's SDK
+  if (!state.psyq || state.psyq.sdk !== projectSdk()) loadIndex();
   bus.emit('project');
   renderChrome();
   const main = state.files.find((f) => /^src\/main\.c$/i.test(f)) || state.files.find((f) => /\.c$/i.test(f));
@@ -653,9 +655,9 @@ async function boot() {
   bus.on('toolchain', () => {
     renderActivityBar();
     renderStatus();
-    // PSYQ just installed: load its headers for completion and hover help
-    const psyq = state.toolchain.find((c) => c.id === 'psyq');
-    if (psyq && psyq.found && state.psyq && !state.psyq.functions.length) loadIndex();
+    // the project's SDK just installed: load its headers for completion and hover help
+    const sdk = state.toolchain.find((c) => c.id === projectSdk());
+    if (sdk && sdk.found && state.psyq && !state.psyq.functions.length) loadIndex();
   });
   bus.on('sidebarView', () => renderActivityBar());
   bus.on('update', () => renderStatus());

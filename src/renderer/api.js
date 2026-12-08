@@ -23,6 +23,17 @@ export const bus = {
 };
 
 /** Shared UI state. Modules read it directly and announce changes through the bus. */
+/** SDK of the open project ('psyq' without a project). */
+export function projectSdk() {
+  return (state.project && state.project.config && state.project.config.sdk) || 'psyq';
+}
+
+/** Snippets written for the open project's SDK ("any" fits every SDK). */
+export function projectSnippets() {
+  const sdk = projectSdk();
+  return (state.snippets || []).filter((s) => !s.sdk || s.sdk === sdk || s.sdk === 'any');
+}
+
 export const state = {
   project: null, // { dir, file, config, name }
   files: [], // project-relative paths

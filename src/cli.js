@@ -13,7 +13,8 @@ const RESOURCES = path.join(__dirname, '..', 'resources');
 const HELP = `PS1 IDE - Kommandozeile
 
   ps1ide status                         Toolchain-Status anzeigen
-  ps1ide install <komponente|all>       Komponente herunterladen (gcc, psyq, mkpsxiso, psxavenc, pcsxredux)
+  ps1ide install <komponente|all>       Komponente herunterladen (gcc, psyq, psn00bsdk,
+                                        mkpsxiso, psxavenc, pcsxredux, gdb)
   ps1ide install <komponente> --archive <datei.zip> [--force]
                                         Aus einem selbst besorgten Archiv installieren
   ps1ide set-path <komponente> <pfad>   Eigene Installation verwenden ("-" = zuruecksetzen)

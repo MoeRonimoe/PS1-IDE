@@ -67,8 +67,11 @@ async function downloadOnce(url, dest, { sha256, onProgress, signal } = {}) {
   return { file: dest, sha256: digest, size: received };
 }
 
-/** Extract a zip archive into destDir (protects against path traversal). */
-function extractZip(zipFile, destDir, { onProgress } = {}) {
+/**
+ * Extract a zip archive into destDir (protects against path traversal). filter(name) may skip
+ * entries (name with forward slashes, as stored in the archive).
+ */
+function extractZip(zipFile, destDir, { onProgress, filter } = {}) {
   const root = path.resolve(destDir);
   return new Promise((resolve, reject) => {
     yauzl.open(zipFile, { lazyEntries: true }, (err, zip) => {
@@ -90,6 +93,10 @@ function extractZip(zipFile, destDir, { onProgress } = {}) {
           if (onProgress) onProgress({ done, total });
           zip.readEntry();
         };
+        if (filter && !filter(name)) {
+          next();
+          return;
+        }
         if (name.endsWith('/')) {
           fsp.mkdir(target, { recursive: true }).then(next, reject);
           return;

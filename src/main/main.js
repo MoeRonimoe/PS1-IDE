@@ -57,6 +57,17 @@ debugSession.on('output', (t) => send('debug:output', t));
 // helpers
 // --------------------------------------------------------------------------------------------
 
+function currentSdk() {
+  return (current && current.config.sdk) || 'psyq';
+}
+
+/** Include folder of an SDK's headers, or null if the SDK is not installed. */
+function sdkIncludeDir(sdk) {
+  const st = toolchain.resolve(sdk === 'psn00bsdk' ? 'psn00bsdk' : 'psyq');
+  if (!st.found) return null;
+  return sdk === 'psn00bsdk' ? path.join(st.path, 'include', 'libpsn00b') : path.join(st.path, 'include');
+}
+
 function requireProject() {
   if (!current) throw new Error('Es ist kein Projekt geöffnet.');
   return current;
@@ -252,7 +263,12 @@ const handlers = {
     return null;
   },
   'project:save': (config) => saveConfig(config),
-  'project:addModules': async (modules) => projectLib.addModules(RESOURCES, requireProject().dir, modules),
+  'project:addModules': async (modules) => {
+    const p = requireProject();
+    // ps1lib is written against the PSYQ libraries (libetc pads, libcd streaming, BIOS card calls)
+    if (p.config.sdk !== 'psyq') throw new Error('Die Hilfsbibliothek ps1lib gibt es bisher nur für PSYQ-Projekte.');
+    return projectLib.addModules(RESOURCES, p.dir, modules);
+  },
   'project:libStatus': async () => projectLib.libStatus(RESOURCES, requireProject().dir),
   'project:updateLib': async () => projectLib.updateLib(RESOURCES, requireProject().dir),
 
@@ -270,11 +286,11 @@ const handlers = {
     if (path.resolve(abs) === path.resolve(current.file)) current.config = (await projectLib.loadProject(current.file)).config;
     return true;
   },
-  // read-only access to headers outside the project (PSYQ, ps1lib), e.g. for "go to definition"
+  // read-only access to headers outside the project (SDKs, ps1lib), e.g. for "go to definition"
   'fs:readAbs': (abs) => {
     const target = path.resolve(abs);
-    const psyq = toolchain.resolve('psyq');
-    const allowed = [current && current.dir, psyq.found && psyq.path, RESOURCES].filter(Boolean).map((d) => path.resolve(d));
+    const sdks = ['psyq', 'psn00bsdk'].map((id) => toolchain.resolve(id)).filter((r) => r.found).map((r) => r.path);
+    const allowed = [current && current.dir, ...sdks, RESOURCES].filter(Boolean).map((d) => path.resolve(d));
     if (!allowed.some((d) => target === d || target.startsWith(d + path.sep))) throw new Error('Zugriff verweigert.');
     return fsp.readFile(target, 'utf8');
   },
@@ -536,15 +552,14 @@ const handlers = {
   'debug:setBreakpoints': ({ file, lines }) => debugSession.setBreakpoints(file, lines),
 
   // ---- language support
+  // headers of the open project's SDK (PSYQ without a project) for completion and hover help
   'psyq:index': async () => {
-    const st = toolchain.resolve('psyq');
-    if (!st.found) return { functions: [], macros: [], types: [] };
-    return indexPsyq(path.join(st.path, 'include'));
+    const sdk = currentSdk();
+    const dir = sdkIncludeDir(sdk);
+    if (!dir) return { functions: [], macros: [], types: [], sdk };
+    return { ...(await indexPsyq(dir)), sdk };
   },
-  'psyq:includeDir': () => {
-    const st = toolchain.resolve('psyq');
-    return st.found ? path.join(st.path, 'include') : null;
-  },
+  'psyq:includeDir': () => sdkIncludeDir(currentSdk()),
   // ---- self-update from the GitHub repository (see updater.js)
   'update:status': () => updater.current(),
   'update:check': () => updater.check(),
@@ -568,7 +583,9 @@ const handlers = {
     const dir = path.join(RESOURCES, 'snippets');
     const out = [];
     for (const f of (await fsp.readdir(dir)).filter((n) => n.endsWith('.json')).sort()) {
-      out.push(...JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')));
+      // psyq*.json / psn00b*.json: the SDK the code is written for (a snippet may name its own)
+      const sdk = /^psn00b/i.test(f) ? 'psn00bsdk' : 'psyq';
+      for (const s of JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'))) out.push({ sdk, ...s });
     }
     return out;
   },

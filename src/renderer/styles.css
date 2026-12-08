@@ -423,9 +423,8 @@ body.panel-hidden #panel, body.panel-hidden #sash-panel { display: none; }
 .tpl-item + .tpl-item { margin-top: 2px; }
 .tpl-item:hover { background: var(--bg-3); }
 .tpl-item.selected { background: var(--accent-bg); border-color: var(--accent); }
-.tpl-item.disabled { opacity: 0.45; cursor: default; background: none; }
 .tpl-item-name { font-weight: 600; }
-.tpl-item-sdk, .tpl-sdk { font-size: 11px; color: var(--accent-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.tpl-item-sdk, .tpl-sdk { font-size: 11px; color: var(--accent-2); font-weight: 600; letter-spacing: 0.03em; }
 .tpl-detail { overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .tpl-detail > :not(.tpl-preview) { flex: none; }
 /* the screenshot takes the room the text leaves free (keeps 4:3, never larger than 2x) */

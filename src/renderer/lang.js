@@ -1,6 +1,6 @@
 // C language support: PSYQ/ps1lib completions, hover, signature help and smart snippet insertion.
 import { monaco } from './workbench.js';
-import { api, state, bus, errorMessage } from './api.js';
+import { api, state, bus, errorMessage, projectSdk, projectSnippets } from './api.js';
 import { confirm, toast } from './dialogs.js';
 
 const LIB_HEADERS = {
@@ -101,9 +101,14 @@ function signature(f) {
   return `${f.ret} ${f.name}(${f.params || 'void'})`;
 }
 
+/** ps1lib functions: only PSYQ projects have the library. */
+function ps1libFunctions() {
+  return projectSdk() === 'psyq' ? PS1LIB : [];
+}
+
 function rebuildLookup() {
   byName = new Map();
-  for (const f of [...index.functions, ...PS1LIB]) byName.set(f.name, { kind: 'function', ...f });
+  for (const f of [...index.functions, ...ps1libFunctions()]) byName.set(f.name, { kind: 'function', ...f });
   for (const m of index.macros) if (!byName.has(m.name)) byName.set(m.name, { kind: 'macro', ...m });
   for (const t of index.types) if (!byName.has(t.name)) byName.set(t.name, { kind: 'type', ...t });
 }
@@ -239,7 +244,7 @@ export function registerLanguageFeatures() {
         const items = [];
         const K = monaco.languages.CompletionItemKind;
 
-        for (const s of state.snippets) {
+        for (const s of projectSnippets()) {
           const prep = prepareSnippet(model, s);
           items.push({
             label: { label: s.prefix, description: s.label },
@@ -269,13 +274,13 @@ export function registerLanguageFeatures() {
             sortText: (name.toLowerCase().startsWith(prefix) ? '1' : '2') + name,
           });
         };
-        for (const f of [...PS1LIB, ...index.functions]) {
+        for (const f of [...ps1libFunctions(), ...index.functions]) {
           add(f.name, K.Function, `${signature(f)}  — ${f.header}`, f.doc || PSYQ_DOCS[f.name], `${f.name}($0)`, true);
         }
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
+        if (projectSdk() === 'psyq') for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

@@ -7,6 +7,13 @@ export function openSettingsPage() {
   openPage('settings', 'Projekteinstellungen', render, 'settings');
 }
 
+// default library lists (src/main/project.js); switching the SDK swaps an unchanged list
+const SDK_LIBS = {
+  psyq: ['api', 'c', 'c2', 'card', 'comb', 'ds', 'etc', 'gpu', 'gs', 'gte', 'gun', 'hmd', 'math', 'mcrd', 'mcx', 'pad', 'press', 'sio', 'snd', 'spu', 'tap', 'cd'],
+  psn00bsdk: ['psxgpu', 'psxgte', 'psxspu', 'psxcd', 'psxpress', 'psxsio', 'psxetc', 'psxapi', 'smd', 'lzp', 'c'],
+};
+const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+
 function field(label, control, hint) {
   return h('label', { class: 'field' }, h('span', null, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
 }
@@ -31,6 +38,7 @@ function render(el) {
   const list = (arr, set) => h('input', { class: 'ui-input', value: (arr || []).join(', '), oninput: (e) => { set(e.target.value.split(',').map((s) => s.trim()).filter(Boolean)); save(); } });
   const sel = (value, options, set) => h('select', { class: 'ui-input', onchange: (e) => { set(e.target.value); save(); } }, options.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
 
+  const libraries = list(cfg.libraries, (v) => (cfg.libraries = v));
   el.append(
     h('div', { class: 'page' },
       h('div', { class: 'page-head' }, h('h1', null, 'Projekteinstellungen'), h('div', { class: 'spacer' }),
@@ -39,7 +47,13 @@ function render(el) {
         h('h3', null, 'Allgemein'),
         h('div', { class: 'grid2' },
           field('Projektname', text(() => cfg.name, (v) => (cfg.name = v))),
-          field('SDK', sel(cfg.sdk, [['psyq', 'PSYQ 4.7 (konvertiert)'], ['psn00bsdk', 'PSn00bSDK (folgt später)']], (v) => (cfg.sdk = v)))),
+          field('SDK', sel(cfg.sdk, [['psyq', 'PSYQ 4.7 (konvertiert)'], ['psn00bsdk', 'PSn00bSDK 0.24']], (v) => {
+            if (sameList(cfg.libraries, SDK_LIBS[cfg.sdk]) && SDK_LIBS[v]) {
+              cfg.libraries = SDK_LIBS[v].slice();
+              libraries.value = cfg.libraries.join(', ');
+            }
+            cfg.sdk = v;
+          }), 'Die Bibliotheken der SDKs unterscheiden sich: der Code muss beim Wechsel angepasst werden.')),
         h('h3', null, 'Compiler'),
         h('div', { class: 'grid2' },
           field('Quelldateien', list(cfg.sources, (v) => (cfg.sources = v)), 'Muster, durch Komma getrennt, z. B. src/**/*.c, levels/*.c'),
@@ -51,7 +65,7 @@ function render(el) {
           field('Optimierung Debug', sel(cfg.compiler.optimize.debug, [['-Og', '-Og (debugfreundlich)'], ['-O0', '-O0 (keine)'], ['-Os', '-Os (klein)'], ['-O2', '-O2 (schnell)']], (v) => (cfg.compiler.optimize.debug = v))),
           field('Optimierung Release', sel(cfg.compiler.optimize.release, [['-Os', '-Os (klein)'], ['-O2', '-O2 (schnell)'], ['-O3', '-O3']], (v) => (cfg.compiler.optimize.release = v)))),
         field('Zusätzliche Compiler-Flags', text(() => cfg.compiler.extraFlags, (v) => (cfg.compiler.extraFlags = v))),
-        field('Bibliotheken', list(cfg.libraries, (v) => (cfg.libraries = v)), 'PSYQ-Bibliotheken ohne „lib“, z. B. gpu, gte, etc, cd, spu'),
+        field('Bibliotheken', libraries, 'Ohne „lib“, z. B. gpu, gte, etc (PSYQ) oder psxgpu, psxgte, c (PSn00bSDK)'),
         h('h3', null, 'CD-Image'),
         h('div', { class: 'grid2' },
           field('EXE-Name auf der CD', text(() => cfg.disc.exe, (v) => (cfg.disc.exe = v.toUpperCase())), 'z. B. MAIN.EXE oder SLUS_123.45'),

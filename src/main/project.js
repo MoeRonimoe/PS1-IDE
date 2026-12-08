@@ -13,15 +13,20 @@ const PSYQ_LIBS = [
   'math', 'mcrd', 'mcx', 'pad', 'press', 'sio', 'snd', 'spu', 'tap', 'cd',
 ];
 
-function defaults(name = 'Mein Spiel') {
+// PSn00bSDK libraries in link order (lib/libpsn00b/cmake/internal_setup.cmake)
+const PSN00B_LIBS = ['psxgpu', 'psxgte', 'psxspu', 'psxcd', 'psxpress', 'psxsio', 'psxetc', 'psxapi', 'smd', 'lzp', 'c'];
+
+const SDK_NAMES = { psyq: 'PSYQ', psn00bsdk: 'PSn00bSDK' };
+
+function defaults(name = 'Mein Spiel', sdk = 'psyq') {
   return {
     format: 1,
     name,
-    sdk: 'psyq',
+    sdk,
     sources: ['src/**/*.c', 'src/**/*.s', 'src/**/*.S'],
     includeDirs: ['include', 'src'],
     defines: [],
-    libraries: PSYQ_LIBS.slice(),
+    libraries: (sdk === 'psn00bsdk' ? PSN00B_LIBS : PSYQ_LIBS).slice(),
     compiler: {
       // lib: ps1lib (src/ps1lib) is engine code - always optimized, so a debug build stays fast
       optimize: { debug: '-Og', release: '-Os', lib: '-O2' },
@@ -47,7 +52,7 @@ function defaults(name = 'Mein Spiel') {
 
 /** Deep-merge loaded config over defaults so older project files keep working. */
 function withDefaults(cfg) {
-  const d = defaults(cfg.name);
+  const d = defaults(cfg.name, cfg.sdk || 'psyq');
   return {
     ...d,
     ...cfg,
@@ -141,11 +146,11 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
   }
   if (meta.modules && meta.modules.length) await addModules(resourcesDir, dir, meta.modules);
 
-  let cfg = defaults(name);
+  let cfg = defaults(name, meta.sdk || 'psyq');
   const tplProject = path.join(tdir, PROJECT_FILE);
   if (await exists(tplProject)) {
     const t = JSON.parse(await fsp.readFile(tplProject, 'utf8'));
-    cfg = withDefaults({ ...t, name, disc: { ...(t.disc || {}), volume: cfg.disc.volume } });
+    cfg = withDefaults({ sdk: cfg.sdk, ...t, name, disc: { ...(t.disc || {}), volume: cfg.disc.volume } });
   }
   const project = { dir, file: path.join(dir, PROJECT_FILE), config: cfg };
   await saveProject(project);
@@ -269,6 +274,8 @@ module.exports = {
   libStatus,
   updateLib,
   PSYQ_LIBS,
+  PSN00B_LIBS,
+  SDK_NAMES,
   defaults,
   withDefaults,
   loadProject,

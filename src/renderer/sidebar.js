@@ -1,6 +1,6 @@
 // Sidebar views: file explorer, asset list and snippet catalogue.
 import { h, clear, icon } from './dom.js';
-import { api, bus, state, errorMessage } from './api.js';
+import { api, bus, state, errorMessage, projectSnippets, projectSdk } from './api.js';
 import { prompt, confirm, toast } from './dialogs.js';
 import { openFile, isBinaryPath, renameOpenFile, closeFilesUnder, getEditor, insertSnippetAtCursor, activeTab, focusLastFile } from './workbench.js';
 import { prepareSnippet, ensureModules } from './lang.js';
@@ -348,12 +348,12 @@ function renderSnippets() {
   });
   root.append(header('Snippets'), h('div', { class: 'side-search' }, search));
   const list = h('div', { class: 'side-tree snippets' });
-  root.append(list, h('div', { class: 'side-footer muted' }, 'Klicken fügt an der Cursorposition ein. Im Editor auch per Präfix (z. B. ps1menu) + Tab.'));
+  root.append(list, h('div', { class: 'side-footer muted' }, `Klicken fügt an der Cursorposition ein. Im Editor auch per Präfix (z. B. ${projectSdk() === 'psn00bsdk' ? 'pnsprite' : 'ps1menu'}) + Tab.`));
   const renderList = () => {
     clear(list);
     const f = snippetFilter.toLowerCase();
     const cats = new Map();
-    for (const s of state.snippets) {
+    for (const s of projectSnippets()) {
       if (f && !`${s.label} ${s.description} ${s.prefix} ${s.category}`.toLowerCase().includes(f)) continue;
       if (!cats.has(s.category)) cats.set(s.category, []);
       cats.get(s.category).push(s);

@@ -152,11 +152,6 @@ export async function newProjectDialog() {
       h('div', { class: 'tpl-item-sdk' }, SDK_LABEL[t.sdk] || t.sdk)),
     );
   }
-  list.append(
-    h('div', { class: 'tpl-item disabled', title: 'Open-Source-SDK als Alternative zu PSYQ. Kommt in einer späteren Version.' },
-      h('div', { class: 'tpl-item-name' }, 'PSn00bSDK-Projekt'),
-      h('div', { class: 'tpl-item-sdk' }, 'bald')),
-  );
   // arrow keys move through the list
   list.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

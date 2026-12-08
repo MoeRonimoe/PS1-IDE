@@ -6,6 +6,10 @@ OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten �
 
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run.
 
+Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
+Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Das SDK eines Projekts steht in
+den Projekteinstellungen; die Hilfsbibliothek ps1lib gibt es bisher nur für PSYQ.
+
 ## Installation auf einem neuen Rechner
 
 **Mit Git**
@@ -25,7 +29,7 @@ start.cmd
 - `npm install` für die Abhängigkeiten (Electron, Monaco, esbuild).
 - Baut die Oberfläche und startet die IDE.
 
-Die PS1-Toolchain (GCC für MIPS, PSYQ, mkpsxiso, psxavenc, PCSX-Redux) lädt die IDE beim ersten Start
+Die PS1-Toolchain (GCC für MIPS, PSYQ, mkpsxiso, psxavenc, PCSX-Redux, bei Bedarf PSn00bSDK und GDB) lädt die IDE beim ersten Start
 selbst herunter (Seite „Toolchain“). Ohne Internet geht das über ein Offline-Paket
 (`node src/cli.js export-offline` / `import-offline`).
 

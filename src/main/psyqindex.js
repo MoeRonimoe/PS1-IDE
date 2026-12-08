@@ -39,10 +39,17 @@ function parseHeader(text, header) {
   }
 
   // typedef struct { ... } NAME;  and  typedef unsigned short u_short;
-  const typeRe = /typedef\s+(?:struct|union|enum)?\s*\w*\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}\s*([A-Za-z_]\w*)\s*;|typedef\s+[^;{}()]+?\b([A-Za-z_]\w*)\s*;/g;
+  // (PSn00bSDK: "typedef struct __attribute__((packed)) _PADTYPE { ... } PADTYPE;")
+  const typeRe = /typedef\s+(?:struct|union|enum)?\s*(?:__attribute__\s*\(\([^()]*\)\)\s*)?\w*\s*\{[^{}]*(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}[^{}]*)*\}\s*([A-Za-z_]\w*)\s*;|typedef\s+[^;{}()]+?\b([A-Za-z_]\w*)\s*;/g;
   while ((m = typeRe.exec(code))) {
     const name = m[1] || m[2];
     if (name) types.push({ name, header });
+  }
+  // PSn00bSDK declares its GPU primitives through macros: _DEF_PRIM(TILE, ...), _DEF_ALIAS(SPRT, ...)
+  const primRe = /^[ \t]*_DEF_(PRIM|ALIAS)\(\s*([A-Za-z_]\w*)/gm;
+  while ((m = primRe.exec(code))) {
+    types.push({ name: m[2], header });
+    if (m[1] === 'PRIM') types.push({ name: m[2] + '_T', header });
   }
   return { functions, macros, types };
 }

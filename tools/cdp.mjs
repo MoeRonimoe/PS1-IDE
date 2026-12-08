@@ -3,6 +3,7 @@
 // Usage:
 //   node tools/cdp.mjs eval "<js expression>"     evaluate in the page (awaits promises), print JSON
 //   node tools/cdp.mjs shot <file.png>            screenshot of the window
+//   node tools/cdp.mjs reload                     reload the page without cache (after a renderer build)
 //   node tools/cdp.mjs logs                       console messages and exceptions so far
 //   node tools/cdp.mjs key <key> [ctrl|shift|alt…] send a key press (e.g. F7, s ctrl)
 //   node tools/cdp.mjs click "<css selector>"     click the first matching element
@@ -65,6 +66,10 @@ try {
   if (cmd === 'eval') {
     const v = await evaluate(c, args.join(' '));
     console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+  } else if (cmd === 'reload') {
+    // after scripts/build-renderer.mjs: location.reload() may keep the cached bundle
+    await c.send('Page.reload', { ignoreCache: true });
+    console.log('neu geladen');
   } else if (cmd === 'shot') {
     const r = await c.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(args[0], Buffer.from(r.data, 'base64'));

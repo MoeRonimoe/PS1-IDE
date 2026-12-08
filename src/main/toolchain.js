@@ -74,6 +74,42 @@ const COMPONENTS = [
     license: 'Sony Computer Entertainment (proprietär)',
   },
   {
+    id: 'psn00bsdk',
+    name: 'PSn00bSDK',
+    installs: '0.24',
+    description: 'Freies Open-Source-SDK (libpsxgpu, libpsxgte, libpsxcd, libpsxspu …) als Alternative zu PSYQ. Nur für Projekte, die mit PSn00bSDK angelegt werden.',
+    required: false,
+    sdk: 'psn00bsdk',
+    // <root>/include/libpsn00b/psxgpu.h -> <root>
+    marker: 'psxgpu.h',
+    root: (m) => path.dirname(path.dirname(path.dirname(m))),
+    validate: (dir) => fs.existsSync(path.join(dir, 'lib', 'libpsn00b', 'ldscripts', 'exe.ld')),
+    systemCandidates: () => [
+      // the SDK's own convention: PSN00BSDK_LIBS points to <root>/lib/libpsn00b
+      process.env.PSN00BSDK_LIBS && path.resolve(process.env.PSN00BSDK_LIBS, '..', '..'),
+      which('elf2x') && path.dirname(path.dirname(which('elf2x'))),
+    ],
+    download: {
+      sources: [
+        {
+          label: 'PSn00bSDK 0.24 (GitHub)',
+          url: 'https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/PSn00bSDK-0.24-win32.zip',
+          file: 'PSn00bSDK-0.24-win32.zip',
+          sha256: '13a355afa89ecb2505882388841c42d9d231d40bbbe9ae22eb5e16abe19b2ea7',
+          size: 75100474,
+        },
+      ],
+      // the archive brings its own GCC (170 MB unpacked); the IDE's compiler is used instead
+      // (with or without a top folder, for archives packed by hand)
+      extract: (name) => /(^|\/)(include\/libpsn00b|lib\/libpsn00b|share\/psn00bsdk)(\/|$)/.test(name),
+    },
+    version: async (dir) => {
+      const info = JSON.parse(await fsp.readFile(path.join(dir, 'lib', 'libpsn00b', 'build.json'), 'utf8'));
+      return `PSn00bSDK ${info.version}`;
+    },
+    license: 'MPL-2.0',
+  },
+  {
     id: 'mkpsxiso',
     name: 'mkpsxiso',
     installs: '2.30',
@@ -360,7 +396,10 @@ class Toolchain {
     const staging = target + '.tmp';
     await fsp.rm(staging, { recursive: true, force: true });
     onProgress({ phase: 'extract', done: 0, total: 1 });
-    await extractZip(archive, staging, { onProgress: ({ done, total }) => onProgress({ phase: 'extract', done, total }) });
+    await extractZip(archive, staging, {
+      filter: def.download && def.download.extract,
+      onProgress: ({ done, total }) => onProgress({ phase: 'extract', done, total }),
+    });
     if (!this._fromPath(def, staging)) {
       await fsp.rm(staging, { recursive: true, force: true });
       throw new Error(`Archiv entpackt, aber ${def.marker} wurde darin nicht gefunden.`);

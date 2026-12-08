@@ -1,0 +1,7 @@
+{
+  "name": "Hallo Welt (PSn00bSDK)",
+  "description": "Wie „Hallo Welt“, aber mit dem freien PSn00bSDK statt Sonys PSYQ: Text, ein bewegliches Rechteck und Controller-Eingabe in einer kommentierten main.c. Braucht die Komponente PSn00bSDK (Seite „Toolchain“). Die Hilfsbibliothek ps1lib gibt es bisher nur für PSYQ.",
+  "sdk": "psn00bsdk",
+  "order": 10,
+  "modules": []
+}

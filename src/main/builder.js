@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { EXE, run, pool, glob, mtime, ensureDir, toPosix, cIdent, formatBytes, exists } = require('./util');
 const assets = require('./assets');
+const { elfToPsExe } = require('./psexe');
 
 const ARCH_FLAGS = [
   '-march=mips1', '-mabi=32', '-EL', '-fno-pic', '-mno-shared', '-mno-abicalls', '-mfp32',
@@ -16,6 +17,16 @@ const C_FLAGS = [
   '-ffunction-sections', '-fdata-sections', '-mno-gpopt', '-fomit-frame-pointer',
   '-fno-builtin', '-fno-strict-aliasing', '-Wno-attributes', '-g',
 ];
+// PSn00bSDK (lib/libpsn00b/cmake/flags.cmake, executables with $gp-relative addressing)
+const PSN00B_ARCH_FLAGS = [
+  '-march=r3000', '-mtune=r3000', '-mabi=32', '-EL', '-msoft-float', '-mno-mt', '-mno-llsc',
+  '-fno-pic', '-mno-abicalls', '-G8',
+];
+const PSN00B_C_FLAGS = [
+  '-ffreestanding', '-fno-builtin', '-nostdlib', '-fdata-sections', '-ffunction-sections', '-fsigned-char',
+  '-fno-strict-overflow', '-mgpopt', '-mno-extern-sdata', '-Wa,--strip-local-absolute', '-g',
+];
+const SDKS = ['psyq', 'psn00bsdk'];
 const RAM_BASE = 0x80010000;
 const RAM_TOP = 0x801fff00; // initial stack pointer used by ps-exe.ld
 
@@ -121,10 +132,11 @@ class Builder {
       if (opts.onDiagnostics) opts.onDiagnostics(list);
     };
 
-    if (cfg.sdk !== 'psyq') {
-      throw new Error('Dieses Projekt verwendet PSn00bSDK. Die Unterstützung dafür folgt in einer späteren Version; aktuell baut die IDE PSYQ-Projekte.');
-    }
-    const tools = this.toolchain.require(['gcc', 'psyq']);
+    if (!SDKS.includes(cfg.sdk)) throw new Error(`Unbekanntes SDK im Projekt: „${cfg.sdk}“ (möglich: ${SDKS.join(', ')}).`);
+    const psn00b = cfg.sdk === 'psn00bsdk';
+    const tools = this.toolchain.require(['gcc', cfg.sdk]);
+    const sdkDir = tools[cfg.sdk];
+    const archFlags = psn00b ? PSN00B_ARCH_FLAGS : ARCH_FLAGS;
     const optional = {
       mkpsxiso: this.toolchain.resolve('mkpsxiso'),
       psxavenc: this.toolchain.resolve('psxavenc'),
@@ -164,15 +176,16 @@ class Builder {
     const includeDirs = [
       ...cfg.includeDirs.map((d) => path.resolve(project.dir, d)),
       out.genDir,
-      this.nuggetDir,
-      path.join(tools.psyq, 'include'),
+      ...(psn00b ? [path.join(sdkDir, 'include', 'libpsn00b')] : [this.nuggetDir, path.join(sdkDir, 'include')]),
     ];
-    const defines = ['PS1IDE=1', buildConfig === 'debug' ? 'DEBUG=1' : 'NDEBUG=1', ...cfg.defines];
+    const defines = ['PS1IDE=1', buildConfig === 'debug' ? 'DEBUG=1' : 'NDEBUG=1', ...(psn00b ? ['PSN00BSDK=1'] : []), ...cfg.defines];
     const optimize = cfg.compiler.optimize[buildConfig] || (buildConfig === 'debug' ? '-Og' : '-Os');
     const warn = cfg.compiler.warnings === 'all' ? ['-Wall', '-Wextra'] : cfg.compiler.warnings === 'none' ? ['-w'] : [];
     const extra = (cfg.compiler.extraFlags || '').split(/\s+/).filter(Boolean);
     const cflags = [
-      ...ARCH_FLAGS, ...C_FLAGS, optimize, ...warn, ...extra,
+      ...archFlags, ...(psn00b ? PSN00B_C_FLAGS : C_FLAGS), optimize, ...warn, ...extra,
+      // division by zero stops in the debugger instead of giving garbage (PSn00bSDK debug builds)
+      ...(psn00b && buildConfig === 'debug' ? ['-mdivide-breaks'] : []),
       ...defines.map((d) => '-D' + d),
       ...includeDirs.map((d) => '-I' + d),
     ];
@@ -181,9 +194,9 @@ class Builder {
     const libOptimize = cfg.compiler.optimize.lib || '-O2';
     const libCflags = cflags.map((f) => (f === optimize ? libOptimize : f));
     const isLib = (rel) => /^src[\\/]ps1lib[\\/]/.test(rel);
-    const asflags = [...ARCH_FLAGS, '-g', '-I' + this.nuggetDir, ...includeDirs.map((d) => '-I' + d)];
+    const asflags = [...archFlags, '-g', ...(psn00b ? [] : ['-I' + this.nuggetDir]), ...includeDirs.map((d) => '-I' + d)];
 
-    const flagsHash = crypto.createHash('sha1').update(JSON.stringify({ cflags, libCflags, asflags, gcc })).digest('hex');
+    const flagsHash = crypto.createHash('sha1').update(JSON.stringify({ sdk: cfg.sdk, sdkDir, cflags, libCflags, asflags, gcc })).digest('hex');
     const flagsFile = path.join(out.objDir, '.flags');
     let flagsChanged = true;
     try {
@@ -202,7 +215,8 @@ class Builder {
       lib: isLib(r),
       label: r,
     }));
-    for (const r of ['common/crt0/crt0.s', 'common/syscalls/printf.s']) {
+    // startup code: nugget's crt0 for PSYQ; PSn00bSDK brings _start in its libc
+    for (const r of psn00b ? [] : ['common/crt0/crt0.s', 'common/syscalls/printf.s']) {
       units.push({
         src: path.join(this.nuggetDir, r),
         obj: path.join(out.objDir, '_runtime', path.basename(r, '.s') + '.o'),
@@ -285,20 +299,31 @@ class Builder {
       log('Linke …\n');
       const rsp = path.join(out.objDir, 'link.rsp');
       await fsp.writeFile(rsp, objs.map(quoteRsp).join('\n'));
-      const libs = cfg.libraries.map((l) => '-l' + l);
-      const largs = [
-        '-g', '-o', out.elf, '@' + rsp,
-        '-Wl,-Map=' + out.map,
-        '-nostdlib',
-        '-T' + path.join(this.nuggetDir, 'default.ld'),
-        '-T' + path.join(this.nuggetDir, 'ps-exe.ld'),
-        '-static', '-Wl,--gc-sections',
-        ...ARCH_FLAGS,
-        '-Wl,--oformat=elf32-littlemips',
-        optimize,
-        '-L' + path.join(tools.psyq, 'lib'),
-        '-Wl,--start-group', ...libs, '-lgcc', '-Wl,--end-group',
-      ];
+      const largs = psn00b
+        ? [
+          '-g', '-o', out.elf, '@' + rsp,
+          '-Wl,-Map=' + out.map,
+          '-nostdlib', '-static', '-Wl,--gc-sections',
+          ...archFlags,
+          optimize,
+          '-T' + path.join(sdkDir, 'lib', 'libpsn00b', 'ldscripts', 'exe.ld'),
+          // debug libraries check their arguments (assert messages in the TTY)
+          '-L' + path.join(sdkDir, 'lib', 'libpsn00b', buildConfig === 'debug' ? 'debug' : 'release'),
+          '-Wl,--start-group', ...cfg.libraries.map((l) => `-l${l}_exe_gprel`), '-lgcc', '-Wl,--end-group',
+        ]
+        : [
+          '-g', '-o', out.elf, '@' + rsp,
+          '-Wl,-Map=' + out.map,
+          '-nostdlib',
+          '-T' + path.join(this.nuggetDir, 'default.ld'),
+          '-T' + path.join(this.nuggetDir, 'ps-exe.ld'),
+          '-static', '-Wl,--gc-sections',
+          ...archFlags,
+          '-Wl,--oformat=elf32-littlemips',
+          optimize,
+          '-L' + path.join(sdkDir, 'lib'),
+          '-Wl,--start-group', ...cfg.libraries.map((l) => '-l' + l), '-lgcc', '-Wl,--end-group',
+        ];
       const res = await run(gcc, largs, runOpts);
       const text = (res.stderr + res.stdout).trim();
       if (text) log(indent(text) + '\n');
@@ -307,8 +332,12 @@ class Builder {
         log('\nBuild fehlgeschlagen: Linker-Fehler.\n');
         return { ok: false, outputs: out, diagnostics, stats: { ms: Date.now() - started } };
       }
-      const oc = await run(objcopy, ['-O', 'binary', out.elf, out.exe], runOpts);
-      if (oc.code !== 0) throw new Error(`objcopy (ps-exe) fehlgeschlagen:\n${oc.stderr}`);
+      if (psn00b) {
+        await fsp.writeFile(out.exe, elfToPsExe(await fsp.readFile(out.elf), { stack: RAM_TOP }));
+      } else {
+        const oc = await run(objcopy, ['-O', 'binary', out.elf, out.exe], runOpts);
+        if (oc.code !== 0) throw new Error(`objcopy (ps-exe) fehlgeschlagen:\n${oc.stderr}`);
+      }
     } else {
       log('EXE ist aktuell.\n');
     }
@@ -321,7 +350,7 @@ class Builder {
         const m = new RegExp('^([0-9a-fA-F]+)\\s+\\w\\s+' + n + '$', 'm').exec(sym);
         return m ? parseInt(m[1], 16) : null;
       };
-      const bssEnd = get('__bss_end');
+      const bssEnd = get('__bss_end') || get('_end');   // nugget | PSn00bSDK
       const bssStart = get('__bss_start');
       if (bssEnd) {
         stats.ramUsed = bssEnd - RAM_BASE;
