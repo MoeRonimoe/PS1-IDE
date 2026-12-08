@@ -18,7 +18,7 @@ const snippets = fs
   .flatMap((f) => JSON.parse(fs.readFileSync(path.join(SNIPPET_DIR, f), 'utf8')).map((s) => ({ sdk: /^psn00b/.test(f) ? 'psn00bsdk' : 'psyq', ...s })));
 
 // stand-in for the generated build/gen/assets.h (names used by the snippets' default values)
-const ASSET_NAMES = ['player_tim', 'jump_vag', 'car_psm', 'crate_psm', 'crate_tex_tim', 'flag_psm', 'hero_psm', 'tree_psm',
+const ASSET_NAMES = ['player_tim', 'tiles_tim', 'jump_vag', 'car_psm', 'crate_psm', 'crate_tex_tim', 'flag_psm', 'hero_psm', 'tree_psm',
   'tree_low_psm', 'plane_psm', 'prop_psm', 'cloud_tex_tim', 'engine_vag'];
 const ASSETS_H = [
   '#ifndef ASSETS_H',

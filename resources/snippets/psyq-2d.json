@@ -1,0 +1,201 @@
+[
+  {
+    "id": "tilemap",
+    "category": "2D / Top-Down",
+    "label": "Tilemap aus Text-Karte",
+    "prefix": "ps1tilemap",
+    "description": "Karte als Text im Quelltext: ein Zeichen = eine 16x16-Kachel aus einer Tileset-TIM (8 Kacheln pro Zeile). Zeichnet nur den sichtbaren Ausschnitt – ein SPRT_16 pro Kachel, aber nur ein DR_TPAGE für alle. tilemap_solid() sagt, welche Kacheln den Weg versperren.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "needsAsset": true,
+    "globals": "/* Karte als Text: ein Zeichen = eine 16x16-Kachel. Jede Zeile hat genau LEVEL_W Zeichen. */\n#define LEVEL_W 24\n#define LEVEL_H 17\nstatic const char *const levelRows[LEVEL_H] = {\n    \"########################\",\n    \"#......................#\",\n    \"#..~~~~.......TT.......#\",\n    \"#..~~~~.......TT.......#\",\n    \"#......................#\",\n    \"#......====............#\",\n    \"#.........=........TT..#\",\n    \"#.........=............#\",\n    \"#.........==========...#\",\n    \"#......................#\",\n    \"#...TT.................#\",\n    \"#...TT..........~~~....#\",\n    \"#...............~~~....#\",\n    \"#......................#\",\n    \"#......................#\",\n    \"#......................#\",\n    \"########################\",\n};\nstatic GfxTexture tilesTex;\n\n/* Zeichen -> Nummer der Kachel im Tileset (0 = links oben, 8 Kacheln pro Zeile) */\nstatic int tilemap_tile(int tx, int ty)\n{\n    if (tx < 0 || ty < 0 || tx >= LEVEL_W || ty >= LEVEL_H) return 1;   /* ausserhalb: Wand */\n    switch (levelRows[ty][tx]) {\n    case '#': return 1;     /* Wand   */\n    case 'T': return 2;     /* Baum   */\n    case '~': return 3;     /* Wasser */\n    case '=': return 4;     /* Weg    */\n    default:  return 0;     /* Gras   */\n    }\n}\n\n/* Versperrt die Kachel den Weg? */\nstatic int tilemap_solid(int tx, int ty)\n{\n    int t = tilemap_tile(tx, ty);\n    return t == 1 || t == 2 || t == 3;\n}\n\n/* Nur den sichtbaren Ausschnitt zeichnen (camX/camY = linke obere Ecke in Pixeln). Alle Kacheln\n   liegen in derselben Texture Page: ein DR_TPAGE, zuletzt eingehaengt, wird zuerst ausgefuehrt. */\nstatic void tilemap_draw(int camX, int camY, int z)\n{\n    u_long   *ot = gfx_ot() + z;\n    DR_TPAGE *tp = (DR_TPAGE *)gfx_alloc(sizeof(DR_TPAGE));\n    int tx, ty;\n\n    if (!tp) return;\n    for (ty = camY >> 4; ty <= (camY + GFX_SCREEN_H) >> 4 && ty < LEVEL_H; ty++) {\n        for (tx = camX >> 4; tx <= (camX + GFX_SCREEN_W) >> 4 && tx < LEVEL_W; tx++) {\n            int t = tilemap_tile(tx, ty);\n            SPRT_16 *s = (SPRT_16 *)gfx_alloc(sizeof(SPRT_16));\n            if (!s) goto done;\n            setSprt16(s);\n            setXY0(s, tx * 16 - camX, ty * 16 - camY);\n            setUV0(s, tilesTex.u + (t & 7) * 16, tilesTex.v + (t >> 3) * 16);\n            s->clut = tilesTex.clut;\n            setRGB0(s, 128, 128, 128);\n            addPrim(ot, s);\n        }\n    }\ndone:\n    setDrawTPage(tp, 0, 1, tilesTex.tpage);\n    addPrim(ot, tp);\n}",
+    "setup": "gfx_load_tim(${1:ASSET_TILES}, &tilesTex);   /* Tileset: 16x16-Kacheln, 8 pro Zeile */",
+    "body": [
+      "{",
+      "    int camX = ${2:0}, camY = ${3:0};                 /* Bildausschnitt, siehe ps1camera2d */",
+      "    tilemap_draw(camX, camY, GFX_OT_LEN - 2);   /* ganz hinten: Figuren liegen davor */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "camera-2d",
+    "category": "2D / Top-Down",
+    "label": "Kamera folgt dem Spieler (2D)",
+    "prefix": "ps1camera2d",
+    "description": "Hält den Spieler in der Bildmitte, ohne über den Kartenrand hinauszuschauen. Gezeichnet wird alles an Weltposition minus Kamera.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Kamera: Punkt (px, py) in die Bildmitte, aber nicht ueber den Rand einer mapW x mapH-Karte (Pixel) */\nstatic void camera_follow(int px, int py, int mapW, int mapH, int *camX, int *camY)\n{\n    int x = px - GFX_SCREEN_W / 2, y = py - GFX_SCREEN_H / 2;\n    if (x > mapW - GFX_SCREEN_W) x = mapW - GFX_SCREEN_W;\n    if (y > mapH - GFX_SCREEN_H) y = mapH - GFX_SCREEN_H;\n    *camX = x < 0 ? 0 : x;     /* Karte kleiner als der Bildschirm: bei 0 bleiben */\n    *camY = y < 0 ? 0 : y;\n}",
+    "body": [
+      "{",
+      "    int camX, camY;",
+      "    camera_follow(${1:x} + 8, ${2:y} + 8, ${3:640}, ${4:480}, &camX, &camY);   /* Mitte des Spielers, Kartengroesse */",
+      "    /* Bildschirmposition = Weltposition - Kamera */",
+      "    gfx_rect(${1:x} - camX, ${2:y} - camY, 16, 16, 255, 200, 0, 10);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "move-2d",
+    "category": "2D / Top-Down",
+    "label": "Laufen mit Wand-Kollision (Top-Down)",
+    "prefix": "ps1move2d",
+    "description": "Steuerkreuz bewegt ein Rechteck in acht Richtungen. X und Y werden getrennt geprüft, so gleitet man an Wänden entlang; Pixel für Pixel, damit man bündig an der Wand stehen bleibt. wall_at() an die eigene Karte anpassen (z. B. tilemap_solid aus ps1tilemap).",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Ist dieser Punkt (Pixel) versperrt? An die eigene Karte anpassen, mit ps1tilemap z. B.:\n   return tilemap_solid(px >> 4, py >> 4); */\nstatic int wall_at(int px, int py)\n{\n    return px < 0 || py < 0 || px >= GFX_SCREEN_W || py >= GFX_SCREEN_H;\n}\n\n/* Rechteck frei? Die vier Ecken pruefen reicht, solange es nicht groesser als eine Kachel ist */\nstatic int box_free(int x, int y, int w, int h)\n{\n    return !wall_at(x, y) && !wall_at(x + w - 1, y) && !wall_at(x, y + h - 1) && !wall_at(x + w - 1, y + h - 1);\n}\n\n/* Erst X, dann Y, jeweils Pixel fuer Pixel: an einer Wand bleibt die andere Richtung frei */\nstatic void move_box(int *x, int *y, int dx, int dy, int w, int h)\n{\n    int sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;\n    while (dx && box_free(*x + sx, *y, w, h)) { *x += sx; dx -= sx; }\n    while (dy && box_free(*x, *y + sy, w, h)) { *y += sy; dy -= sy; }\n}",
+    "body": [
+      "{",
+      "    static int px = ${1:40}, py = ${2:40};      /* Position (Pixel) */",
+      "    int dx = 0, dy = 0, speed = ${3:2};",
+      "    if (pad_held(0, PADLleft))  dx = -speed;",
+      "    if (pad_held(0, PADLright)) dx = speed;",
+      "    if (pad_held(0, PADLup))    dy = -speed;",
+      "    if (pad_held(0, PADLdown))  dy = speed;",
+      "    move_box(&px, &py, dx, dy, ${4:12}, ${5:12});",
+      "    gfx_rect(px, py, ${4:12}, ${5:12}, 80, 200, 255, 10);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "overlap-2d",
+    "category": "2D / Top-Down",
+    "label": "Rechtecke überlappen (2D-Kollision)",
+    "prefix": "ps1overlap",
+    "description": "Prüft, ob sich zwei Rechtecke (x, y, Breite, Höhe) überlappen – für Treffer, Einsammeln oder Berührung mit Gegnern.",
+    "context": "function",
+    "globals": "/* Ueberlappen sich zwei Rechtecke (x, y, Breite, Hoehe)? */\nstatic int rect_overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh)\n{\n    return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;\n}",
+    "body": [
+      "if (rect_overlap(${1:x}, ${2:y}, ${3:16}, ${4:16}, ${5:100}, ${6:80}, ${7:16}, ${8:16})) {",
+      "    /* Treffer: einsammeln, Schaden, ... */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "dialog",
+    "category": "2D / Top-Down",
+    "label": "Dialogfeld mit Schreibmaschinen-Text",
+    "prefix": "ps1dialog",
+    "description": "Textfeld am unteren Bildrand, Buchstabe für Buchstabe. X zeigt die Seite sofort ganz, dann die nächste Seite. Seiten mit \\f trennen, Zeilen mit \\n (bis 3 Zeilen à 32 Zeichen). Solange dialog_update() 1 liefert, ruht das Spiel.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Dialog: Seiten mit '\\f' trennen, Zeilen mit '\\n' (bis 3 Zeilen a 32 Zeichen pro Seite) */\nstatic const char *dlgText;          /* 0 = kein Dialog offen */\nstatic int dlgPos, dlgShown, dlgStream = -1;\n\nstatic void dialog_open(const char *text)\n{\n    if (dlgStream < 0) dlgStream = gfx_text_open(28, 178, 264, 40);\n    dlgText  = text;\n    dlgPos   = 0;                    /* Anfang der aktuellen Seite */\n    dlgShown = 0;                    /* davon schon sichtbare Zeichen */\n}\n\n/* einmal pro Bild aufrufen: 1 = Dialog offen (Spielfiguren anhalten), 0 = keiner */\nstatic int dialog_update(void)\n{\n    static char buf[128];\n    const char *page;\n    int len = 0, i, n = 0;\n\n    if (!dlgText) return 0;\n    page = dlgText + dlgPos;\n    while (page[len] && page[len] != '\\f') len++;\n    if (dlgShown < len) dlgShown++;                       /* ein Zeichen pro Bild */\n    if (pad_pressed(0, PADRdown)) {\n        if (dlgShown < len) {\n            dlgShown = len;                               /* ganze Seite sofort */\n        } else if (page[len] == '\\f') {\n            dlgPos += len + 1;                            /* naechste Seite */\n            dlgShown = 0;\n            return 1;\n        } else {\n            dlgText = 0;                                  /* fertig; dieses Bild zaehlt noch, */\n            return 1;                                     /* sonst wirkt X gleich ein zweites Mal */\n        }\n    }\n    for (i = 0; i < dlgShown && n < (int)sizeof buf - 2; i++) {\n        buf[n++] = page[i];\n        if (page[i] == '\\n') buf[n++] = '\\n';             /* Leerzeile dazwischen: besser lesbar */\n    }\n    buf[n] = 0;\n    FntPrint(dlgStream, \"%s\", buf);\n    if (dlgShown == len && (gfx_frame_count() & 16)) gfx_rect(290, 216, 6, 4, 240, 220, 160, 1);   /* weiter mit X */\n    gfx_rect(18, 170, 284, 56, 24, 28, 64, 2);\n    gfx_rect(16, 168, 288, 60, 240, 220, 160, 3);         /* Rahmen: liegt dahinter */\n    return 1;\n}",
+    "body": [
+      "if (!dialog_update()) {",
+      "    /* Spiel laeuft: bewegen, kaempfen, ... */",
+      "    if (pad_pressed(0, PADRdown)) dialog_open(\"${1:HELLO, TRAVELLER!\\nTHE VALLEY NEEDS YOUR HELP.}\\f${2:PLEASE BRING ME\\nTHE THREE CRYSTALS.}\");",
+      "}$0"
+    ]
+  },
+  {
+    "id": "chase-ai",
+    "category": "2D / Top-Down",
+    "label": "Gegner: herumwandern und verfolgen",
+    "prefix": "ps1chase",
+    "description": "Einfache Gegner-KI für Top-Down-Spiele: Ist der Spieler nah, läuft der Gegner auf ihn zu, sonst wählt er ab und zu eine neue Richtung oder ruht sich aus. Position in 1/16 Pixel für langsame, gleichmäßige Bewegung.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Gegner mit Position in 1/16 Pixel: (x >> 4, y >> 4) ist die Bildschirmposition */\ntypedef struct { int x, y, vx, vy, timer; } Wanderer;\n\nstatic int ai_sign(int v) { return v > 0 ? 1 : v < 0 ? -1 : 0; }\n\n/* Ziel (Spieler) in Pixeln. Mit Wand-Kollision statt \"e->x += e->vx\": move_box() aus ps1move2d */\nstatic void wander_update(Wanderer *e, int targetX, int targetY, int range)\n{\n    static u_long seed = 12345;\n    int dx = targetX - (e->x >> 4), dy = targetY - (e->y >> 4);\n\n    if (dx * dx + dy * dy < range * range) {          /* nah: verfolgen (12/16 Pixel pro Bild) */\n        e->vx = ai_sign(dx) * 12;\n        e->vy = ai_sign(dy) * 12;\n    } else if (--e->timer <= 0) {                     /* sonst ab und zu eine neue Richtung */\n        int d;\n        seed = seed * 1103515245 + 12345;\n        d = (int)((seed >> 16) % 6);\n        e->vx = d == 0 ? -8 : d == 1 ? 8 : 0;         /* d = 4, 5: ausruhen */\n        e->vy = d == 2 ? -8 : d == 3 ? 8 : 0;\n        e->timer = 40 + (int)((seed >> 8) & 63);\n    }\n    e->x += e->vx;\n    e->y += e->vy;\n}",
+    "body": [
+      "{",
+      "    static Wanderer ${1:slime} = { 160 << 4, 60 << 4, 0, 0, 0 };",
+      "    wander_update(&${1:slime}, ${2:x}, ${3:y}, ${4:80});    /* Spielerposition, Sichtweite (Pixel) */",
+      "    gfx_rect(${1:slime}.x >> 4, ${1:slime}.y >> 4, 12, 12, 90, 220, 90, 10);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "hurt-blink",
+    "category": "2D / Top-Down",
+    "label": "Treffer: Rückstoß und Blinken",
+    "prefix": "ps1hurt",
+    "description": "Nach einem Treffer ist der Spieler eine Sekunde unverwundbar und blinkt, außerdem wird er vom Angreifer weggestoßen. player_hit() liefert 1, wenn der Treffer zählt.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Treffer: kurz unverwundbar (blinken) und vom Angreifer weggestossen */\nstatic int hurtTimer, knockTimer, knockX, knockY;\n\nstatic int player_hit(int px, int py, int fromX, int fromY)    /* 1 = Treffer zaehlt */\n{\n    if (hurtTimer) return 0;                    /* noch unverwundbar */\n    hurtTimer  = 60;                            /* eine Sekunde */\n    knockTimer = 10;\n    knockX = px > fromX ? 3 : px < fromX ? -3 : 0;\n    knockY = py > fromY ? 3 : py < fromY ? -3 : 0;\n    return 1;\n}",
+    "body": [
+      "{",
+      "    static int px = 100, py = 100, hp = 3;",
+      "    int touching = ${1:0};                      /* 1, wenn ein Gegner den Spieler beruehrt (ps1overlap) */",
+      "    if (hurtTimer) hurtTimer--;",
+      "    if (knockTimer) {                           /* mit Waenden: move_box() aus ps1move2d */",
+      "        knockTimer--;",
+      "        px += knockX;",
+      "        py += knockY;",
+      "    }",
+      "    if (touching && player_hit(px, py, ${2:160}, ${3:120}) && --hp <= 0) {",
+      "        /* Game Over */$0",
+      "    }",
+      "    if (!(hurtTimer & 4)) gfx_rect(px, py, 16, 16, 255, 220, 120, 10);   /* blinken */",
+      "}"
+    ]
+  },
+  {
+    "id": "y-sort",
+    "category": "2D / Top-Down",
+    "label": "Tiefe nach Y (Top-Down)",
+    "prefix": "ps1ysort",
+    "description": "In der Vogelperspektive steht vorne, wer weiter unten auf dem Bildschirm steht: Die Tiefe in der Ordering Table ergibt sich aus dem Fußpunkt der Figur.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* weiter unten auf dem Bildschirm = weiter vorne (kleinerer OT-Index); footY = Fusspunkt */\nstatic int depth_from_y(int footY)\n{\n    int z = 600 - footY;\n    return z < 20 ? 20 : z > GFX_OT_LEN - 10 ? GFX_OT_LEN - 10 : z;\n}",
+    "body": [
+      "gfx_sprite(&${1:tex}, ${2:x}, ${3:y}, depth_from_y(${3:y} + ${4:16}));   /* y + Hoehe = Fusspunkt */$0"
+    ]
+  },
+  {
+    "id": "scene-fade",
+    "category": "2D / Top-Down",
+    "label": "Szenenwechsel mit Abblende",
+    "prefix": "ps1scene",
+    "description": "Blendet ab, ruft im dunklen Moment eine Funktion auf (z. B. neue Karte laden) und blendet wieder auf. Solange fade_update() 1 liefert, sollte sich der Spieler nicht bewegen.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Szenenwechsel: abblenden, umschalten, aufblenden (fadeLevel 0 = klar ... 16 = schwarz) */\nstatic int fadeLevel, fadeDir;\nstatic void (*fadeSwitch)(void);\n\nstatic void scene_switch(void)\n{\n    /* hier die neue Karte laden und den Spieler versetzen */\n}\n\nstatic void fade_to(void (*onDark)(void))\n{\n    fadeDir    = 1;\n    fadeSwitch = onDark;\n}\n\n/* einmal pro Bild aufrufen: 1 = es wird geblendet */\nstatic int fade_update(void)\n{\n    int i;\n    fadeLevel += fadeDir;\n    if (fadeLevel >= 16) {                     /* ganz dunkel: umschalten */\n        fadeLevel = 16;\n        fadeDir   = -1;\n        if (fadeSwitch) fadeSwitch();\n    } else if (fadeLevel <= 0) {\n        fadeLevel = 0;\n        fadeDir   = 0;\n    }\n    /* jede halbtransparente schwarze Flaeche halbiert die Helligkeit */\n    if (fadeLevel >= 15) gfx_rect(0, 0, GFX_SCREEN_W, GFX_SCREEN_H, 0, 0, 0, 1);\n    else for (i = 0; i < fadeLevel / 3; i++) gfx_rect_alpha(0, 0, GFX_SCREEN_W, GFX_SCREEN_H, 0, 0, 0, 1);\n    return fadeDir != 0;\n}",
+    "body": [
+      "if (!fade_update()) {",
+      "    /* Spiel laeuft */",
+      "    if (pad_pressed(0, ${1:PADRup})) fade_to(scene_switch);",
+      "}$0"
+    ]
+  },
+  {
+    "id": "walk-4dir",
+    "category": "2D / Top-Down",
+    "label": "Figur mit 4 Richtungen und Laufanimation",
+    "prefix": "ps1walk4",
+    "description": "Zeichnet eine Figur aus einem Spritesheet mit einer Zeile pro Blickrichtung (unten, oben, links, rechts) und je drei Bildern: stehen, Schritt 1, Schritt 2.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "body": [
+      "{",
+      "    /* Spritesheet: Zeile = Richtung (0 unten, 1 oben, 2 links, 3 rechts), Spalte = Bild */",
+      "    static const u_char walk[4] = { 0, 1, 0, 2 };       /* stehen, Schritt, stehen, Schritt */",
+      "    int dir = ${1:0}, moving = ${2:1}, size = ${3:16};",
+      "    int frame = moving ? walk[(gfx_frame_count() >> 3) & 3] : 0;",
+      "    gfx_sprite_part(&${4:tex}, ${5:x}, ${6:y}, frame * size, dir * size, size, size, ${7:10});$0",
+      "}"
+    ]
+  }
+]

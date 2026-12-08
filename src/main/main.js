@@ -582,7 +582,10 @@ const handlers = {
   'snippets:list': async () => {
     const dir = path.join(RESOURCES, 'snippets');
     const out = [];
-    for (const f of (await fsp.readdir(dir)).filter((n) => n.endsWith('.json')).sort()) {
+    // psyq.json (basics) before psyq-2d.json / psyq-3d.json: compare names without ".json"
+    const base = (n) => n.replace(/\.json$/i, '');
+    const files = (await fsp.readdir(dir)).filter((n) => n.endsWith('.json')).sort((a, b) => (base(a) < base(b) ? -1 : 1));
+    for (const f of files) {
       // psyq*.json / psn00b*.json: the SDK the code is written for (a snippet may name its own)
       const sdk = /^psn00b/i.test(f) ? 'psn00bsdk' : 'psyq';
       for (const s of JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'))) out.push({ sdk, ...s });
