@@ -6,7 +6,8 @@ OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten �
 
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
 Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
-einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung).
+einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
+(eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -62,6 +63,16 @@ Blender (ab 4.2, kostenlos von blender.org) installiert die IDE nicht selbst: au
 Pfad zu `blender.exe` angeben, falls er nicht gefunden wird. Die Regeln für die Szene (Namen der
 Objekte und Sammlungen) stehen am Anfang von `blender/ps1_export.py` und im Textblock „LIESMICH“ der Szene.
 
+## Level mit Sektoren (Ego-Perspektive)
+
+Der Asset-Typ **Level (OBJ mit Sektoren)** macht aus einer OBJ-Datei einen begehbaren Level: Jedes Objekt
+bzw. jede Gruppe ist ein Sektor (Raum, Gang, Hof). Beim Konvertieren rechnet die IDE die Kollision (Böden,
+Wände, Decken) und von vielen Blickpunkten aus, welche Sektoren man von welchem aus sehen kann (PVS). Große
+Sektoren werden in Teilstücke zerlegt, damit das Spiel sie einzeln wegschneiden kann. Im Spiel lädt das
+ps1lib-Modul `level` die Datei; `level_draw` zeichnet nur die sichtbaren Sektoren, `level_move` lässt
+Figuren laufen, Stufen steigen und an Wänden entlanggleiten, `level_raycast` prüft Schüsse und Sichtlinien.
+Die Vorlage „Ego-Shooter (3D)“ zeigt alles zusammen.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.
@@ -110,7 +121,7 @@ node tools/emu-smoke.js     # Projekt bauen, im Emulator starten, Screenshot spe
 | --- | --- |
 | `src/main` | Electron-Hauptprozess: Build, Assets, Toolchain, Emulator, Updates |
 | `src/renderer` | Oberfläche (Editor, Seiten, Dialoge) |
-| `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD, CD-Dateien, Kulissen mit festen Kameras) |
+| `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD, CD-Dateien, Kulissen mit festen Kameras, Level mit Sektoren) |
 | `resources/templates` | Projektvorlagen |
 | `resources/snippets` | Snippets für den Editor |
 | `resources/sdk/nugget` | Startcode und Linker-Skript aus PCSX-Redux (MIT-Lizenz) |

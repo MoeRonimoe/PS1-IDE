@@ -1,0 +1,21 @@
+# funkgeraet materials
+newmtl wood
+Kd 0.450 0.300 0.170
+
+newmtl wood2
+Kd 0.330 0.210 0.110
+
+newmtl case
+Kd 0.300 0.340 0.270
+
+newmtl case2
+Kd 0.200 0.230 0.180
+
+newmtl panel
+Kd 0.120 0.120 0.130
+
+newmtl dial
+Kd 0.850 0.800 0.600
+
+newmtl lamp
+Kd 1.000 0.620 0.150

@@ -1,0 +1,27 @@
+# fp_mp materials
+newmtl wood
+Kd 0.500 0.300 0.150
+
+newmtl wood2
+Kd 0.360 0.210 0.100
+
+newmtl metal
+Kd 0.200 0.200 0.230
+
+newmtl metal2
+Kd 0.320 0.330 0.360
+
+newmtl skin
+Kd 0.860 0.640 0.500
+
+newmtl sleeve
+Kd 0.440 0.400 0.250
+
+newmtl sleeve2
+Kd 0.330 0.300 0.188
+
+newmtl olive
+Kd 0.300 0.340 0.200
+
+newmtl olive2
+Kd 0.220 0.250 0.140

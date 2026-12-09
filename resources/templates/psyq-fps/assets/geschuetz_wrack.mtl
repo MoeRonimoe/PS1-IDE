@@ -1,0 +1,9 @@
+# geschuetz_wrack materials
+newmtl steel
+Kd 0.147 0.158 0.147
+
+newmtl steel2
+Kd 0.105 0.115 0.105
+
+newmtl dark
+Kd 0.056 0.059 0.059

@@ -1,0 +1,12 @@
+# ladung materials
+newmtl stick
+Kd 0.700 0.550 0.320
+
+newmtl tape
+Kd 0.150 0.150 0.150
+
+newmtl timer
+Kd 0.250 0.250 0.280
+
+newmtl lamp
+Kd 1.000 0.200 0.100

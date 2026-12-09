@@ -1,0 +1,12 @@
+# granatkiste materials
+newmtl wood
+Kd 0.520 0.360 0.200
+
+newmtl wood2
+Kd 0.380 0.250 0.130
+
+newmtl olive
+Kd 0.300 0.340 0.200
+
+newmtl olive2
+Kd 0.220 0.250 0.140

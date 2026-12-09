@@ -1,0 +1,39 @@
+# graumantel_mp_lod materials
+newmtl coat
+Kd 0.300 0.310 0.340
+
+newmtl coat2
+Kd 0.216 0.223 0.245
+
+newmtl trousers
+Kd 0.246 0.254 0.279
+
+newmtl belt
+Kd 0.200 0.140 0.080
+
+newmtl patch
+Kd 0.850 0.680 0.180
+
+newmtl helmet
+Kd 0.250 0.270 0.280
+
+newmtl helmet2
+Kd 0.175 0.189 0.196
+
+newmtl skin
+Kd 0.800 0.600 0.470
+
+newmtl eye
+Kd 0.060 0.050 0.050
+
+newmtl boot
+Kd 0.100 0.090 0.080
+
+newmtl pack
+Kd 0.360 0.310 0.220
+
+newmtl wood
+Kd 0.450 0.270 0.130
+
+newmtl metal
+Kd 0.140 0.140 0.160

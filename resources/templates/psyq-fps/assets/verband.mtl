@@ -1,0 +1,9 @@
+# verband materials
+newmtl tin
+Kd 0.860 0.850 0.800
+
+newmtl tin2
+Kd 0.660 0.650 0.600
+
+newmtl cross
+Kd 0.100 0.550 0.250

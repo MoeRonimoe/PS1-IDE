@@ -1,0 +1,12 @@
+# munition materials
+newmtl box
+Kd 0.300 0.330 0.200
+
+newmtl box2
+Kd 0.220 0.240 0.140
+
+newmtl band
+Kd 0.850 0.700 0.200
+
+newmtl metal
+Kd 0.150 0.150 0.160

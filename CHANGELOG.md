@@ -5,6 +5,21 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
 ## Neu seit 0.3.0
 
+- Neue Vorlage **Ego-Shooter (3D)** „Sturmflut“: Allein landest du in der Abenddämmerung an der
+  Küstenfestung Kap Morra. Sprenge das Geschütz und das Munitionslager, setze im Funkraum den Funkspruch ab
+  und entkomme mit dem Boot. Karabiner, Maschinenpistole und Handgranaten (mit Flugbahn und Abprallen),
+  21 Gegner mit 12 Bones, die Wache stehen, Streife gehen, Schüsse hören, in Deckung knien und die letzte
+  bekannte Position absuchen. Treffer mit Rückstoß, Sterbe-Animationen, Alarm, Mündungsfeuer, Explosionen,
+  Rauch, Kompass zum nächsten Auftrag, drei Schwierigkeitsstufen, Musik und Geräusche. Läuft auch im vollen
+  Burghof mit 30 Bildern pro Sekunde. Mit PSYQ oder PSn00bSDK.
+- Neuer Asset-Typ **Level (OBJ mit Sektoren)**: Aus einer OBJ wird ein Level mit Kollision und
+  vorberechneter Sichtbarkeit (PVS); große Sektoren werden in Teilstücke zerlegt (Option „Teilstücke“).
+  Dazu das ps1lib-Modul `level` (Laden, Zeichnen nach Sichtbarkeit, Laufen mit Stufen und Wänden, Boden
+  unter einem Punkt, Strahl- und Sichtprüfung).
+- ps1lib `r3d`: Flächen, die die Kamera schneiden, werden mit `r3d_set_clip(1)` zugeschnitten statt
+  weggelassen (wichtig in der Ego-Perspektive). `r3d_set_ot_range` legt fest, in welchen Teil der
+  Zeichenreihenfolge ein Modell kommt (z. B. die Waffe vor allem anderen). Texturierte und einfarbige Flächen
+  ohne Nebel werden schneller gezeichnet.
 - Neue Vorlage **Fußball (3D)** „Bolzplatz“: Käfigfußball 5 gegen 5 unter Flutlicht, mitten in einer
   Zechenstadt (Rundum-Panorama aus Blender). Laufen, Sprinten, Pass, Steilpass, Heber, Schuss mit
   Kraftanzeige, Direktabnahme, Kopfball, Grätsche (wer nur den Gegner trifft, verursacht einen Freistoß).

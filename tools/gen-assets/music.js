@@ -1,5 +1,5 @@
 // Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz]
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm]
 // catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
@@ -8,16 +8,18 @@
 //   wooden flute, big drums like taiko.
 // bolz (Fußball): 8 bars in A major at 128 BPM, driving bass, power-chord stabs, a brassy
 //   lead like a terrace chant, rock drums.
+// sturm (Ego-Shooter): 8 bars in D minor at 100 BPM, a march: dotted brass bass, held strings,
+//   a horn melody, snare rolls and big drums.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley', 'neon', 'stones', 'bolz'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz)`);
+if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128 }[SONG] || 160;
+const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100 }[SONG] || 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -138,7 +140,28 @@ const BOLZ_MELODY = [
   [[81, 4], [78, 2], [74, 2], [78, 3], [76, 1], [74, 4]],
   [[76, 6], [73, 2], [71, 4], [68, 4]],
 ];
+const STURM_CHORDS = [
+  [38, [62, 65, 69]], // Dm
+  [34, [62, 65, 70]], // Bb
+  [41, [60, 65, 69]], // F
+  [36, [60, 64, 67]], // C
+  [38, [62, 65, 69]], // Dm
+  [43, [62, 67, 70]], // Gm
+  [33, [61, 64, 69]], // A
+  [33, [61, 64, 69]], // A (leads back to Dm)
+];
+const STURM_MELODY = [
+  [[62, 4], [65, 2], [69, 6], [67, 2], [65, 2]],
+  [[70, 6], [69, 2], [67, 4], [65, 4]],
+  [[65, 4], [69, 4], [72, 6], [70, 2]],
+  [[69, 8], [67, 4], [64, 4]],
+  [[62, 4], [65, 2], [69, 6], [74, 4]],
+  [[74, 6], [72, 2], [70, 4], [67, 4]],
+  [[69, 4], [73, 4], [76, 4], [73, 4]],
+  [[73, 8], [69, 4], [64, 4]],
+];
 const SONGS = {
+  sturm: [STURM_CHORDS, STURM_MELODY],
   valley: [VALLEY_CHORDS, VALLEY_MELODY],
   neon: [NEON_CHORDS, NEON_MELODY],
   stones: [STONES_CHORDS, STONES_MELODY],
@@ -269,6 +292,33 @@ function stonesBar(bar) {
   }
 }
 
+function sturmBar(bar) {
+  const base = bar * 16;
+  const [root, chord] = CHORDS[bar];
+  // strings: the chord held through the bar, soft saw waves
+  for (const n of chord) note(base, 16, midi(n - 12), saw0, 0.022, { release: 0.08 });
+  // brass bass: dotted march rhythm on the root, the octave on the pick-ups
+  [[0, 3], [3, 1], [4, 2], [6, 2], [8, 3], [11, 1], [12, 2], [14, 2]].forEach(([k, l]) => {
+    const n = midi(root + (k === 3 || k === 11 ? 12 : 0));
+    note(base + k, l, n, saw0, 0.1, { release: 0.03 });
+    note(base + k, l, n, tri, 0.2, { release: 0.03 });
+  });
+  // horn: square with a slow vibrato, a triangle an octave below for body
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), pulse(0.5), 0.1, { vibrato: 0.009, release: 0.07 });
+    note(pos, len, midi(n - 12), tri, 0.12, { vibrato: 0.009, release: 0.07 });
+    pos += len;
+  }
+  // drums: big drum on 1 and 3, snare on 2 and 4 with ghost notes, a roll into every 4th bar
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 8) drum(base + k, 'taiko');
+    if (k === 4 || k === 12) drum(base + k, 'snare');
+    else if (bar % 4 === 3 && k >= 13) drum(base + k, 'snare');
+    else if (k % 2 === 1) drum(base + k, 'rim');
+  }
+}
+
 function bolzBar(bar) {
   const base = bar * 16;
   const [root] = CHORDS[bar];
@@ -297,6 +347,10 @@ function bolzBar(bar) {
 }
 
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'sturm') {
+    sturmBar(bar);
+    continue;
+  }
   if (SONG === 'bolz') {
     bolzBar(bar);
     continue;
@@ -368,7 +422,7 @@ function wav(samples, gain) {
 
 const out = process.argv[2];
 if (!out) {
-  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz]');
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm]');
   process.exit(1);
 }
 fs.writeFileSync(out, wav(mix, 0.85 / peak));

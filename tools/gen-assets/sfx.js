@@ -502,7 +502,158 @@ const SOUNDS = {
     const hum = tone(1.2, (t) => 50 + 70 * Math.min(1, t / 0.8), (t) => Math.min(1, t / 0.3) * Math.max(0, 1 - Math.max(0, t - 0.9) / 0.3), saw).map((s) => s * 0.25);
     return concat(clunk, hum);
   },
+  // ---- first-person shooter ----
+  // rifle shot: sharp crack, a low boom and a rolling echo from the walls
+  rifle: () => gunshot(0.9, 3001, { crack: 1.0, boom: 95, body: 0.85, tail: 0.5 }),
+  // submachine gun: short, lighter shot (played again for every bullet)
+  smg: () => gunshot(0.22, 3002, { crack: 0.8, boom: 140, body: 0.6, tail: 0.15 }),
+  // rifle bolt: open (click-slide) and close (slide-clack)
+  bolt: () => concat(click(0.03, 3101, 2600, 0.6), slide(0.09, 3102, 0.25), silence(0.12), slide(0.07, 3103, 0.22), click(0.05, 3104, 1800, 0.75)),
+  // new magazine: out, in, cocking handle
+  reload: () => concat(click(0.04, 3201, 1500, 0.5), silence(0.25), slide(0.05, 3202, 0.2), click(0.05, 3203, 1200, 0.8), silence(0.18), click(0.03, 3204, 2400, 0.55), slide(0.06, 3205, 0.25), click(0.04, 3206, 2000, 0.65)),
+  // trigger on an empty chamber
+  empty: () => click(0.04, 3301, 3200, 0.45),
+  // bullet strikes stone and whines away
+  ricochet: () => {
+    seed = 3401;
+    const hit = click(0.03, 3402, 2200, 0.5);
+    const whine = tone(0.32, (t) => 3400 * Math.pow(0.55, t / 0.32) + 200 * Math.sin(2 * Math.PI * 40 * t), (t) => Math.min(1, t / 0.01) * (1 - t / 0.32) ** 2).map((s) => s * 0.22);
+    return concat(hit, whine);
+  },
+  // grenade / demolition charge: hard bang, then a long rumble with falling debris
+  blast: () => {
+    seed = 3501;
+    const n = Math.round(1.8 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let lp2 = 0;
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      const k = t / 1.8;
+      lp += (noise() - lp) * (0.7 * Math.exp(-t * 6) + 0.05);
+      lp2 += (lp - lp2) * 0.3;
+      ph += (60 * Math.pow(0.45, k)) / RATE;
+      const debris = t > 0.35 && noise() > 0.9993 ? 1 : 0;
+      out[i] = (lp2 * 1.6 * Math.exp(-t * 2.2) + Math.sin(2 * Math.PI * ph) * 0.7 * Math.exp(-t * 3) + debris * 0.4) * Math.min(1, t / 0.002);
+    }
+    return out.map((s) => Math.max(-1, Math.min(1, s * 0.9)));
+  },
+  // grenade hits the floor
+  clink: () => concat(click(0.06, 3601, 900, 0.6), tone(0.12, () => 1700, decay(0.12, 3)).map((s) => s * 0.15)),
+  // short cry of a hit soldier (vowel formants on a falling pitch)
+  grunt: () => voice(0.32, 3701, (t) => 165 - 60 * t, 1.0),
+  // longer cry when he falls
+  cry: () => voice(0.7, 3702, (t) => 210 - 120 * t, 0.9),
+  // the player is hit: dull thump and a short breath
+  hurt2: () => {
+    seed = 3801;
+    const thump = tone(0.12, (t) => 90 * Math.pow(0.5, t / 0.12), decay(0.12, 2)).map((s) => s * 0.9);
+    return concat(thump, voice(0.18, 3802, (t) => 130 - 40 * t, 0.6));
+  },
+  // timer of a demolition charge
+  beep: () => tone(0.07, () => 1760, (t) => Math.min(1, t / 0.003) * (t < 0.06 ? 1 : (0.07 - t) / 0.01), sq).map((s) => s * 0.25),
+  // radio message in Morse code: "KM" twice (dah-di-dah dah-dah)
+  morse: () => {
+    const parts = [];
+    const dit = 0.07;
+    const sym = { '-': 3 * dit, '.': dit };
+    for (let r = 0; r < 2; r++) {
+      for (const letter of ['-.-', '--']) {
+        for (const s of letter) {
+          parts.push(tone(sym[s], () => 760, (t) => Math.min(1, t / 0.004) * Math.min(1, (sym[s] - t) / 0.004), Math.sin).map((x) => x * 0.4));
+          parts.push(silence(dit));
+        }
+        parts.push(silence(dit * 2));
+      }
+      parts.push(silence(dit * 4));
+    }
+    return concat(...parts);
+  },
+  // alarm siren on the fortress (loop)
+  alarm: () => {
+    const len = 1.6;
+    return tone(len, (t) => 520 + 380 * (0.5 - 0.5 * Math.cos((2 * Math.PI * t) / len)), () => 1, (ph) => Math.sin(2 * Math.PI * ph) * 0.7 + Math.sin(6 * Math.PI * ph) * 0.2).map((s) => s * 0.3);
+  },
+  // surf and wind at the coast (loop)
+  surf: () => {
+    seed = 3901;
+    const len = Math.round(4 * RATE);
+    const fade = Math.round(0.5 * RATE);
+    const raw = new Float32Array(len + fade);
+    let lp = 0;
+    let lp2 = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const t = (i % len) / len;
+      const wave = 0.35 + 0.65 * Math.pow(0.5 - 0.5 * Math.cos(2 * Math.PI * t), 2) + 0.15 * Math.sin(2 * Math.PI * 3 * t + 1);
+      lp += (noise() - lp) * (0.04 + 0.12 * wave);
+      lp2 += (lp - lp2) * 0.35;
+      raw[i] = lp2 * 2.6 * wave;
+    }
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
+    return out.map((s) => s * 0.6);
+  },
 };
+
+function silence(seconds) {
+  return new Float32Array(Math.round(seconds * RATE));
+}
+
+/** Gunshot: crack (filtered noise), low boom and an echo tail; length in seconds. */
+function gunshot(len, s0, { crack, boom, body, tail }) {
+  seed = s0;
+  const n = Math.round(len * RATE);
+  const out = new Float32Array(n);
+  const hp = highpass(1500);
+  let lp = 0;
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const x = noise();
+    lp += (x - lp) * (0.5 * Math.exp(-t * 25) + 0.06);
+    ph += (boom * Math.pow(0.5, t / 0.08)) / RATE;
+    const c = hp(x) * crack * Math.exp(-t * 90);
+    const b = (lp * body + Math.sin(2 * Math.PI * ph) * 0.6) * Math.exp(-t * 14);
+    const echo = lp * tail * Math.exp(-t * 4.5) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 7 * t));
+    out[i] = (c + b + echo) * Math.min(1, t / 0.0008);
+  }
+  return out.map((s) => Math.max(-1, Math.min(1, s * 0.95)));
+}
+
+/** Short metallic click with a resonance at f. */
+function click(seconds, s0, f, level) {
+  seed = s0;
+  const bp = bandpass(f, 4);
+  return tone(seconds, () => f * 0.5, decay(seconds, 4)).map((s, i) => (s * 0.3 + bp(noise()) * 2.5) * Math.max(0, 1 - i / (seconds * RATE)) ** 3 * level);
+}
+
+/** Metal sliding on metal. */
+function slide(seconds, s0, level) {
+  seed = s0;
+  const bp = bandpass(3500, 1.5);
+  const n = Math.round(seconds * RATE);
+  return Float32Array.from({ length: n }, (_, i) => bp(noise()) * level * 2 * Math.sin((Math.PI * i) / n));
+}
+
+/** Rough vocal sound: a pulse train through two formants ("uh"/"ah"). */
+function voice(seconds, s0, pitch, level) {
+  seed = s0;
+  const n = Math.round(seconds * RATE);
+  const out = new Float32Array(n);
+  const f1 = bandpass(650, 3);
+  const f2 = bandpass(1100, 4);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    ph += pitch(t / seconds) / RATE;
+    const pulse = (ph % 1) < 0.08 ? 1 : 0;
+    const x = pulse + noise() * 0.12;
+    const env = Math.min(1, t / 0.03) * Math.max(0, 1 - t / seconds) ** 1.2;
+    out[i] = (f1(x) * 1.2 + f2(x) * 0.7) * env * level * 2.2;
+  }
+  return out.map((s) => Math.max(-1, Math.min(1, s)));
+}
 
 const outDir = process.argv[2];
 if (!outDir) {

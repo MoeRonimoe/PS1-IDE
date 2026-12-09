@@ -1,0 +1,9 @@
+# granate materials
+newmtl olive
+Kd 0.300 0.340 0.200
+
+newmtl olive2
+Kd 0.220 0.250 0.140
+
+newmtl metal
+Kd 0.400 0.400 0.430

@@ -1,0 +1,20 @@
+{
+  "name": "Ego-Shooter (3D)",
+  "description": "Allein landest du an der Küstenfestung Kap Morra: Geschütz und Munitionslager sprengen, im Funkraum den Funkspruch absetzen, mit dem Boot entkommen. Der Level ist ein Asset aus Sektoren mit Kollision und vorberechneter Sichtbarkeit (PVS), Flächen vor der Kamera werden zugeschnitten. Karabiner, MP und Handgranaten mit Flugbahn; 21 Gegner mit 12 Bones und KI (Wache, Streife, Hören, Knien, Suchen), Grob-Modelle für die Ferne, Mündungsfeuer, Explosionen, Rauch, Alarm, Kompass, drei Stufen. Himmel und Meer als 360°-Panorama; Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Level, Bones, HUD, Panorama, Sound, Musik).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 11,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "level",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "pano"
+  ]
+}

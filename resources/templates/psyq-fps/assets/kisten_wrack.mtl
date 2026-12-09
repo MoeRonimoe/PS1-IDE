@@ -1,0 +1,12 @@
+# kisten_wrack materials
+newmtl wood
+Kd 0.140 0.101 0.056
+
+newmtl wood2
+Kd 0.101 0.070 0.036
+
+newmtl brass
+Kd 0.218 0.168 0.070
+
+newmtl stencil
+Kd 0.238 0.230 0.196

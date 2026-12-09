@@ -1,0 +1,18 @@
+# boot materials
+newmtl hull
+Kd 0.280 0.330 0.360
+
+newmtl hull2
+Kd 0.180 0.220 0.240
+
+newmtl deck
+Kd 0.550 0.420 0.260
+
+newmtl cabin
+Kd 0.700 0.700 0.650
+
+newmtl glass
+Kd 0.150 0.200 0.250
+
+newmtl rim
+Kd 0.600 0.150 0.100

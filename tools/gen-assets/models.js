@@ -763,6 +763,380 @@ function platform() {
   return o;
 }
 
+// ---- soldiers, weapons and props of the "Ego-Shooter" template ----------------------------
+
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const unit = (a) => mul(a, 1 / len(a));
+const dim = (c, k) => c.map((x) => x * k);
+
+/**
+ * Box along the segment a -> b: w wide (in the direction `side`), d deep; the end at b is scaled
+ * by taper. mats: one material or {side, a, b} (b = cap at b). `over` lengthens both ends so
+ * neighbouring limbs overlap at the joint.
+ */
+function limb(o, a, b, w, d, mats, { side = [1, 0, 0], taper = 1, over = 0 } = {}) {
+  const ax = unit(sub(b, a));
+  const p0 = sub(a, mul(ax, over));
+  const p1 = add(b, mul(ax, over));
+  let s = sub(side, mul(ax, dot(side, ax)));
+  if (len(s) < 1e-6) s = [0, 0, 1];
+  s = unit(s);
+  const f = cross(ax, s);
+  const ring = (base, k) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => add(base, add(mul(s, (i * w * k) / 2), mul(f, (j * d * k) / 2))));
+  const A = ring(p0, 1);
+  const B = ring(p1, taper);
+  const c = centroid([...A, ...B]);
+  const m = (k) => (typeof mats === 'string' ? mats : mats[k]);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    if (m('side')) o.poly([A[i], A[j], B[j], B[i]], { inside: c, mat: m('side') });
+  }
+  if (m('a')) o.poly(A, { inside: c, mat: m('a') });
+  if (m('b')) o.poly(B, { inside: c, mat: m('b') });
+}
+
+/** Rifle along -z; c = middle of the receiver. Used by the soldiers. */
+function rifleParts(o, c) {
+  const [x, y, z] = c;
+  box(o, [x, y - 0.04, z + 0.21], [0.05, 0.11, 0.3], 'wood');                 // stock
+  box(o, [x, y - 0.015, z - 0.2], [0.05, 0.06, 0.52], 'wood');                // forestock
+  box(o, [x, y + 0.015, z], [0.04, 0.04, 0.22], 'metal');                     // receiver
+  box(o, [x, y + 0.01, z - 0.62], [0.024, 0.024, 0.36], 'metal');             // barrel
+  box(o, [x + 0.035, y + 0.02, z + 0.06], [0.04, 0.02, 0.02], 'metal');       // bolt handle
+}
+
+/** Submachine gun along -z; c = middle of the body. */
+function smgParts(o, c) {
+  const [x, y, z] = c;
+  box(o, [x, y - 0.02, z + 0.28], [0.025, 0.05, 0.22], 'metal');             // folding stock
+  box(o, [x, y, z], [0.05, 0.07, 0.36], 'metal');
+  box(o, [x, y + 0.005, z - 0.3], [0.036, 0.036, 0.26], 'metal');            // barrel shroud
+  box(o, [x, y - 0.115, z - 0.04], [0.03, 0.16, 0.05], 'metal');             // magazine
+  box(o, [x, y - 0.075, z + 0.1], [0.035, 0.09, 0.045], 'wood');             // grip
+}
+
+/**
+ * Enemy soldier ("Graumantel") of the Ego-Shooter template: 12 bones in this order: hips, torso,
+ * head, uarm_l, larm_l, uarm_r, larm_r, thigh_l, shin_l, thigh_r, shin_r, gun. The arms are
+ * modelled holding the weapon at the shoulder (aiming). Shoulders and weapon have their pivot at
+ * the same height (y 1.42, z 0), so arms and weapon stay together when the game turns them
+ * about x (lowered weapon, recoil, falling). Sole at y = 0, 1.8 m tall.
+ * p: coat, trim (collar patches), helmet, weapon ('rifle' | 'smg').
+ */
+function soldier(name, p) {
+  const o = new Obj(name)
+    .material('coat', p.coat)
+    .material('coat2', dim(p.coat, 0.72))
+    .material('trousers', dim(p.coat, 0.82))
+    .material('belt', [0.2, 0.14, 0.08])
+    .material('patch', p.trim)
+    .material('helmet', p.helmet)
+    .material('helmet2', dim(p.helmet, 0.7))
+    .material('skin', [0.8, 0.6, 0.47])
+    .material('eye', [0.06, 0.05, 0.05])
+    .material('boot', [0.1, 0.09, 0.08])
+    .material('pack', [0.36, 0.31, 0.22])
+    .material('wood', [0.45, 0.27, 0.13])
+    .material('metal', [0.14, 0.14, 0.16]);
+  const sides = (m, extra = {}) => ({ front: m, back: m, left: m, right: m, ...extra });
+  if (p.lod) return soldierLod(o, p, sides);
+  o.scope = 'hips';
+  o.group('hips');
+  box(o, [0, 0.95, 0], [0.34, 0.2, 0.22], 'trousers');
+  box(o, [0, 0.79, 0], [0.42, 0.38, 0.28], sides('coat', { bottom: 'coat2' }), { taper: [0.86, 0.86] });   // coat skirt
+  box(o, [0, 1.03, 0], [0.37, 0.06, 0.25], 'belt');
+  for (const x of [-0.1, 0.1]) box(o, [x, 0.99, -0.135], [0.08, 0.07, 0.04], 'belt');                 // pouches
+  o.scope = 'torso';
+  o.group('torso');
+  box(o, [0, 1.25, 0], [0.38, 0.38, 0.23], sides('coat', { top: 'coat' }), { taper: [1.12, 1.05] });
+  box(o, [0, 1.46, 0], [0.17, 0.07, 0.16], 'coat2');                                                    // collar
+  for (const x of [-0.055, 0.055]) box(o, [x, 1.465, -0.081], [0.035, 0.035, 0.01], { front: 'patch' });
+  for (const x of [-0.09, 0.09]) box(o, [x, 1.27, -0.119], [0.035, 0.34, 0.012], { front: 'belt' });  // straps
+  box(o, [0, 1.27, 0.155], [0.3, 0.3, 0.1], 'pack');
+  o.scope = 'head';
+  o.group('head');
+  box(o, [0, 1.6, 0], [0.17, 0.21, 0.19], sides('skin', { bottom: 'skin' }), { taper: [0.92, 0.92] });
+  for (const x of [-0.04, 0.04]) box(o, [x, 1.615, -0.096], [0.035, 0.022, 0.01], { front: 'eye' });
+  box(o, [0, 1.72, 0.005], [0.25, 0.11, 0.27], sides('helmet', { top: 'helmet' }), { taper: [0.68, 0.7] });
+  box(o, [0, 1.66, 0.015], [0.29, 0.03, 0.32], { top: 'helmet', front: 'helmet2', back: 'helmet2', left: 'helmet2', right: 'helmet2', bottom: 'helmet2' });
+  // arms: shoulder -> elbow -> hand at the grip (right) / under the forestock (left)
+  const smg = p.weapon === 'smg';
+  const arms = {
+    l: { s: -1, elbow: [-0.13, 1.22, -0.25], hand: smg ? [0.1, 1.27, -0.38] : [0.1, 1.32, -0.46] },
+    r: { s: 1, elbow: [0.29, 1.2, -0.1], hand: smg ? [0.12, 1.29, -0.22] : [0.12, 1.32, -0.24] },
+  };
+  for (const side of ['l', 'r']) {
+    const { s, elbow, hand } = arms[side];
+    const sh = [s * 0.22, 1.42, 0];
+    o.scope = 'uarm_' + side;
+    o.group('uarm_' + side);
+    box(o, [s * 0.215, 1.42, 0], [0.13, 0.1, 0.14], 'coat');
+    limb(o, sh, elbow, 0.11, 0.12, 'coat', { taper: 0.92, over: 0.03 });
+    o.scope = 'larm_' + side;
+    o.group('larm_' + side);
+    const wrist = add(elbow, mul(sub(hand, elbow), 0.78));
+    limb(o, elbow, wrist, 0.1, 0.1, { side: 'coat', a: 'coat2', b: 'coat2' }, { side: [0, 1, 0], over: 0.03 });
+    limb(o, wrist, hand, 0.075, 0.085, { side: 'skin', b: 'skin' }, { side: [0, 1, 0], over: 0.03 });
+  }
+  for (const [side, s] of [['l', -1], ['r', 1]]) {
+    o.scope = 'thigh_' + side;
+    o.group('thigh_' + side);
+    box(o, [s * 0.1, 0.71, 0], [0.15, 0.42, 0.17], sides('trousers'), { taper: [1.12, 1.1] });
+    o.scope = 'shin_' + side;
+    o.group('shin_' + side);
+    box(o, [s * 0.1, 0.43, 0], [0.125, 0.14, 0.14], sides('trousers'));
+    box(o, [s * 0.1, 0.21, 0.005], [0.13, 0.32, 0.14], sides('boot'));
+    box(o, [s * 0.1, 0.04, -0.045], [0.13, 0.08, 0.27], 'boot', { taper: [1, 0.88] });
+  }
+  o.scope = 'gun';
+  o.group('gun');
+  if (smg) smgParts(o, [0.12, 1.37, -0.34]);
+  else rifleParts(o, [0.12, 1.375, -0.27]);
+  return o;
+}
+
+/* Grob-Version fuer die Ferne (gleiche Bones in gleicher Reihenfolge, etwa 70 statt 180 Flaechen) */
+function soldierLod(o, p, sides) {
+  const smg = p.weapon === 'smg';
+  o.scope = 'hips';
+  o.group('hips');
+  box(o, [0, 0.83, 0], [0.42, 0.42, 0.28], sides('coat', { bottom: 'coat2' }), { taper: [0.86, 0.86] });
+  box(o, [0, 1.03, 0], [0.37, 0.06, 0.25], sides('belt'));
+  o.scope = 'torso';
+  o.group('torso');
+  box(o, [0, 1.25, 0], [0.38, 0.42, 0.23], sides('coat', { top: 'coat' }), { taper: [1.12, 1.05] });
+  box(o, [0, 1.27, 0.155], [0.3, 0.3, 0.1], { back: 'pack', left: 'pack', right: 'pack' });
+  o.scope = 'head';
+  o.group('head');
+  box(o, [0, 1.6, 0], [0.17, 0.21, 0.19], sides('skin', { bottom: 'skin' }), { taper: [0.92, 0.92] });
+  box(o, [0, 1.7, 0.01], [0.27, 0.13, 0.3], sides('helmet', { top: 'helmet', bottom: 'helmet2' }), { taper: [0.66, 0.68] });
+  const arms = {
+    l: { s: -1, elbow: [-0.13, 1.22, -0.25], hand: smg ? [0.1, 1.27, -0.38] : [0.1, 1.32, -0.46] },
+    r: { s: 1, elbow: [0.29, 1.2, -0.1], hand: smg ? [0.12, 1.29, -0.22] : [0.12, 1.32, -0.24] },
+  };
+  for (const side of ['l', 'r']) {
+    const { s, elbow, hand } = arms[side];
+    o.scope = 'uarm_' + side;
+    o.group('uarm_' + side);
+    limb(o, [s * 0.22, 1.44, 0], elbow, 0.12, 0.13, 'coat', { taper: 0.92, over: 0.03 });
+    o.scope = 'larm_' + side;
+    o.group('larm_' + side);
+    limb(o, elbow, hand, 0.095, 0.095, { side: 'coat', b: 'skin' }, { side: [0, 1, 0], over: 0.03 });
+  }
+  for (const [side, s] of [['l', -1], ['r', 1]]) {
+    o.scope = 'thigh_' + side;
+    o.group('thigh_' + side);
+    box(o, [s * 0.1, 0.71, 0], [0.15, 0.42, 0.17], sides('trousers'), { taper: [1.12, 1.1] });
+    o.scope = 'shin_' + side;
+    o.group('shin_' + side);
+    box(o, [s * 0.1, 0.25, -0.02], [0.13, 0.5, 0.18], sides('boot', { bottom: 'boot' }), { taper: [0.95, 0.75] });
+  }
+  o.scope = 'gun';
+  o.group('gun');
+  const [x, y, z] = smg ? [0.12, 1.37, -0.34] : [0.12, 1.375, -0.27];
+  if (smg) {
+    box(o, [x, y, z - 0.05], [0.05, 0.07, 0.6], 'metal');
+    box(o, [x, y - 0.115, z - 0.04], [0.03, 0.16, 0.05], { front: 'metal', back: 'metal', left: 'metal', right: 'metal' });
+  } else {
+    box(o, [x, y - 0.025, z - 0.04], [0.05, 0.09, 0.82], 'wood');
+    box(o, [x, y + 0.01, z - 0.62], [0.024, 0.024, 0.36], { top: 'metal', left: 'metal', right: 'metal', front: 'metal' });
+  }
+  return o;
+}
+
+/* the player's own arms (first person): khaki sleeves */
+const SLEEVE = [0.44, 0.4, 0.25];
+
+/**
+ * First-person weapon: arms and weapon as the player sees them. Camera at the origin looking
+ * along -z (after conversion: +z into the screen); origin = right hand on the grip. The game
+ * places it in front of the camera, so it stays at the same spot on screen.
+ */
+function fpWeapon(name, kind) {
+  const o = new Obj(name)
+    .material('wood', [0.5, 0.3, 0.15])
+    .material('wood2', [0.36, 0.21, 0.1])
+    .material('metal', [0.2, 0.2, 0.23])
+    .material('metal2', [0.32, 0.33, 0.36])
+    .material('skin', [0.86, 0.64, 0.5])
+    .material('sleeve', SLEEVE)
+    .material('sleeve2', dim(SLEEVE, 0.75))
+    .material('olive', [0.3, 0.34, 0.2])
+    .material('olive2', [0.22, 0.25, 0.14]);
+  const sleeve = { side: 'sleeve', a: 'sleeve2' };
+  if (kind === 'rifle') {
+    box(o, [0, 0.025, 0.2], [0.05, 0.1, 0.32], { left: 'wood2', right: 'wood', top: 'wood', bottom: 'wood2', front: 'wood' });   // stock
+    box(o, [0, 0.065, -0.08], [0.042, 0.045, 0.26], 'metal');                                                                     // receiver
+    box(o, [0, 0.04, -0.42], [0.055, 0.06, 0.5], { left: 'wood2', right: 'wood', top: 'wood', bottom: 'wood2', front: 'wood' }); // forestock
+    box(o, [0, 0.07, -0.8], [0.025, 0.025, 0.28], 'metal');                                                                       // barrel
+    box(o, [0, 0.095, -0.9], [0.008, 0.03, 0.015], 'metal2');                                                                     // front sight
+    box(o, [0, 0.093, -0.15], [0.03, 0.012, 0.02], 'metal2');                                                                     // rear sight
+    box(o, [0.04, 0.075, -0.02], [0.05, 0.018, 0.018], 'metal2');                                                                 // bolt handle
+    box(o, [0.07, 0.075, -0.02], [0.025, 0.025, 0.025], 'metal2');
+    box(o, [0, -0.01, 0], [0.075, 0.09, 0.1], 'skin');                                                                            // right hand
+    limb(o, [0.02, -0.04, 0.05], [0.14, -0.24, 0.4], 0.1, 0.11, sleeve, { side: [1, 0, 0] });
+    box(o, [-0.005, 0.0, -0.42], [0.085, 0.07, 0.11], 'skin');                                                                    // left hand
+    limb(o, [-0.03, -0.03, -0.38], [-0.22, -0.26, -0.05], 0.1, 0.11, sleeve, { side: [0, 0, 1] });
+  } else if (kind === 'smg') {
+    box(o, [0, 0.06, -0.12], [0.05, 0.07, 0.36], { left: 'metal', right: 'metal2', top: 'metal2', bottom: 'metal', front: 'metal', back: 'metal' });
+    box(o, [0, 0.065, -0.42], [0.036, 0.036, 0.26], 'metal');
+    box(o, [0, 0.1, -0.52], [0.008, 0.03, 0.015], 'metal2');
+    box(o, [0, 0.1, -0.02], [0.03, 0.012, 0.02], 'metal2');
+    box(o, [0, -0.07, -0.18], [0.03, 0.18, 0.05], 'metal');                                                                      // magazine
+    box(o, [0, -0.02, 0.0], [0.035, 0.1, 0.045], 'wood');                                                                         // grip
+    box(o, [0, 0.05, 0.17], [0.02, 0.04, 0.2], 'metal');                                                                          // folded stock
+    box(o, [0, -0.01, 0.005], [0.075, 0.09, 0.1], 'skin');
+    limb(o, [0.02, -0.04, 0.05], [0.14, -0.24, 0.4], 0.1, 0.11, sleeve, { side: [1, 0, 0] });
+    box(o, [0, -0.13, -0.18], [0.085, 0.08, 0.09], 'skin');                                                                      // left hand at the magazine
+    limb(o, [-0.03, -0.15, -0.16], [-0.22, -0.3, 0.08], 0.1, 0.11, sleeve, { side: [0, 0, 1] });
+  } else {
+    box(o, [0, 0, 0], [0.085, 0.095, 0.1], 'skin');                                                                               // hand
+    cylinder(o, [0, 0.07, -0.01], 0.042, 0.1, 6, 'y', 'olive', 'olive2');                                                         // grenade
+    box(o, [0, 0.13, -0.01], [0.03, 0.03, 0.03], 'metal2');
+    box(o, [0.025, 0.11, -0.03], [0.015, 0.05, 0.015], 'metal2');                                                                 // lever
+    limb(o, [0.02, -0.04, 0.05], [0.14, -0.26, 0.4], 0.1, 0.11, sleeve, { side: [1, 0, 0] });
+  }
+  return o;
+}
+
+/** Hand grenade lying in the world (enlarged a little so it can be seen). */
+function grenade() {
+  const o = new Obj('granate').material('olive', [0.3, 0.34, 0.2]).material('olive2', [0.22, 0.25, 0.14]).material('metal', [0.4, 0.4, 0.43]);
+  cylinder(o, [0, 0.07, 0], 0.06, 0.13, 6, 'y', 'olive', 'olive2');
+  box(o, [0, 0.15, 0], [0.04, 0.04, 0.04], 'metal');
+  return o;
+}
+
+/** Pickups: first-aid tin, ammunition box, box of grenades. */
+function medkit() {
+  const o = new Obj('verband').material('tin', [0.86, 0.85, 0.8]).material('tin2', [0.66, 0.65, 0.6]).material('cross', [0.1, 0.55, 0.25]);
+  box(o, [0, 0.09, 0], [0.4, 0.18, 0.26], { top: 'tin', front: 'tin', back: 'tin2', left: 'tin2', right: 'tin2' });
+  box(o, [0, 0.181, 0], [0.2, 0.004, 0.06], { top: 'cross' });
+  box(o, [0, 0.181, 0], [0.06, 0.004, 0.2], { top: 'cross' });
+  box(o, [0, 0.1, -0.131], [0.14, 0.04, 0.004], { front: 'cross' });
+  box(o, [0, 0.1, -0.131], [0.04, 0.12, 0.004], { front: 'cross' });
+  return o;
+}
+
+function ammoBox() {
+  const o = new Obj('munition').material('box', [0.3, 0.33, 0.2]).material('box2', [0.22, 0.24, 0.14]).material('band', [0.85, 0.7, 0.2]).material('metal', [0.15, 0.15, 0.16]);
+  box(o, [0, 0.12, 0], [0.4, 0.24, 0.2], { top: 'box', front: 'box', back: 'box2', left: 'box2', right: 'box2' });
+  box(o, [0, 0.16, 0], [0.41, 0.05, 0.21], { front: 'band', back: 'band', left: 'band', right: 'band' });
+  box(o, [0, 0.255, 0], [0.16, 0.03, 0.04], 'metal');
+  return o;
+}
+
+function grenadeBox() {
+  const o = new Obj('granatkiste').material('wood', [0.52, 0.36, 0.2]).material('wood2', [0.38, 0.25, 0.13]).material('olive', [0.3, 0.34, 0.2]).material('olive2', [0.22, 0.25, 0.14]);
+  box(o, [0, 0.09, 0], [0.46, 0.18, 0.3], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood2' });
+  for (const x of [-0.1, 0.1]) cylinder(o, [x, 0.24, 0], 0.055, 0.12, 6, 'y', 'olive', 'olive2');
+  return o;
+}
+
+/** Demolition charge: three sticks with a timer box. */
+function charge() {
+  const o = new Obj('ladung').material('stick', [0.7, 0.55, 0.32]).material('tape', [0.15, 0.15, 0.15]).material('timer', [0.25, 0.25, 0.28]).material('lamp', [1, 0.2, 0.1]);
+  for (const x of [-0.05, 0, 0.05]) cylinder(o, [x, 0.03, 0], 0.025, 0.28, 5, 'z', 'stick');
+  box(o, [0, 0.03, 0], [0.16, 0.065, 0.05], { top: 'tape', front: 'tape', back: 'tape', left: 'tape', right: 'tape' });
+  box(o, [0, 0.085, 0.02], [0.1, 0.05, 0.08], 'timer');
+  box(o, [0, 0.112, 0.0], [0.025, 0.006, 0.025], { top: 'lamp' });
+  return o;
+}
+
+/** Coastal gun on a turntable, barrel towards -z (front). wreck: blown up, barrel down, burnt. */
+function coastGun(wreck) {
+  const k = wreck ? 0.35 : 1;
+  const o = new Obj(wreck ? 'geschuetz_wrack' : 'geschuetz')
+    .material('steel', dim([0.42, 0.45, 0.42], k))
+    .material('steel2', dim([0.3, 0.33, 0.3], k))
+    .material('dark', dim([0.16, 0.17, 0.17], k));
+  cylinder(o, [0, 0.15, 0], 1.3, 0.3, 10, 'y', 'steel2', 'steel');                          // turntable
+  box(o, [0, 0.75, 0.3], [1.2, 0.9, 1.6], { top: 'steel', front: 'steel', back: 'steel2', left: 'steel2', right: 'steel2' }, { taper: [0.8, 0.8] });
+  box(o, [0, 1.25, -0.45], [2.4, 1.9, 0.1], { front: 'steel', back: 'steel2', top: 'steel2', left: 'steel2', right: 'steel2' }, { taper: [0.75, 1] });   // shield
+  box(o, [0, 1.45, 0.6], [0.7, 0.6, 1.2], 'steel');                                         // breech
+  if (wreck) {
+    const a = [0, 1.45, -0.2];
+    const b = [0.3, 0.55, -3.6];
+    limb(o, a, b, 0.32, 0.32, { side: 'dark', b: 'dark' }, { side: [1, 0, 0], taper: 0.75 });
+    box(o, [0.6, 0.1, -1.2], [0.6, 0.2, 0.5], 'dark');                                       // debris
+    box(o, [-0.7, 0.08, 0.9], [0.4, 0.16, 0.7], 'dark');
+  } else {
+    cylinder(o, [0, 1.45, -2.2], 0.17, 4.2, 8, 'z', 'steel', 'dark', 0.13);
+    cylinder(o, [0, 1.45, -4.35], 0.16, 0.2, 8, 'z', 'steel2', 'dark');
+  }
+  return o;
+}
+
+/** Field radio on a table, front (dials) towards -z. */
+function radio() {
+  const o = new Obj('funkgeraet')
+    .material('wood', [0.45, 0.3, 0.17]).material('wood2', [0.33, 0.21, 0.11])
+    .material('case', [0.3, 0.34, 0.27]).material('case2', [0.2, 0.23, 0.18])
+    .material('panel', [0.12, 0.12, 0.13]).material('dial', [0.85, 0.8, 0.6]).material('lamp', [1, 0.62, 0.15]);
+  box(o, [0, 0.74, 0], [1.1, 0.06, 0.6], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2', bottom: 'wood2' });
+  for (const [x, z] of [[-0.5, -0.24], [0.5, -0.24], [-0.5, 0.24], [0.5, 0.24]]) box(o, [x, 0.36, z], [0.06, 0.72, 0.06], 'wood2');
+  box(o, [-0.1, 0.98, 0.02], [0.62, 0.42, 0.36], { top: 'case', front: 'panel', back: 'case2', left: 'case2', right: 'case2' });
+  for (const [x, y] of [[-0.3, 1.05], [-0.15, 1.05], [0.0, 1.05], [-0.25, 0.9], [-0.05, 0.9]]) box(o, [x, y, -0.165], [0.06, 0.06, 0.02], { front: 'dial' });
+  box(o, [0.12, 1.08, -0.165], [0.05, 0.04, 0.02], { front: 'lamp' });
+  box(o, [0.33, 0.85, 0.0], [0.22, 0.16, 0.2], { top: 'case', front: 'case2', back: 'case2', left: 'case2', right: 'case2' });   // battery
+  box(o, [0.12, 1.55, 0.12], [0.015, 0.75, 0.015], 'panel');                                                                    // aerial
+  box(o, [-0.38, 0.8, -0.12], [0.12, 0.06, 0.1], 'panel');                                                                      // headset
+  return o;
+}
+
+/** Stack of shell crates in the ammunition store; burnt = what is left after the explosion. */
+function shellCrates(burnt) {
+  const k = burnt ? 0.28 : 1;
+  const o = new Obj(burnt ? 'kisten_wrack' : 'kisten')
+    .material('wood', dim([0.5, 0.36, 0.2], k)).material('wood2', dim([0.36, 0.25, 0.13], k))
+    .material('brass', dim([0.78, 0.6, 0.25], k)).material('stencil', dim([0.85, 0.82, 0.7], k));
+  const crate = (x, y, z, w, h, d) => {
+    box(o, [x, y + h / 2, z], [w, h, d], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood2' });
+    if (!burnt) box(o, [x, y + h * 0.55, z - d / 2 - 0.003], [w * 0.5, h * 0.18, 0.004], { front: 'stencil' });
+  };
+  if (burnt) {
+    crate(-0.6, 0, 0.1, 0.9, 0.25, 0.6);
+    crate(0.5, 0, -0.2, 0.7, 0.18, 0.5);
+    box(o, [0.1, 0.05, 0.5], [1.6, 0.1, 0.5], 'wood2');
+    return o;
+  }
+  crate(-0.55, 0, 0, 1.0, 0.5, 0.7);
+  crate(0.55, 0, 0, 1.0, 0.5, 0.7);
+  crate(0, 0.5, 0.05, 1.0, 0.5, 0.7);
+  crate(1.05, 0.5, 0.15, 0.6, 0.4, 0.5);
+  for (const x of [-0.95, -0.8, -0.65]) cylinder(o, [x, 0.75, -0.1], 0.06, 0.5, 6, 'y', 'brass');   // loose shells
+  return o;
+}
+
+/** Motor launch for the escape, bow towards -z, waterline at y = 0. */
+function boat() {
+  const o = new Obj('boot')
+    .material('hull', [0.28, 0.33, 0.36]).material('hull2', [0.18, 0.22, 0.24]).material('deck', [0.55, 0.42, 0.26])
+    .material('cabin', [0.7, 0.7, 0.65]).material('glass', [0.15, 0.2, 0.25]).material('rim', [0.6, 0.15, 0.1]);
+  const L = 3.2; const W = 1.0; const H = 0.9; const bow = -L - 1.4;
+  // hull: stern (+z) to the start of the bow, then the bow point
+  const top = (x, z) => [x, 0.5, z];
+  const bot = (x, z) => [x * 0.7, -0.4, z];
+  const ring = [[-W, L], [W, L], [W, -L], [0, bow], [-W, -L]];
+  const c = [0, 0, -0.4];
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, z0] = ring[i];
+    const [x1, z1] = ring[(i + 1) % ring.length];
+    o.poly([top(x0, z0), top(x1, z1), bot(x1, z1), bot(x0, z0)], { inside: c, mat: i === 0 ? 'hull2' : 'hull' });
+  }
+  o.poly(ring.map(([x, z]) => [x * 0.94, 0.35, z * 0.97]), { inside: [0, 0, 0], mat: 'deck' });
+  o.poly(ring.map(([x, z]) => bot(x, z)), { inside: c, mat: 'hull2' });
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, z0] = ring[i];
+    const [x1, z1] = ring[(i + 1) % ring.length];
+    o.poly([top(x0, z0), top(x1, z1), [x1 * 0.94, 0.35, z1 * 0.97], [x0 * 0.94, 0.35, z0 * 0.97]], { inside: [0, 2, 0], mat: 'rim' });
+  }
+  box(o, [0, 0.35 + H / 2, 0.6], [1.4, H, 1.6], { top: 'cabin', front: 'glass', back: 'cabin', left: 'cabin', right: 'cabin' });
+  box(o, [0, 0.35 + H + 0.06, 0.6], [1.5, 0.12, 1.7], 'hull2');
+  return o;
+}
+
 // ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
@@ -882,6 +1256,24 @@ const MODELS = {
   ball,
   goal: () => [goal(0), goal(1)],
   mast,
+  graumantel: () => soldier('graumantel', { coat: [0.38, 0.4, 0.37], trim: [0.62, 0.14, 0.1], helmet: [0.31, 0.34, 0.31], weapon: 'rifle' }),
+  graumantel_mp: () => soldier('graumantel_mp', { coat: [0.3, 0.31, 0.34], trim: [0.85, 0.68, 0.18], helmet: [0.25, 0.27, 0.28], weapon: 'smg' }),
+  graumantel_lod: () => soldier('graumantel_lod', { coat: [0.38, 0.4, 0.37], trim: [0.62, 0.14, 0.1], helmet: [0.31, 0.34, 0.31], weapon: 'rifle', lod: true }),
+  graumantel_mp_lod: () => soldier('graumantel_mp_lod', { coat: [0.3, 0.31, 0.34], trim: [0.85, 0.68, 0.18], helmet: [0.25, 0.27, 0.28], weapon: 'smg', lod: true }),
+  fp_karabiner: () => fpWeapon('fp_karabiner', 'rifle'),
+  fp_mp: () => fpWeapon('fp_mp', 'smg'),
+  fp_granate: () => fpWeapon('fp_granate', 'grenade'),
+  granate: grenade,
+  verband: medkit,
+  munition: ammoBox,
+  granatkiste: grenadeBox,
+  ladung: charge,
+  geschuetz: () => coastGun(false),
+  geschuetz_wrack: () => coastGun(true),
+  funkgeraet: radio,
+  kisten: () => shellCrates(false),
+  kisten_wrack: () => shellCrates(true),
+  boot: boat,
 };
 
 const outDir = process.argv[2];
