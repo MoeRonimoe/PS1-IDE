@@ -1,0 +1,6 @@
+# menhir materials
+newmtl stone
+Kd 0.500 0.480 0.440
+
+newmtl moss
+Kd 0.300 0.360 0.200

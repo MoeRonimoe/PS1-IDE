@@ -180,6 +180,24 @@
     ]
   },
   {
+    "id": "r3d-panorama",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "3D",
+    "label": "Rundum-Panorama als Hintergrund",
+    "prefix": "ps1pano",
+    "description": "Ferne Berge und Himmel als ein 360-Grad-Bild, das sich mit der Kamera dreht (wie in vielen 3D-Kampfspielen). Das TIM-Asset liegt in Bändern untereinander (z. B. 1536 x 128 als 2 Bänder = 768 x 256, 8 bpp, Platzierung manuell bei y = 0 oder 256). Ein Beispiel ist die Vorlage Prügelspiel (3D).",
+    "context": "function",
+    "modules": [
+      "pano"
+    ],
+    "needsAsset": true,
+    "globals": "static Pano ${1:sky};",
+    "setup": "pano_init(&${1:sky}, (u_long *)${2:ASSET_SKY}, ${3:2}, ${4:104});   /* Bänder, Zeile des Horizonts im Band */\nr3d_set_projection(pano_projection(&${1:sky}));   /* Brennweite passend zur Bildbreite */",
+    "body": [
+      "pano_draw(&${1:sky});   /* jedes Bild: nach dem Setzen der Kamera */$0"
+    ]
+  },
+  {
     "id": "r3d-chase-camera",
     "sdks": ["psyq", "psn00bsdk"],
     "category": "3D",

@@ -147,6 +147,11 @@ void r3d_set_projection(int h)
     SetGeomScreen(h);
 }
 
+int r3d_projection(void)
+{
+    return s_h;
+}
+
 const MATRIX *r3d_view(void)
 {
     return &s_view;

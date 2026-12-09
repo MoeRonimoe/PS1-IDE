@@ -6,10 +6,10 @@ import { confirm, toast } from './dialogs.js';
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
   r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h', card: 'ps1lib/card.h',
-  disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h',
+  disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h', pano: 'ps1lib/pano.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -74,6 +74,12 @@ const PS1LIB = [
   ['stage_mark', 'const StageMark *', 'int id', 'Marke aus Blender (Empty): Position, Blickrichtung und Raum.', 'ps1lib/stage.h'],
   ['stage_debug', 'void', 'int what', 'Hilfslinien: 1 = Boden, 2 = Kamerazonen, 4 = Auslöser und Türen.', 'ps1lib/stage.h'],
   ['r3d_camera_matrix', 'void', 'const MATRIX *view', 'Welt→Kamera-Matrix direkt setzen (z. B. feste Kamera aus Blender).', 'ps1lib/r3d.h'],
+  ['pano_init', 'int', 'Pano *p, u_long *tim, int bands, int horizonRow', 'Rundum-Panorama laden: TIM mit bands Bändern untereinander, horizonRow = Zeile des Horizonts im Band. 0 = ok.', 'ps1lib/pano.h'],
+  ['pano_projection', 'int', 'const Pano *p', 'Brennweite für r3d_set_projection, bei der Panorama und 3D-Szene gleich schnell drehen (Breite / 2π).', 'ps1lib/pano.h'],
+  ['pano_draw', 'void', 'Pano *p', 'Panorama passend zur aktuellen r3d-Kamera ganz hinten in die OT legen (nach dem Setzen der Kamera).', 'ps1lib/pano.h'],
+  ['pano_fill_colors', 'void', 'Pano *p, u_char tr, u_char tg, u_char tb, u_char br, u_char bg, u_char bb', 'Farben über und unter dem Bild festlegen (sonst Mittel der obersten/untersten Zeile).', 'ps1lib/pano.h'],
+  ['pano_horizon_y', 'int', 'void', 'Höhe des Horizonts auf dem Bildschirm für die aktuelle Kamera.', 'ps1lib/pano.h'],
+  ['r3d_projection', 'int', 'void', 'Aktuelle Brennweite (r3d_set_projection).', 'ps1lib/r3d.h'],
   ['r3d_ot_index', 'int', 'int depth', 'OT-Eintrag für eine Kameratiefe (2D-Sprites zwischen 3D-Flächen einsortieren).', 'ps1lib/r3d.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
@@ -297,7 +303,7 @@ export function registerLanguageFeatures() {
         for (const m of assetMacros) add(m.name, K.Constant, `${m.value}  — assets.h`, 'Aus deinen Assets erzeugt (build/gen/assets.h).');
         for (const m of index.macros) add(m.name, m.params ? K.Function : K.Constant, `#define ${m.name}${m.params || ''} ${m.value}  — ${m.header}`);
         for (const t of index.types) add(t.name, K.Struct, `typedef — ${t.header}`);
-        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave', 'Mesh', 'Skeleton', 'Stage', 'StageMark', 'StageCamera']) add(t, K.Struct, 'ps1lib');
+        for (const t of ['GfxTexture', 'Menu', 'MenuItem', 'SoundSample', 'XaTrack', 'VideoFile', 'CardSave', 'Mesh', 'Skeleton', 'Stage', 'StageMark', 'StageCamera', 'Pano']) add(t, K.Struct, 'ps1lib');
         return { suggestions: items.slice(0, 400) };
       },
     });

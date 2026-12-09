@@ -5,6 +5,14 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
 ## Neu seit 0.3.0
 
+- Neue Vorlage **Prügelspiel (3D)** „Steinkreis“: Zwei Kämpfer (Brann, Steinmetz, und Ilka, Hirtin,
+  je in zwei Farben) treten in einem Steinkreis gegeneinander an. Schläge, Tritte, Kombos, Würfe mit
+  Befreien, Blocken hoch und tief, Seitschritt, Sprungtritt, Spezialangriffe, Konter, Zeitlupe beim K.O.,
+  Runden und Siegerposen. Gegen den Computer in drei Stufen, zu zweit oder im Training. Die Figuren sind
+  Modelle mit Bones, die Posen stehen als Tabelle im Code. Mit PSYQ oder PSn00bSDK.
+- Neues ps1lib-Modul `pano`: ein Rundum-Panorama (360-Grad-Bild aus Blender) als Hintergrund, das sich mit
+  der 3D-Kamera dreht. Dazu das Snippet „Rundum-Panorama als Hintergrund“ und `r3d_projection()`
+  (aktuelle Brennweite).
 - Neue Vorlage **Survival-Horror (feste Kameras)**: Ein Leuchtturmwärter erkundet bei Sturm ein Haus
   und den Turm, findet Schlüssel, Sicherung und Leuchtpatronen und wehrt sich gegen Wesen aus dem Meer.
   Panzersteuerung, Zielen mit R1, feste Kameras vor vorgerenderten Hintergründen, Möbel und Treppen

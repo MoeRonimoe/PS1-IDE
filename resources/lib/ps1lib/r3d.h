@@ -175,6 +175,7 @@ void mesh_face_uv(PsmFace *f, int u0, int v0, int u1, int v1, int u2, int v2, in
 /* ---- Einrichtung und Kamera ---- */
 void r3d_init(void);                         /* nach gfx_init() aufrufen */
 void r3d_set_projection(int h);              /* Brennweite (Standard 300 ~ 56 Grad) */
+int  r3d_projection(void);                    /* aktuelle Brennweite */
 void r3d_camera_lookat(const VECTOR *eye, const VECTOR *target);
 void r3d_camera(const VECTOR *pos, const SVECTOR *rot);  /* Position + Blickrichtung */
 const MATRIX *r3d_view(void);                /* aktuelle Welt -> Kamera Matrix */

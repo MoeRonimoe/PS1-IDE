@@ -1,0 +1,27 @@
+# brann2 materials
+newmtl skin
+Kd 0.780 0.550 0.400
+
+newmtl skin2
+Kd 0.620 0.420 0.300
+
+newmtl beard
+Kd 0.620 0.220 0.080
+
+newmtl eye
+Kd 0.050 0.040 0.040
+
+newmtl vest
+Kd 0.130 0.130 0.150
+
+newmtl sash
+Kd 0.660 0.120 0.100
+
+newmtl pants
+Kd 0.380 0.200 0.130
+
+newmtl wrap
+Kd 0.660 0.600 0.480
+
+newmtl boot
+Kd 0.200 0.130 0.080

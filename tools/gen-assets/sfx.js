@@ -293,6 +293,96 @@ const SOUNDS = {
     for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
     return out.map((s) => s * 0.6);
   },
+  // ---- fighting game ----
+  // swing through the air: band-passed noise that rises and falls
+  whoosh: () => {
+    seed = 1201;
+    const n = Math.round(0.2 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let lp2 = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      const k = 0.05 + 0.25 * Math.sin((Math.PI * t) / 0.2);
+      lp += (noise() - lp) * k;
+      lp2 += (lp - lp2) * k;
+      out[i] = (lp - lp2) * 2.2 * Math.sin((Math.PI * t) / 0.2) ** 2;
+    }
+    return out;
+  },
+  // light hit: short low thump plus a slap of noise
+  punch: () => {
+    seed = 1301;
+    const body = tone(0.12, (t) => 150 * Math.pow(0.45, t / 0.12), decay(0.12, 2));
+    return body.map((s, i) => s * 0.8 + (i < 500 ? noise() * 0.55 * (1 - i / 500) ** 2 : 0));
+  },
+  // heavy hit: deeper thump, longer crack
+  smash: () => {
+    seed = 1401;
+    const body = tone(0.28, (t) => 110 * Math.pow(0.35, t / 0.28), decay(0.28, 1.6));
+    let lp = 0;
+    return body.map((s, i) => {
+      lp += (noise() - lp) * 0.35;
+      return s * 0.9 + (i < 1400 ? lp * 0.9 * (1 - i / 1400) ** 2 : 0);
+    });
+  },
+  // blocked: dull knock of forearm on forearm
+  block: () => {
+    seed = 1501;
+    return tone(0.09, (t) => 420 * Math.pow(0.6, t / 0.09), decay(0.09, 3), tri).map((s, i) => s * 0.6 + (i < 160 ? noise() * 0.4 * (1 - i / 160) : 0));
+  },
+  // body hits the stone floor
+  thud: () => {
+    seed = 1601;
+    let lp = 0;
+    return tone(0.35, (t) => 70 * Math.pow(0.6, t / 0.35), decay(0.35, 2)).map((s, i) => {
+      lp += (noise() - lp) * 0.08;
+      return s * 0.85 + lp * 1.4 * Math.max(0, 1 - i / 4000);
+    });
+  },
+  // bronze gong for the start of a round: inharmonic partials, slow decay
+  gong: () => {
+    const n = Math.round(1.8 * RATE);
+    const parts = [[110, 1], [167, 0.7], [221, 0.55], [302, 0.4], [389, 0.3], [512, 0.18], [671, 0.12]];
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      let s = 0;
+      parts.forEach(([f, a], k) => {
+        s += Math.sin(2 * Math.PI * f * t * (1 + 0.002 * Math.sin(2 * Math.PI * 3 * t))) * a * Math.exp(-t * (1.6 + k * 0.5));
+      });
+      out[i] = s * 0.32 * Math.min(1, t / 0.004);
+    }
+    return out;
+  },
+  // knockout: a long, deep boom
+  ko: () => {
+    seed = 1701;
+    let lp = 0;
+    return tone(0.9, (t) => 55 * Math.pow(0.5, t / 0.9), decay(0.9, 1.4)).map((s, i) => {
+      lp += (noise() - lp) * 0.06;
+      return s * 0.8 + lp * 1.8 * Math.max(0, 1 - i / 9000) ** 2;
+    });
+  },
+  // wind over the high moor (loop): soft gusts, no rain
+  wind: () => {
+    seed = 1801;
+    const len = Math.round(3 * RATE);
+    const fade = Math.round(0.4 * RATE);
+    const raw = new Float32Array(len + fade);
+    let lp = 0;
+    let lp2 = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const t = (i % len) / len;
+      const gust = 0.5 + 0.3 * Math.sin(2 * Math.PI * t) + 0.2 * Math.sin(2 * Math.PI * 3 * t + 2);
+      lp += (noise() - lp) * (0.015 + 0.02 * gust);
+      lp2 += (lp - lp2) * 0.2;
+      raw[i] = lp2 * 3.5 * gust;
+    }
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
+    return out.map((s) => s * 0.55);
+  },
   // fuse goes in and the power comes back: clunk, rising hum
   power: () => {
     seed = 797;

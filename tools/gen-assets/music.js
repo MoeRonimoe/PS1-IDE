@@ -4,16 +4,18 @@
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
 // neon (Arena-Shooter): 8 bars in D minor at 138 BPM, driving octave bass, lead with echo.
+// stones (Prügelspiel): 8 bars in E minor at 132 BPM, drone on E and B, folk lead like a
+//   wooden flute, big drums like taiko.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley', 'neon'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon)`);
+if (!['catcher', 'valley', 'neon', 'stones'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = SONG === 'valley' ? 112 : SONG === 'neon' ? 138 : 160;
+const BPM = { valley: 112, neon: 138, stones: 132 }[SONG] || 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -21,6 +23,9 @@ const STEPS = BARS * 16;
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const pulse = (duty) => (ph) => (ph % 1 < duty ? 1 : -1);
 const tri = (ph) => 4 * Math.abs((ph % 1) - 0.5) - 1;
+const saw0 = (ph) => 2 * (ph % 1) - 1;
+// breathy flute: triangle plus a little noise
+const flute = (ph) => tri(ph) * 0.92 + noise() * 0.08;
 
 let seed = 4242;
 const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
@@ -91,8 +96,32 @@ const NEON_MELODY = [
   [[85, 6], [81, 2], [76, 4], [73, 4]],
 ];
 
-const CHORDS = SONG === 'valley' ? VALLEY_CHORDS : SONG === 'neon' ? NEON_CHORDS : CATCHER_CHORDS;
-const MELODY = SONG === 'valley' ? VALLEY_MELODY : SONG === 'neon' ? NEON_MELODY : CATCHER_MELODY;
+const STONES_CHORDS = [
+  [40, [64, 67, 71, 76]], // Em
+  [38, [62, 66, 69, 74]], // D
+  [36, [60, 64, 67, 72]], // C
+  [38, [62, 66, 69, 74]], // D
+  [40, [64, 67, 71, 76]], // Em
+  [43, [62, 67, 71, 74]], // G
+  [45, [64, 69, 72, 76]], // Am
+  [47, [63, 66, 71, 75]], // B (leads back to Em)
+];
+const STONES_MELODY = [
+  [[76, 3], [74, 1], [71, 2], [74, 2], [76, 4], [79, 2], [78, 2]],
+  [[76, 2], [74, 2], [69, 4], [74, 3], [72, 1], [71, 4]],
+  [[72, 3], [71, 1], [67, 2], [72, 2], [76, 4], [74, 2], [72, 2]],
+  [[71, 6], [69, 2], [66, 4], [69, 4]],
+  [[76, 2], [79, 2], [83, 4], [81, 2], [79, 2], [76, 4]],
+  [[79, 3], [78, 1], [74, 2], [79, 2], [83, 4], [81, 4]],
+  [[81, 2], [79, 2], [76, 2], [72, 2], [76, 3], [74, 1], [72, 4]],
+  [[71, 4], [75, 4], [78, 4], [83, 2], [75, 2]],
+];
+const SONGS = {
+  valley: [VALLEY_CHORDS, VALLEY_MELODY],
+  neon: [NEON_CHORDS, NEON_MELODY],
+  stones: [STONES_CHORDS, STONES_MELODY],
+};
+const [CHORDS, MELODY] = SONGS[SONG] || [CATCHER_CHORDS, CATCHER_MELODY];
 
 const total = Math.round(STEPS * STEP * RATE);
 const mix = new Float32Array(total);
@@ -114,7 +143,7 @@ function note(startStep, steps, freq, wave, gain, { vibrato = 0, release = 0.03 
 
 function drum(startStep, kind) {
   const start = Math.round(startStep * STEP * RATE);
-  const len = kind === 'kick' ? 0.14 : kind === 'snare' ? 0.13 : 0.035;
+  const len = { kick: 0.14, snare: 0.13, taiko: 0.42, taikoHi: 0.2, rim: 0.03 }[kind] || 0.035;
   const n = Math.min(total - start, Math.round(len * RATE));
   let ph = 0;
   let lp = 0;
@@ -125,6 +154,15 @@ function drum(startStep, kind) {
     if (kind === 'kick') {
       ph += (45 + 110 * Math.exp(-t * 30)) / RATE;
       s = Math.sin(2 * Math.PI * ph) * 0.55;
+    } else if (kind === 'taiko' || kind === 'taikoHi') {
+      // big drum: low skin with a falling pitch and a bit of the stick's noise
+      const f0 = kind === 'taiko' ? 62 : 118;
+      ph += (f0 * (1 + 0.6 * Math.exp(-t * 18))) / RATE;
+      lp += (noise() - lp) * 0.2;
+      s = Math.sin(2 * Math.PI * ph) * (kind === 'taiko' ? 0.75 : 0.45) + lp * 0.5 * Math.exp(-t * 60);
+    } else if (kind === 'rim') {
+      ph += 1700 / RATE;
+      s = (Math.sin(2 * Math.PI * ph) * 0.12 + noise() * 0.08) * Math.exp(-t * 90);
     } else {
       const w = noise();
       lp += (w - lp) * 0.5;
@@ -184,7 +222,35 @@ function neonBar(bar) {
   }
 }
 
+function stonesBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // drone: E and B held through the whole bar (bagpipe-like), soft
+  note(base, 16, midi(28), saw0, 0.07, { release: 0.01 });
+  note(base, 16, midi(35), saw0, 0.05, { release: 0.01 });
+  // bass: dotted rhythm on the chord root
+  [[0, 3], [3, 3], [6, 2], [8, 3], [11, 3], [14, 2]].forEach(([k, l], i) => note(base + k, l, midi(root + (i === 4 ? 12 : 0)), tri, 0.26, { release: 0.03 }));
+  // plucked arpeggio (like a lyre), 8ths
+  for (let k = 0; k < 8; k++) note(base + k * 2, 2, midi(arp[[0, 2, 1, 3, 2, 1, 3, 2][k]]), pulse(0.2), 0.04, { release: 0.06 });
+  // lead: wooden flute = triangle with vibrato and a little breath
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), flute, 0.2, { vibrato: 0.01, release: 0.05 });
+    pos += len;
+  }
+  // drums: big drum on 1, the "and" of 2 and 4 (and a double at the end of every 4th bar)
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 6 || k === 8) drum(base + k, 'taiko');
+    if (k === 12 || (bar % 4 === 3 && k === 14)) drum(base + k, 'taikoHi');
+    if (k % 2 === 1) drum(base + k, 'rim');
+  }
+}
+
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'stones') {
+    stonesBar(bar);
+    continue;
+  }
   if (SONG === 'valley') {
     valleyBar(bar);
     continue;
@@ -248,7 +314,7 @@ function wav(samples, gain) {
 
 const out = process.argv[2];
 if (!out) {
-  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon]');
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones]');
   process.exit(1);
 }
 fs.writeFileSync(out, wav(mix, 0.85 / peak));

@@ -5,7 +5,8 @@ und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG →
 OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
-Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender).
+Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
+einem Rundum-Panorama).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft

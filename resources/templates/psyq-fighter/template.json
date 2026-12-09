@@ -1,0 +1,19 @@
+{
+  "name": "Prügelspiel (3D)",
+  "description": "Zwei Kämpfer im Steinkreis auf einer Hochebene bei Sonnenuntergang: Figuren mit 11 Bones und weich überblendeten Posen, Treffer geometrisch (Faust oder Fuß gegen Trefferkugeln), Blocken hoch und tief, Kombos, Konter, Würfe, Seitschritte. Der Hintergrund ist ein 360°-Panorama aus Blender, das sich mit der Kamera dreht. Computergegner in drei Stufen, 2 Spieler, Training; Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, Panorama, Sound, Musik).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 9,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "pano"
+  ]
+}

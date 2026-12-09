@@ -1,0 +1,278 @@
+{
+  "assets": [
+    {
+      "id": "brann",
+      "type": "mesh",
+      "source": "assets/brann.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BRANN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "brann2",
+      "type": "mesh",
+      "source": "assets/brann2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BRANN2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "ilka",
+      "type": "mesh",
+      "source": "assets/ilka.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "ILKA.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "ilka2",
+      "type": "mesh",
+      "source": "assets/ilka2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "ILKA2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "menhir",
+      "type": "mesh",
+      "source": "assets/menhir.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MENHIR.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "pano",
+      "type": "tim",
+      "source": "assets/pano.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PANO.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "floor",
+      "type": "tim",
+      "source": "assets/floor.png",
+      "embed": true,
+      "disc": false,
+      "discName": "FLOOR.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 704,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 481,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "whoosh",
+      "type": "vag",
+      "source": "assets/whoosh.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WHOOSH.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "punch",
+      "type": "vag",
+      "source": "assets/punch.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "PUNCH.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "smash",
+      "type": "vag",
+      "source": "assets/smash.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SMASH.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "block",
+      "type": "vag",
+      "source": "assets/block.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BLOCK.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "thud",
+      "type": "vag",
+      "source": "assets/thud.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "THUD.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "gong",
+      "type": "vag",
+      "source": "assets/gong.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GONG.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "ko",
+      "type": "vag",
+      "source": "assets/ko.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KO.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "wind",
+      "type": "vag",
+      "source": "assets/wind.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WIND.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": true
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_MOV.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_SEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}
