@@ -59,6 +59,57 @@ const concat = (...parts) => {
 const decay = (len, k = 1) => (t) => Math.max(0, 1 - t / len) ** k;
 const attackDecay = (len, a = 0.005) => (t) => Math.min(1, t / a) * Math.max(0, 1 - t / len) ** 2;
 
+/** Biquad filters (RBJ cookbook); each call returns a function x -> y with its own state. */
+function biquad(b0, b1, b2, a1, a2) {
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return (x) => {
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    return y;
+  };
+}
+function bandpass(f, q) {
+  const w = (2 * Math.PI * f) / RATE, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+  return biquad(al / a0, 0, -al / a0, (-2 * Math.cos(w)) / a0, (1 - al) / a0);
+}
+function highpass(f, q = 0.707) {
+  const w = (2 * Math.PI * f) / RATE, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
+  return biquad((1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, (-2 * c) / a0, (1 - al) / a0);
+}
+
+/** Referee's whistle of the given length: about 2.75 kHz, trilled by the pea. */
+function whistle(len) {
+  seed = 2001;
+  const n = Math.round(len * RATE);
+  const out = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const trill = Math.sin(2 * Math.PI * 29 * t);
+    ph += (2750 + 140 * trill) / RATE;
+    const env = Math.min(1, t / 0.012) * Math.min(1, (len - t) / 0.03);
+    out[i] = ((Math.sin(2 * Math.PI * ph) * 0.85 + Math.sin(4 * Math.PI * ph) * 0.12) * (0.6 + 0.4 * trill) + noise() * 0.04) * env * 0.5;
+  }
+  return out;
+}
+
+/** Many voices at once: noise through three vowel formants, with a slow flutter. */
+function crowd(seconds, env, s0, level) {
+  seed = s0;
+  const n = Math.round(seconds * RATE);
+  const out = new Float32Array(n);
+  const f1 = bandpass(620, 1.4), f2 = bandpass(1150, 2), f3 = bandpass(2500, 2.5);
+  let lp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const x = noise();
+    const flutter = 0.78 + 0.22 * Math.sin(2 * Math.PI * 5.3 * t) * Math.sin(2 * Math.PI * 3.1 * t + 1);
+    lp += (f1(x) + f2(x) * 0.6 + f3(x) * 0.22 - lp) * 0.5;
+    out[i] = lp * env(t) * level * flutter * 1.8;
+  }
+  return out;
+}
+
 const SOUNDS = {
   // menu cursor: very short soft blip
   menu_move: () => tone(0.05, () => 880, attackDecay(0.05, 0.002), tri).map((s) => s * 0.5),
@@ -382,6 +433,67 @@ const SOUNDS = {
     const out = new Float32Array(len);
     for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
     return out.map((s) => s * 0.55);
+  },
+  // ---- cage football ----
+  // kick of a leather ball: short hollow "thock"
+  kick: () => {
+    seed = 2101;
+    const f = bandpass(1800, 1.2);
+    return tone(0.09, (t) => 190 * Math.pow(0.5, t / 0.09), decay(0.09, 2.5)).map((s, i) => (s * 0.85 + (i < 260 ? f(noise()) * 1.1 * (1 - i / 260) ** 2 : 0)) * 0.72);
+  },
+  // referee's pea whistle: bright tone, trilled by the pea
+  whistle: () => whistle(0.32),
+  // final whistle: two short, one long
+  whistle_end: () => concat(whistle(0.16), new Float32Array(Math.round(0.1 * RATE)), whistle(0.16), new Float32Array(Math.round(0.1 * RATE)), whistle(0.9)),
+  // ball rattles into the net
+  net: () => {
+    seed = 2201;
+    const hp = highpass(1500);
+    const n = Math.round(0.45 * RATE);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      const env = Math.min(1, t / 0.01) * Math.exp(-t * 7) * (0.7 + 0.3 * Math.sin(2 * Math.PI * 38 * t));
+      out[i] = hp(noise()) * env * 0.7;
+    }
+    return out;
+  },
+  // ball against the boards: dull bang, the fence above rattles
+  board: () => {
+    seed = 2301;
+    const bp = bandpass(3200, 2.5);
+    const body = tone(0.5, (t) => 120 * Math.pow(0.7, t / 0.5), decay(0.18, 2));
+    return body.map((s, i) => {
+      const t = i / RATE;
+      const rattle = bp(noise()) * Math.exp(-t * 6) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 27 * t)) * 0.9;
+      return (s * 0.75 + (i < 200 ? noise() * 0.3 * (1 - i / 200) : 0) + rattle) * 0.68;
+    });
+  },
+  // ball against the post: metallic ring
+  post: () => {
+    const parts = [[880, 1], [1243, 0.6], [2110, 0.35], [3020, 0.2]];
+    const n = Math.round(0.8 * RATE);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      let s = 0;
+      parts.forEach(([f, a], k) => { s += Math.sin(2 * Math.PI * f * t) * a * Math.exp(-t * (4 + k * 3)); });
+      out[i] = s * 0.32 * Math.min(1, t / 0.002) + Math.sin(2 * Math.PI * 140 * t) * Math.exp(-t * 30) * 0.4;
+    }
+    return out;
+  },
+  // the spectators cheer: many voices (noise through vowel formants), swells up and fades
+  cheer: () => crowd(2.6, (t) => Math.min(1, t / 0.25) * (t < 1.2 ? 1 : Math.exp(-(t - 1.2) * 1.6)), 2401, 1.0),
+  // "oooh" after a near miss: lower, rising vowel
+  ooh: () => crowd(1.3, (t) => Math.min(1, t / 0.2) * Math.exp(-Math.max(0, t - 0.5) * 2.5), 2501, 0.55),
+  // murmur of the spectators (loop)
+  crowd: () => {
+    const len = Math.round(3 * RATE);
+    const fade = Math.round(0.5 * RATE);
+    const raw = crowd((len + fade) / RATE, (t) => 0.5 + 0.2 * Math.sin(2 * Math.PI * t / 3) + 0.15 * Math.sin(2 * Math.PI * t * 1.7), 2601, 0.3);
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
+    return out;
   },
   // fuse goes in and the power comes back: clunk, rising hum
   power: () => {

@@ -1,0 +1,27 @@
+# kolonie_k materials
+newmtl shirt
+Kd 0.450 0.200 0.600
+
+newmtl trim
+Kd 0.090 0.090 0.100
+
+newmtl shorts
+Kd 0.090 0.090 0.100
+
+newmtl socks
+Kd 0.450 0.200 0.600
+
+newmtl skin
+Kd 0.680 0.460 0.320
+
+newmtl hair
+Kd 0.240 0.140 0.070
+
+newmtl eye
+Kd 0.060 0.050 0.050
+
+newmtl boot
+Kd 0.090 0.090 0.100
+
+newmtl glove
+Kd 0.930 0.930 0.860

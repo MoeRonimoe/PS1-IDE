@@ -1,0 +1,27 @@
+# hafen_a materials
+newmtl shirt
+Kd 0.100 0.200 0.550
+
+newmtl trim
+Kd 0.900 0.900 0.880
+
+newmtl shorts
+Kd 0.900 0.900 0.880
+
+newmtl socks
+Kd 0.100 0.200 0.550
+
+newmtl skin
+Kd 0.860 0.640 0.500
+
+newmtl hair
+Kd 0.780 0.620 0.300
+
+newmtl eye
+Kd 0.060 0.050 0.050
+
+newmtl boot
+Kd 0.090 0.090 0.100
+
+newmtl glove
+Kd 0.930 0.930 0.860

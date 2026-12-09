@@ -5,6 +5,13 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
 ## Neu seit 0.3.0
 
+- Neue Vorlage **Fußball (3D)** „Bolzplatz“: Käfigfußball 5 gegen 5 unter Flutlicht, mitten in einer
+  Zechenstadt (Rundum-Panorama aus Blender). Laufen, Sprinten, Pass, Steilpass, Heber, Schuss mit
+  Kraftanzeige, Direktabnahme, Kopfball, Grätsche (wer nur den Gegner trifft, verursacht einen Freistoß).
+  Ballphysik mit Aufspringen, Bande, Pfosten, Latte und Netz, das sich bei einem Tor ausbeult. Die
+  Mannschafts-KI spielt in einer Formation, der Torwart stellt sich und hechtet. Nach jedem Tor gibt es
+  eine Wiederholung in Zeitlupe aus einer anderen Kamera. Vier Mannschaften, drei Stufen, drei
+  Spielzeiten, zu zweit spielbar. Mit PSYQ oder PSn00bSDK.
 - Neue Vorlage **Prügelspiel (3D)** „Steinkreis“: Zwei Kämpfer (Brann, Steinmetz, und Ilka, Hirtin,
   je in zwei Farben) treten in einem Steinkreis gegeneinander an. Schläge, Tritte, Kombos, Würfe mit
   Befreien, Blocken hoch und tief, Seitschritt, Sprungtritt, Spezialangriffe, Konter, Zeitlupe beim K.O.,

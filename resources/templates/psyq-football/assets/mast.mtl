@@ -1,0 +1,9 @@
+# mast materials
+newmtl steel
+Kd 0.420 0.440 0.480
+
+newmtl dark
+Kd 0.160 0.170 0.190
+
+newmtl lamp
+Kd 1.000 1.000 0.940

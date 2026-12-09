@@ -1,0 +1,19 @@
+{
+  "name": "Fußball (3D)",
+  "description": "Käfigfußball 5 gegen 5 unter Flutlicht in einer Zechenstadt: Spieler mit 9 Bones und weich überblendeten Posen, Ballphysik mit Aufspringen, Bande, Pfosten und Netz, Mannschafts-KI mit Formation, Torwart mit Hechtsprung, Pass, Steilpass, Heber, Schuss mit Kraft, Grätsche. Nach jedem Tor eine Wiederholung in Zeitlupe. Der Hintergrund ist ein 360°-Panorama aus Blender. 4 Mannschaften, 3 Stufen, 2 Spieler; Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, Panorama, Sound, Musik).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 10,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "pano"
+  ]
+}

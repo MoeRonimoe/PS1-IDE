@@ -1,0 +1,530 @@
+{
+  "assets": [
+    {
+      "id": "hafen_a",
+      "type": "mesh",
+      "source": "assets/hafen_a.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "HAFENA.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "hafen_b",
+      "type": "mesh",
+      "source": "assets/hafen_b.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "HAFENB.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "hafen_k",
+      "type": "mesh",
+      "source": "assets/hafen_k.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "HAFENK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "zeche_a",
+      "type": "mesh",
+      "source": "assets/zeche_a.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "ZECHEA.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "zeche_b",
+      "type": "mesh",
+      "source": "assets/zeche_b.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "ZECHEB.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "zeche_k",
+      "type": "mesh",
+      "source": "assets/zeche_k.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "ZECHEK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "kolonie_a",
+      "type": "mesh",
+      "source": "assets/kolonie_a.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KOLONIEA.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "kolonie_b",
+      "type": "mesh",
+      "source": "assets/kolonie_b.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KOLONIEB.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "kolonie_k",
+      "type": "mesh",
+      "source": "assets/kolonie_k.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KOLONIEK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "bahnhof_a",
+      "type": "mesh",
+      "source": "assets/bahnhof_a.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BAHNHOFA.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "bahnhof_b",
+      "type": "mesh",
+      "source": "assets/bahnhof_b.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BAHNHOFB.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "bahnhof_k",
+      "type": "mesh",
+      "source": "assets/bahnhof_k.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BAHNHOFK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "ball",
+      "type": "mesh",
+      "source": "assets/ball.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BALL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "goal",
+      "type": "mesh",
+      "source": "assets/goal_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GOAL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": true,
+        "bones": false,
+        "frames": "sequence"
+      }
+    },
+    {
+      "id": "mast",
+      "type": "mesh",
+      "source": "assets/mast.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MAST.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "none",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none"
+      }
+    },
+    {
+      "id": "pano",
+      "type": "tim",
+      "source": "assets/pano.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PANO.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "pitch",
+      "type": "tim",
+      "source": "assets/pitch.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PITCH.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 704,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 481,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "ads",
+      "type": "tim",
+      "source": "assets/ads.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ADS.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 256,
+        "clutX": 0,
+        "clutY": 482,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false,
+        "multiPage": false
+      }
+    },
+    {
+      "id": "glow",
+      "type": "tim",
+      "source": "assets/glow.png",
+      "embed": true,
+      "disc": false,
+      "discName": "GLOW.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "manual",
+        "x": 448,
+        "y": 256,
+        "clutX": 0,
+        "clutY": 483,
+        "transparency": "none",
+        "semiTransparent": true,
+        "dither": true,
+        "multiPage": false
+      }
+    },
+    {
+      "id": "kick",
+      "type": "vag",
+      "source": "assets/kick.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KICK.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "whistle",
+      "type": "vag",
+      "source": "assets/whistle.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WHISTLE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "whistle_end",
+      "type": "vag",
+      "source": "assets/whistle_end.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WHISTLEE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "net",
+      "type": "vag",
+      "source": "assets/net.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "NET.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "board",
+      "type": "vag",
+      "source": "assets/board.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BOARD.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "post",
+      "type": "vag",
+      "source": "assets/post.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POST.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "cheer",
+      "type": "vag",
+      "source": "assets/cheer.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "CHEER.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "ooh",
+      "type": "vag",
+      "source": "assets/ooh.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "OOH.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": false
+      }
+    },
+    {
+      "id": "crowd",
+      "type": "vag",
+      "source": "assets/crowd.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "CROWD.VAG",
+      "options": {
+        "rate": 11025,
+        "loop": true
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENUMOVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENUSELE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

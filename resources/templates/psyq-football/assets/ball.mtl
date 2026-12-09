@@ -1,0 +1,6 @@
+# ball materials
+newmtl white
+Kd 0.950 0.950 0.930
+
+newmtl black
+Kd 0.100 0.100 0.120

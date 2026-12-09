@@ -533,6 +533,147 @@ function menhir() {
   return o;
 }
 
+/**
+ * Footballer for the cage football template: 9 bones (groups in this order: hips, torso, head,
+ * arm_l, arm_r, thigh_l, shin_l, thigh_r, shin_r). p: shirt, trim, shorts, socks, skin, hair, eye;
+ * keeper: long sleeves and big gloves.
+ */
+function kicker(name, p) {
+  const o = new Obj(name)
+    .material('shirt', p.shirt)
+    .material('trim', p.trim)
+    .material('shorts', p.shorts)
+    .material('socks', p.socks)
+    .material('skin', p.skin)
+    .material('hair', p.hair)
+    .material('eye', p.eye || [0.06, 0.05, 0.05])
+    .material('boot', [0.09, 0.09, 0.1])
+    .material('glove', [0.93, 0.93, 0.86]);
+  const sleeve = p.keeper ? 'shirt' : 'skin';
+  o.scope = 'hips';
+  o.group('hips');
+  box(o, [0, 0.915, 0], [0.34, 0.19, 0.22], { front: 'shorts', back: 'shorts', left: 'shorts', right: 'shorts', bottom: 'shorts' }, { taper: [1.04, 1.04] });
+  o.scope = 'torso';
+  o.group('torso');
+  box(o, [0, 1.2, 0], [0.36, 0.38, 0.21], { front: 'shirt', back: 'shirt', left: 'shirt', right: 'shirt', top: 'shirt' }, { taper: [1.18, 1.05] });
+  box(o, [0, 1.385, -0.03], [0.16, 0.012, 0.1], { top: 'trim' });                   // collar
+  box(o, [0, 1.42, 0], [0.11, 0.06, 0.1], { front: 'skin', back: 'skin', left: 'skin', right: 'skin' });
+  box(o, [0, 1.235, 0.108], [0.13, 0.15, 0.008], { back: 'trim' });                  // number patch
+  o.scope = 'head';
+  o.group('head');
+  box(o, [0, 1.555, 0.005], [0.18, 0.22, 0.2], { front: 'skin', left: 'skin', right: 'skin', bottom: 'skin', back: 'hair' }, { taper: [0.92, 0.92] });
+  box(o, [0, 1.675, 0.015], [0.18, 0.04, 0.2], { top: 'hair', front: 'hair', back: 'hair', left: 'hair', right: 'hair' }, { taper: [0.85, 0.85] });   // hair on top
+  box(o, [-0.04, 1.565, -0.098], [0.035, 0.022, 0.008], { front: 'eye' });
+  box(o, [0.04, 1.565, -0.098], [0.035, 0.022, 0.008], { front: 'eye' });
+  for (const [side, s] of [['l', -1], ['r', 1]]) {
+    o.scope = 'arm_' + side;
+    o.group('arm_' + side);
+    box(o, [s * 0.225, 1.315, 0], [0.1, 0.15, 0.11], { front: 'shirt', back: 'shirt', left: 'shirt', right: 'shirt', top: 'shirt' }, { taper: [0.95, 1] });
+    box(o, [s * 0.235, 1.08, 0], [0.075, 0.32, 0.085], { front: sleeve, back: sleeve, left: sleeve, right: sleeve }, { taper: [1.1, 1.1] });
+    if (p.keeper) box(o, [s * 0.24, 0.885, -0.005], [0.11, 0.1, 0.11], { front: 'glove', back: 'glove', left: 'glove', right: 'glove', bottom: 'glove' });
+    else box(o, [s * 0.24, 0.89, 0], [0.07, 0.08, 0.08], { front: 'skin', back: 'skin', left: 'skin', right: 'skin', bottom: 'skin' });
+  }
+  for (const [side, s] of [['l', -1], ['r', 1]]) {
+    o.scope = 'thigh_' + side;
+    o.group('thigh_' + side);
+    box(o, [s * 0.095, 0.79, 0], [0.145, 0.12, 0.16], { front: 'shorts', back: 'shorts', left: 'shorts', right: 'shorts', bottom: 'shorts' });
+    box(o, [s * 0.095, 0.615, 0], [0.12, 0.24, 0.13], { front: 'skin', back: 'skin', left: 'skin', right: 'skin' }, { taper: [1.1, 1.1] });
+    o.scope = 'shin_' + side;
+    o.group('shin_' + side);
+    box(o, [s * 0.095, 0.3, 0.005], [0.105, 0.4, 0.115], { front: 'socks', back: 'socks', left: 'socks', right: 'socks' }, { taper: [1.12, 1.12] });
+    box(o, [s * 0.095, 0.045, -0.035], [0.11, 0.09, 0.25], { front: 'boot', back: 'boot', left: 'boot', right: 'boot', bottom: 'boot', top: 'boot' }, { taper: [1, 0.9] });
+  }
+  return o;
+}
+
+const SKIN = { light: [0.86, 0.64, 0.5], tan: [0.68, 0.46, 0.32], dark: [0.38, 0.24, 0.16] };
+const HAIR = { brown: [0.24, 0.14, 0.07], black: [0.06, 0.05, 0.05], blond: [0.78, 0.62, 0.3], red: [0.55, 0.2, 0.06] };
+const WHITE = [0.9, 0.9, 0.88];
+const BLACK = [0.09, 0.09, 0.1];
+/* the four teams: shirt, trim, shorts, socks; keeper shirt; two looks for the field players */
+const TEAMS = {
+  hafen: { shirt: [0.1, 0.2, 0.55], trim: WHITE, shorts: WHITE, socks: [0.1, 0.2, 0.55], keeper: [0.95, 0.5, 0.08], looks: [['light', 'blond'], ['tan', 'black']] },
+  zeche: { shirt: [0.95, 0.76, 0.08], trim: BLACK, shorts: BLACK, socks: [0.95, 0.76, 0.08], keeper: [0.42, 0.44, 0.5], looks: [['light', 'brown'], ['dark', 'black']] },
+  kolonie: { shirt: [0.12, 0.5, 0.24], trim: WHITE, shorts: WHITE, socks: WHITE, keeper: [0.45, 0.2, 0.6], looks: [['tan', 'brown'], ['light', 'red']] },
+  bahnhof: { shirt: [0.78, 0.1, 0.1], trim: WHITE, shorts: BLACK, socks: [0.78, 0.1, 0.1], keeper: [0.35, 0.68, 0.9], looks: [['dark', 'black'], ['light', 'brown']] },
+};
+function teamModels() {
+  const out = {};
+  for (const [team, t] of Object.entries(TEAMS)) {
+    t.looks.forEach(([skin, hair], i) => {
+      const n = `${team}_${'ab'[i]}`;
+      out[n] = () => kicker(n, { shirt: t.shirt, trim: t.trim, shorts: t.shorts, socks: t.socks, skin: SKIN[skin], hair: HAIR[hair] });
+    });
+    const k = `${team}_k`;
+    out[k] = () => kicker(k, { keeper: true, shirt: t.keeper, trim: BLACK, shorts: BLACK, socks: t.keeper, skin: SKIN[t.looks[0][0]], hair: HAIR[t.looks[0][1]] });
+  }
+  return out;
+}
+
+/** Ball: icosahedron (20 faces), five of them black, radius 11 cm. */
+function ball() {
+  const o = new Obj('ball').material('white', [0.95, 0.95, 0.93]).material('black', [0.1, 0.1, 0.12]);
+  const t = (1 + Math.sqrt(5)) / 2;
+  const r = 0.11 / Math.sqrt(1 + t * t);
+  const V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]
+    .map((v) => v.map((x) => x * r));
+  const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+    [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const dark = new Set([0, 7, 10, 13, 16]);
+  F.forEach((f, i) => o.poly(f.map((k) => V[k]), { inside: [0, 0, 0], mat: dark.has(i) ? 'black' : 'white' }));
+  return o;
+}
+
+/**
+ * Goal (3 m wide, 2 m high, 1 m deep): the goal line lies on x = 0, the net reaches to +x.
+ * Two frames for a vertex animation: 0 = still, 1 = net bulging after a goal.
+ */
+function goal(f) {
+  const o = new Obj(`goal_0${f + 1}`)
+    .material('post', [0.95, 0.95, 0.95])
+    .material('frame', [0.35, 0.36, 0.38])
+    .material('net', [0.5, 0.5, 0.52], 0.5);
+  o.mtlName = 'goal';
+  const W = 1.5, H = 2.0, D = 1.0;
+  box(o, [0, H / 2, -W], [0.08, H, 0.08], { front: 'post', back: 'post', left: 'post', right: 'post' });
+  box(o, [0, H / 2, W], [0.08, H, 0.08], { front: 'post', back: 'post', left: 'post', right: 'post' });
+  box(o, [0, H + 0.04, 0], [0.08, 0.08, 2 * W + 0.08], 'post');
+  box(o, [D, H / 2, -W], [0.04, H, 0.04], { front: 'frame', back: 'frame', left: 'frame', right: 'frame' });
+  box(o, [D, H / 2, W], [0.04, H, 0.04], { front: 'frame', back: 'frame', left: 'frame', right: 'frame' });
+  box(o, [D / 2, H, -W], [D, 0.04, 0.04], { top: 'frame', bottom: 'frame', front: 'frame', back: 'frame' });
+  box(o, [D / 2, H, W], [D, 0.04, 0.04], { top: 'frame', bottom: 'frame', front: 'frame', back: 'frame' });
+  box(o, [D, H, 0], [0.04, 0.04, 2 * W], { top: 'frame', bottom: 'frame', left: 'frame', right: 'frame' });
+  // net: back 4 x 2, sides 2 x 2, roof 2 x 4; the inner points of the back bulge out
+  const bulge = f ? 0.38 : 0;
+  const back = (i, j) => {
+    const z = -W + (i / 4) * 2 * W, y = (j / 2) * H;
+    const inner = i > 0 && i < 4 && j > 0 && j < 2;
+    return [D + (inner ? bulge : (i > 0 && i < 4 && j === 1) ? bulge * 0.5 : 0), y, z];
+  };
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++)
+    o.poly([back(i, j), back(i + 1, j), back(i + 1, j + 1), back(i, j + 1)], { mat: 'net' });
+  for (const s of [-1, 1]) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const P = (a, b) => [(a / 2) * D, (b / 2) * H, s * W];
+    o.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], { mat: 'net' });
+  }
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) {
+    const P = (a, b) => [(a / 2) * D, H, -W + (b / 4) * 2 * W];
+    o.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], { mat: 'net' });
+  }
+  return o;
+}
+
+/** Floodlight mast, 12 m: pole, platform and a head with six lamps facing -z. */
+function mast() {
+  const o = new Obj('mast').material('steel', [0.42, 0.44, 0.48]).material('dark', [0.16, 0.17, 0.19]).material('lamp', [1, 1, 0.94]);
+  box(o, [0, 6, 0], [0.28, 12, 0.28], 'steel', { taper: [0.6, 0.6] });
+  box(o, [0, 11.4, 0.1], [2.2, 0.12, 0.6], 'dark');
+  box(o, [0, 12.1, 0], [2.4, 1.2, 0.3], { back: 'dark', left: 'dark', right: 'dark', top: 'dark', bottom: 'dark', front: 'dark' });
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++)
+    box(o, [-0.75 + i * 0.75, 11.8 + j * 0.6, -0.16], [0.6, 0.48, 0.03], { front: 'lamp' });
+  return o;
+}
+
 /** Big old brass key (shown enlarged, so it can be seen on the floor). */
 function key() {
   const o = new Obj('key').material('brass', [0.9, 0.68, 0.2]).material('brass2', [0.6, 0.42, 0.1]);
@@ -737,6 +878,10 @@ const MODELS = {
   crate,
   platform,
   flag: () => Array.from({ length: 8 }, (_, f) => flag(f, 8)),
+  ...teamModels(),
+  ball,
+  goal: () => [goal(0), goal(1)],
+  mast,
 };
 
 const outDir = process.argv[2];
