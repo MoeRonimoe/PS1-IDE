@@ -166,7 +166,7 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
 }
 
 /** Library modules (resources/lib/ps1lib) and the modules each one needs. */
-const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'], level: ['r3d'] };
 
 /**
  * Copy ps1lib modules (plus dependencies) into <project>/src/ps1lib.

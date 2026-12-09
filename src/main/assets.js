@@ -8,6 +8,7 @@ const { decodePng } = require('./convert/png');
 const { encodeTim, readTimHeader, halfwordsFor, tpageSpan, rectsOverlap, vramWarnings, VRAM_W, VRAM_H } = require('./convert/tim');
 const media = require('./convert/media');
 const objconv = require('./convert/obj');
+const levelconv = require('./convert/level');
 
 const CONVERTER_VERSION = 1;
 // bump per type when its converter output changes (xa 2: interleaved sectors)
@@ -25,6 +26,7 @@ const TYPES = {
   xa: { label: 'Musik → XA', ext: 'xa', inputs: [...AUDIO_EXT, '.xa'], passthrough: '.xa', embed: false, disc: true, discOnly: true },
   str: { label: 'Video → STR', ext: 'str', inputs: [...VIDEO_EXT, '.str'], passthrough: '.str', embed: false, disc: true, discOnly: true },
   mesh: { label: '3D-Modell (OBJ) → PSM', ext: 'psm', inputs: [...MODEL_EXT, '.psm'], passthrough: '.psm', embed: true, disc: false },
+  level: { label: 'Level (OBJ mit Sektoren) → LVL', ext: 'lvl', inputs: [...MODEL_EXT, '.lvl'], passthrough: '.lvl', embed: true, disc: false },
   raw: { label: 'Binärdatei', ext: null, inputs: [], passthrough: '*', embed: true, disc: false },
 };
 
@@ -34,6 +36,7 @@ const DEFAULT_OPTIONS = {
   xa: { rate: 37800, channels: 2, file: 1, channel: 0 },
   str: { width: 320, height: 240, fps: 15, speed: 2, rate: 37800, channels: 2, codec: 'v2' },
   mesh: { ...objconv.DEFAULT_MESH_OPTIONS },
+  level: { ...levelconv.DEFAULT_LEVEL_OPTIONS },
   raw: {},
 };
 
@@ -44,6 +47,7 @@ function suggestType(file) {
   if (ext === '.xa') return 'xa';
   if (VIDEO_EXT.includes(ext) || ext === '.str') return 'str';
   if (MODEL_EXT.includes(ext) || ext === '.psm') return 'mesh';
+  if (ext === '.lvl') return 'level';
   if (AUDIO_EXT.includes(ext)) return 'vag';
   return 'raw';
 }
@@ -259,6 +263,44 @@ async function convertMesh(project, asset, options, out, ctx) {
   return info;
 }
 
+/** Convert an OBJ with one object/group per sector to LVL1 (meshes, collision, PVS). */
+async function convertLevel(project, asset, options, out, ctx) {
+  const { dir, config } = project;
+  const src = path.join(dir, asset.source);
+  const obj = objconv.parseObj(await fsp.readFile(src, 'utf8'));
+  const materials = {};
+  for (const lib of obj.mtllibs) {
+    const file = path.join(path.dirname(src), lib);
+    if (fs.existsSync(file)) Object.assign(materials, objconv.parseMtl(await fsp.readFile(file, 'utf8')));
+  }
+  let texture = null;
+  if (options.texture) {
+    const t = config.assets.find((a) => a.id === options.texture);
+    if (!t || t.type !== 'tim') throw new Error(`Textur „${options.texture}“ ist kein Bild-Asset (TIM) dieses Projekts.`);
+    const file = path.join(dir, t.source);
+    if (isPassthrough(t)) {
+      const meta = timMetaFromFile(await fsp.readFile(file));
+      texture = { width: meta.width, height: meta.height };
+    } else {
+      texture = await decodeImage(file, ctx.decodeImage);
+    }
+  }
+  const { buffer, info } = await levelconv.buildLevel(obj, options, { materials, texture, signal: ctx.signal });
+  await fsp.writeFile(out, buffer);
+  return info;
+}
+
+function levelMetaFromFile(buf) {
+  const lv = levelconv.readLevel(buf);
+  return {
+    sectors: lv.sectors.map((s, i) => ({ name: `sektor${i}`, faces: s.faces, vertices: Math.max(0, ...s.chunks.map((c) => (c.mesh.frames[0] || []).length)), chunks: s.chunks.length, radius: s.radius, visible: s.visible.length })),
+    faces: lv.sectors.reduce((n, s) => n + s.faces, 0),
+    floors: lv.floors.length,
+    walls: lv.walls.length,
+    warnings: [],
+  };
+}
+
 function psmMetaFromFile(buf) {
   const m = objconv.readPsm(buf);
   return { vertices: m.frames[0] ? m.frames[0].length : 0, faces: m.faces.length, frames: m.frames.length, bones: m.bones.map((b, i) => ({ name: `bone${i}`, ...b })), radius: m.radius, warnings: [] };
@@ -326,7 +368,7 @@ async function processAssets(project, ctx = {}) {
     if (asset.type === 'tim' && !isPassthrough(asset) && placement.has(asset.id)) {
       options = { ...options, ...placement.get(asset.id) };
     }
-    const deps = asset.type === 'mesh' && !isPassthrough(asset) ? meshDeps(dir, asset, config).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null])) : undefined;
+    const deps = (asset.type === 'mesh' || asset.type === 'level') && !isPassthrough(asset) ? meshDeps(dir, asset, config).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null])) : undefined;
     const key = JSON.stringify({ v: TYPE_VERSION[asset.type] || CONVERTER_VERSION, type: asset.type, options, stamp, deps });
     const old = await readMeta(dir, asset);
 
@@ -335,6 +377,7 @@ async function processAssets(project, ctx = {}) {
       if (asset.type === 'tim') Object.assign(meta, timMetaFromFile(await fsp.readFile(src)));
       if (asset.type === 'str') Object.assign(meta, media.inspectStr(await fsp.readFile(src), guessStrSector(stamp.size)));
       if (asset.type === 'mesh') Object.assign(meta, psmMetaFromFile(await fsp.readFile(src)));
+      if (asset.type === 'level') Object.assign(meta, levelMetaFromFile(await fsp.readFile(src)));
       results.push({ asset, file: out, meta });
       continue;
     }
@@ -355,6 +398,12 @@ async function processAssets(project, ctx = {}) {
     } else if (asset.type === 'mesh') {
       const info = await convertMesh(project, asset, options, out, ctx);
       meta = { ...meta, ...info };
+      for (const w of info.warnings) log(`  Warnung (${asset.id}): ${w}\n`);
+    } else if (asset.type === 'level') {
+      const info = await convertLevel(project, asset, options, out, ctx);
+      meta = { ...meta, ...info };
+      const pvs = info.pvs ? `, PVS: im Schnitt ${info.pvs.avg} von ${info.sectors.length} Sektoren sichtbar (${info.pvs.samples} Blickpunkte)` : '';
+      log(`    ${info.sectors.length} Sektoren, ${info.faces} Flächen, ${info.floors} Boden- und ${info.walls} Wandstücke${pvs}, ${(info.ms / 1000).toFixed(1)} s\n`);
       for (const w of info.warnings) log(`  Warnung (${asset.id}): ${w}\n`);
     } else {
       const exe = ctx.tools && ctx.tools.psxavenc;
@@ -429,6 +478,16 @@ function generateHeader(results) {
           L.push(`#define ${M}_BONE_${n} ${i}`);
         });
       }
+      if (asset.type === 'level' && meta.sectors) {
+        L.push(`#define ${M}_SECTORS ${meta.sectors.length}`);
+        const names = new Set();
+        meta.sectors.forEach((s, i) => {
+          let n = cIdent(s.name).toUpperCase();
+          while (names.has(n)) n += '_';
+          names.add(n);
+          L.push(`#define ${M}_SECTOR_${n} ${i}`);
+        });
+      }
       L.push('');
     }
   }
@@ -471,6 +530,9 @@ function describe(asset, meta) {
   if (asset.type === 'vag') return ` -> VAG ${asset.options.rate || ''} Hz`;
   if (asset.type === 'xa') return ` -> XA ${asset.options.rate} Hz, ${asset.options.channels} ch, file ${asset.options.file}, channel ${asset.options.channel}` + (meta.seconds ? `, ${meta.seconds} s` : '');
   if (asset.type === 'str') return ` -> STR ${meta.width || asset.options.width}x${meta.height || asset.options.height}, ${meta.frames || '?'} frames`;
+  if (asset.type === 'level' && meta.sectors) {
+    return ` -> LVL ${meta.sectors.length} sectors, ${meta.faces} faces, ${meta.floors} floors, ${meta.walls} walls`;
+  }
   if (asset.type === 'mesh' && meta.faces !== undefined) {
     return ` -> PSM ${meta.faces} faces, ${meta.vertices} vertices` + (meta.frames > 1 ? `, ${meta.frames} frames` : '') + ((meta.bones || []).length ? `, ${meta.bones.length} bones` : '');
   }

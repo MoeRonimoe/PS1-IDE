@@ -49,6 +49,10 @@ function usageCode(a) {
         : `r3d_draw_mesh(&${a.id}Mesh, &pos, &rot);         /* jeden Frame */`;
     return `#include "ps1lib/r3d.h"\nstatic Mesh ${a.id}Mesh;\nmesh_load(&${a.id}Mesh, ASSET_${M});              /* einmal */${tex}\n${draw}`;
   }
+  if (a.type === 'level' && a.embed) {
+    const tex = a.options.texture ? `&${a.options.texture}Tex` : '0';
+    return `#include "ps1lib/level.h"\nstatic Level ${a.id};\nlevel_load(&${a.id}, ASSET_${M}, ${tex});   /* einmal; Textur vorher mit gfx_load_tim laden */\nlevel_move(&${a.id}, &body, dx, dz);          /* Bewegung mit Kollision, body.sector = Sektor */\nlevel_draw(&${a.id}, body.sector);            /* jeden Frame: nur die von dort sichtbaren Sektoren */`;
+  }
   if (a.type === 'str') return `static const VideoFile ${a.id}Video = VIDEO_${M};   /* ps1lib/video.h, Größe und Bildanzahl automatisch */\nvideo_play(&${a.id}Video, PADRdown | PADstart);    /* X oder START bricht ab */`;
   return a.embed ? `extern: ASSET_${M} (Daten), ASSET_${M}_SIZE (Größe in Byte)` : `/* Auf der CD: DISC_${M} */`;
 }
@@ -154,6 +158,30 @@ function render(el, id) {
         checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v)),
         checkbox(Boolean(opts.bones), 'OBJ-Objekte/Gruppen als Bones', (v) => set('options.bones', v))),
       h('small', { class: 'muted' }, 'Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest. Unterteilen: große Flächen (Böden, Plattformen) werden zu Stücken mit höchstens dieser Kantenlänge – sonst verschwindet eine Fläche ganz, sobald eine Ecke hinter der Kamera liegt, und Texturen verziehen sich stärker.'),
+    );
+  }
+
+  if (a.type === 'level' && !/\.lvl$/i.test(a.source)) {
+    const textures = project.config.assets.filter((x) => x.type === 'tim');
+    typeFields.push(
+      h('div', { class: 'grid4' },
+        field('Skalierung', number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), 'OBJ-Einheit → PS1-Einheiten (128 = 1 m)'),
+        field('Achsen', select(opts.axis, [['y-up', 'Y oben (Blender u. a.)'], ['none', 'unverändert']], (v) => set('options.axis', v))),
+        field('Textur', select(opts.texture || '', [['', 'keine (Materialfarben)'], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v))),
+        field('Flächen unterteilen', number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 64 }), 'max. Kantenlänge, 0 = aus')),
+      h('div', { class: 'grid4' },
+        field('Beleuchtung', select(opts.lighting, [['baked', 'eingebacken'], ['none', 'keine (Vertex-Farben)']], (v) => set('options.lighting', v))),
+        field('Schattierung', select(opts.shading, [['smooth', 'weich (Gouraud)'], ['flat', 'flach']], (v) => set('options.shading', v))),
+        field('Umgebungslicht %', number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
+        field('Augenhöhe', number(opts.eyeHeight, (v) => set('options.eyeHeight', v), { min: 16, step: 8 }), 'PS1-Einheiten über dem Boden')),
+      h('div', { class: 'grid4' },
+        field('Sichtbarkeit', select(opts.quality, [['fast', 'schnell'], ['normal', 'normal'], ['fine', 'genau']], (v) => set('options.quality', v)), 'Blickpunkte und Auflösung'),
+        field('Sichtweite', number(opts.viewDistance || 0, (v) => set('options.viewDistance', v), { min: 0, step: 512 }), '0 = unbegrenzt'),
+        field('Teilstücke', number(opts.chunk ?? 1024, (v) => set('options.chunk', v), { min: 0, step: 256 }), 'Kantenlänge, 0 = ganze Sektoren')),
+      h('div', { class: 'checks' },
+        checkbox(opts.pvs !== false, 'Sichtbarkeit vorberechnen (PVS)', (v) => set('options.pvs', v)),
+        checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v))),
+      h('small', { class: 'muted' }, 'Jedes Objekt bzw. jede Gruppe der OBJ wird ein Sektor (Raum, Gang, Hof …). Beim Konvertieren rechnet die IDE von vielen Punkten jedes Sektors aus, welche anderen Sektoren man von dort sehen kann; im Spiel werden nur diese gezeichnet. Flächen mit nach oben zeigender Normale sind Boden, steile Flächen Wände. Materialnamen: „collision…“ = unsichtbar, aber fest; „deko…“ = sichtbar, aber nicht fest; durchsichtige Materialien verdecken nichts.'),
     );
   }
 
@@ -265,6 +293,23 @@ function render(el, id) {
       if (m.size || p.size) rows.push(['Dateigröße', formatBytes(m.size || p.size)]);
       preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
       for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
+    } else if (a.type === 'level') {
+      if (!p.level) {
+        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+        return;
+      }
+      preview.append(levelMap(p.level));
+      const rows = [
+        ['Sektoren', String(p.level.sectors.length)],
+        ['Flächen', String(m.faces ?? p.level.sectors.reduce((n, s) => n + s.faces, 0))],
+        ['Kollision', `${m.floors ?? p.level.floors.length} Bodendreiecke, ${m.walls ?? p.level.walls.length} Wandstücke` + (m.grid ? `, Raster ${m.grid.w} × ${m.grid.h} (${m.grid.cell})` : '')],
+      ];
+      if (m.pvs) rows.push(['Sichtbarkeit', `im Schnitt ${m.pvs.avg}, höchstens ${m.pvs.max} Sektoren (${m.pvs.samples} Blickpunkte)`]);
+      if (m.ms) rows.push(['Rechenzeit', `${(m.ms / 1000).toFixed(1)} s`]);
+      preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
+      const big = (m.sectors || []).filter((s) => s.vertices > 1536);
+      if (big.length) preview.append(h('div', { class: 'warn-box' }, icon('warn'), `Mehr als 1536 Vertices: ${big.map((s) => s.name).join(', ')}`));
+      for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
     } else {
       const rows = [];
       if (m.size) rows.push(['Größe', formatBytes(m.size)]);
@@ -279,6 +324,83 @@ function render(el, id) {
 
   const off = bus.on('assetsConverted', () => refreshPage('asset:' + currentId));
   return off;
+}
+
+/** Top-down map of a level: floors per sector, walls; hovering a sector shows what is visible from there. */
+function levelMap(lv) {
+  const S = 360;
+  const canvas = h('canvas', { width: S, height: S, class: 'level-map', title: 'Maus über einen Sektor: sichtbare Sektoren' });
+  const label = h('div', { class: 'muted' }, 'Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).');
+  const ctx = canvas.getContext('2d');
+  let x0 = Infinity;
+  let z0 = Infinity;
+  let x1 = -Infinity;
+  let z1 = -Infinity;
+  for (const f of lv.floors) {
+    for (const [x, z] of f.v) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      z0 = Math.min(z0, z);
+      z1 = Math.max(z1, z);
+    }
+  }
+  if (!Number.isFinite(x0)) return h('div', { class: 'muted' }, 'Keine Bodenflächen.');
+  const scale = (S - 16) / Math.max(x1 - x0, z1 - z0, 1);
+  // PS1 z points away from the viewer: north (= -OBJ z) up
+  const px = (x) => 8 + (x - x0) * scale;
+  const pz = (z) => 8 + (z1 - z) * scale;
+  const hue = (i) => (i * 137.5) % 360;
+  let hover = -1;
+  const draw = () => {
+    ctx.fillStyle = '#101418';
+    ctx.fillRect(0, 0, S, S);
+    const vis = hover >= 0 ? new Set(lv.sectors[hover].visible) : null;
+    for (const f of lv.floors) {
+      const lit = !vis || vis.has(f.s);
+      ctx.fillStyle = `hsl(${hue(f.s)}, ${lit ? 45 : 10}%, ${f.s === hover ? 62 : lit ? 42 : 16}%)`;
+      ctx.beginPath();
+      ctx.moveTo(px(f.v[0][0]), pz(f.v[0][1]));
+      ctx.lineTo(px(f.v[1][0]), pz(f.v[1][1]));
+      ctx.lineTo(px(f.v[2][0]), pz(f.v[2][1]));
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#e8e2d0';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (const [ax, az, bx, bz] of lv.walls) {
+      ctx.moveTo(px(ax), pz(az));
+      ctx.lineTo(px(bx), pz(bz));
+    }
+    ctx.stroke();
+  };
+  const inside = (f, x, z) => {
+    const [a, b, c] = f.v;
+    const e = (p, q) => (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]);
+    return e(a, b) >= 0 && e(b, c) >= 0 && e(c, a) >= 0;
+  };
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - r.left) / r.width) * S;
+    const cy = ((e.clientY - r.top) / r.height) * S;
+    const x = (cx - 8) / scale + x0;
+    const z = z1 - (cy - 8) / scale;
+    const f = lv.floors.find((fl) => inside(fl, x, z));
+    const s = f ? f.s : -1;
+    if (s === hover) return;
+    hover = s;
+    label.textContent = s >= 0 ? `${lv.sectors[s].name}: sieht ${lv.sectors[s].visible.length} von ${lv.sectors.length} Sektoren, ${lv.sectors[s].faces} Flächen` : 'Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).';
+    draw();
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hover = -1;
+    draw();
+  });
+  draw();
+  return h('div', null, canvas, label);
 }
 
 /** Small software renderer for PSM meshes: painter's algorithm, baked colours, drag to rotate, plays vertex animation. */

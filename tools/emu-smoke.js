@@ -43,7 +43,8 @@ async function main() {
   const toolchain = new Toolchain(settings);
   const project = await loadProject(path.resolve(projectDir));
   const builder = new Builder({ toolchain, resourcesDir: path.join(__dirname, '..', 'resources') });
-  const res = await builder.build(project, { log: () => {} });
+  const buildConfig = process.argv.includes('--release') ? 'release' : 'debug';
+  const res = await builder.build(project, { log: () => {}, buildConfig });
   if (!res.ok) throw new Error('Build fehlgeschlagen:\n' + res.diagnostics.map((d) => d.message).join('\n'));
 
   const emu = arg('--emu') || toolchain.require(['pcsxredux']).pcsxredux;

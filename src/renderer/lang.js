@@ -6,10 +6,10 @@ import { confirm, toast } from './dialogs.js';
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
   r3d: 'ps1lib/r3d.h', skel: 'ps1lib/skel.h', hud: 'ps1lib/hud.h', music: 'ps1lib/music.h', video: 'ps1lib/video.h', card: 'ps1lib/card.h',
-  disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h', pano: 'ps1lib/pano.h',
+  disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h', pano: 'ps1lib/pano.h', level: 'ps1lib/level.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'], level: ['r3d'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();
@@ -79,8 +79,20 @@ const PS1LIB = [
   ['pano_draw', 'void', 'Pano *p', 'Panorama passend zur aktuellen r3d-Kamera ganz hinten in die OT legen (nach dem Setzen der Kamera).', 'ps1lib/pano.h'],
   ['pano_fill_colors', 'void', 'Pano *p, u_char tr, u_char tg, u_char tb, u_char br, u_char bg, u_char bb', 'Farben über und unter dem Bild festlegen (sonst Mittel der obersten/untersten Zeile).', 'ps1lib/pano.h'],
   ['pano_horizon_y', 'int', 'void', 'Höhe des Horizonts auf dem Bildschirm für die aktuelle Kamera.', 'ps1lib/pano.h'],
+  ['level_load', 'int', 'Level *l, u_long *data, const GfxTexture *tex', 'Level-Asset (OBJ mit Sektoren, z. B. ASSET_KARTE) laden. tex = Textur aller Sektoren oder 0. 0 = ok.', 'ps1lib/level.h'],
+  ['level_draw', 'int', 'Level *l, int sector', 'Nur die Sektoren zeichnen, die man von sector aus sehen kann (PVS). sector < 0: alle. Liefert die Flächenzahl.', 'ps1lib/level.h'],
+  ['level_sector_visible', 'int', 'const Level *l, int from, int to', 'Ist von Sektor from aus etwas in Sektor to sichtbar? (vorberechnet) – z. B. Gegner nur dann zeichnen.', 'ps1lib/level.h'],
+  ['level_floor', 'int', 'const Level *l, long x, long z, long ymin, long *floorY', 'Höchster Boden unter (x, z), der nicht über ymin liegt (y nach unten). Liefert den Sektor oder -1.', 'ps1lib/level.h'],
+  ['level_sector_at', 'int', 'const Level *l, const VECTOR *feet', 'Sektor unter einem Fußpunkt oder -1.', 'ps1lib/level.h'],
+  ['level_place', 'void', 'const Level *l, LevelBody *b', 'Figur auf den Boden unter b->pos stellen.', 'ps1lib/level.h'],
+  ['level_move', 'void', 'const Level *l, LevelBody *b, long dx, long dz', 'Figur bewegen: gleitet an Wänden entlang, geht Stufen bis b->step hinauf, fällt über Kanten. Setzt b->sector.', 'ps1lib/level.h'],
+  ['level_raycast', 'int', 'const Level *l, const VECTOR *a, const VECTOR *b, VECTOR *hit', 'Strecke a → b gegen Wände, Böden und Decken. 1 = getroffen, *hit = Trefferpunkt (darf 0 sein).', 'ps1lib/level.h'],
+  ['level_line_of_sight', 'int', 'const Level *l, const VECTOR *a, const VECTOR *b', 'Freie Sicht von a nach b? (Makro: !level_raycast)', 'ps1lib/level.h'],
+  ['r3d_set_near', 'void', 'int z', 'Nahebene: Flächen mit einer Ecke näher als z fallen weg (Standard 16), außer mit r3d_set_clip(1).', 'ps1lib/r3d.h'],
+  ['r3d_set_clip', 'void', 'int on', 'Flächen an der Nahebene und am Bildrand zuschneiden statt weglassen (Ego-Perspektive, enge Räume). Kostet etwas Rechenzeit.', 'ps1lib/r3d.h'],
   ['r3d_projection', 'int', 'void', 'Aktuelle Brennweite (r3d_set_projection).', 'ps1lib/r3d.h'],
   ['r3d_ot_index', 'int', 'int depth', 'OT-Eintrag für eine Kameratiefe (2D-Sprites zwischen 3D-Flächen einsortieren).', 'ps1lib/r3d.h'],
+  ['r3d_set_ot_range', 'void', 'int first, int last', 'Bereich der OT, in den die folgenden Flächen kommen. Z. B. die Waffe in der Ego-Perspektive vor allem anderen: r3d_set_ot_range(2, R3D_OT_FIRST - 1), zeichnen, dann r3d_set_ot_range(R3D_OT_FIRST, GFX_OT_LEN - 2).', 'ps1lib/r3d.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));
 
 /** Short German notes for the most used PSYQ functions (shown in hover). */

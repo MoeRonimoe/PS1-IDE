@@ -201,6 +201,16 @@ void r3d_set_draw_distance(int far);
 void r3d_set_lod(int dist);
 /* Tiefe >> shift = OT-Eintrag (Standard 3: 8 Einheiten pro Eintrag) */
 void r3d_set_ot_shift(int shift);
+/* OT-Eintraege fuer 3D (Standard R3D_OT_FIRST .. GFX_OT_LEN - 2). Z. B. die Waffe in der
+   Ego-Perspektive vor allem anderen: r3d_set_ot_range(2, R3D_OT_FIRST - 1), zeichnen, dann
+   r3d_set_ot_range(R3D_OT_FIRST, GFX_OT_LEN - 2) */
+void r3d_set_ot_range(int first, int last);
+/* Nahebene: Flaechen mit einer Ecke naeher als z (Standard 16) fallen weg ... */
+void r3d_set_near(int z);
+/* ... ausser Zuschneiden ist an (Standard aus): dann werden sie (und fuer die GPU zu grosse
+   Flaechen) an der Nahebene und am Bildrand zugeschnitten. Fuer Ego-Perspektive und Raeume,
+   in denen man dicht vor Waenden steht. Gilt nicht fuer Bone-Meshes. */
+void r3d_set_clip(int on);
 /* OT-Eintrag fuer eine Kameratiefe, z. B. um ein 2D-Sprite zwischen 3D-Flaechen einzusortieren:
    gfx_sprite(&t, x, y, r3d_ot_index(r3d_view_depth(&pos))) */
 int  r3d_ot_index(int depth);

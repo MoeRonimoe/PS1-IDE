@@ -16,6 +16,7 @@ const assetsLib = require('./assets');
 const { decodeTim } = require('./convert/tim');
 const { encodePng } = require('./convert/png');
 const { readPsm, FACE_TEX } = require('./convert/obj');
+const { readLevel } = require('./convert/level');
 const { indexPsyq } = require('./psyqindex');
 const { Updater } = require('./updater');
 const { walk, exists, toPosix } = require('./util');
@@ -468,6 +469,22 @@ const handlers = {
               flags: f.flags,
               col: f.flags & FACE_TEX ? f.col.map((c) => c.map((x, k) => Math.min(255, Math.round((x * f.lod[k]) / 128)))) : f.col,
             })),
+          };
+        } catch {
+          /* not converted yet */
+        }
+      }
+    }
+    if (asset.type === 'level') {
+      const file = assetsLib.outputPath(p.dir, asset);
+      if (await exists(file)) {
+        try {
+          const lv = readLevel(await fsp.readFile(file));
+          const names = (meta && meta.sectors) || [];
+          out.level = {
+            sectors: lv.sectors.map((s, i) => ({ name: names[i] ? names[i].name : `Sektor ${i}`, centre: s.centre, visible: s.visible, faces: s.faces })),
+            floors: lv.floors.filter((f) => !(f.flags & 1)).map((f) => ({ v: f.v, s: f.sector })),
+            walls: lv.walls.map((w) => [w.x0, w.z0, w.x1, w.z1]),
           };
         } catch {
           /* not converted yet */

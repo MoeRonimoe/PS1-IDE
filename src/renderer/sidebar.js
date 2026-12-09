@@ -296,7 +296,7 @@ function renderAssets() {
     );
     return;
   }
-  const groups = [['tim', 'Bilder'], ['vag', 'Soundeffekte'], ['xa', 'Musik (XA)'], ['str', 'Videos (STR)'], ['mesh', '3D-Modelle'], ['raw', 'Binärdateien']];
+  const groups = [['tim', 'Bilder'], ['vag', 'Soundeffekte'], ['xa', 'Musik (XA)'], ['str', 'Videos (STR)'], ['mesh', '3D-Modelle'], ['level', 'Level'], ['raw', 'Binärdateien']];
   const list = h('div', { class: 'side-tree' });
   for (const [type, label] of groups) {
     const items = assets.filter((a) => a.type === type);

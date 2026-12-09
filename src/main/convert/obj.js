@@ -628,6 +628,7 @@ module.exports = {
   parseObj,
   parseMtl,
   buildPsm,
+  subdivideFaces,
   readPsm,
   DEFAULT_MESH_OPTIONS,
   RUNTIME_MAX_VERTS,

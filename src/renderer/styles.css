@@ -376,6 +376,7 @@ body.panel-hidden #panel, body.panel-hidden #sash-panel { display: none; }
 .mesh-figure { margin: 0 0 12px; }
 .mesh-view { display: block; width: 100%; max-width: 360px; aspect-ratio: 360 / 280; border-radius: 8px; cursor: grab; touch-action: none; }
 .mesh-view:active { cursor: grabbing; }
+.level-map { display: block; width: 100%; max-width: 360px; aspect-ratio: 1; border-radius: 8px; background: #101418; cursor: crosshair; }
 .mesh-figure figcaption { font-size: 11px; color: var(--fg-2, #8a8f98); margin-top: 6px; }
 .asset-status { min-height: 18px; margin: 4px 0; }
 .img-compare { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }

@@ -19,6 +19,10 @@ static int     s_fogOn, s_fogNear, s_fogFar, s_fogMul;
 static long    s_eyeY, s_groundY;       /* Kamerahoehe und Bodenhoehe fuer r3d_horizon */
 static u_char  s_fogR, s_fogG, s_fogB;
 static int     s_faces, s_facesLast, s_tested, s_testedLast, s_statFrame = -1;
+static int     s_clip;                  /* Flaechen an Nahebene und Bildrand zuschneiden */
+static MATRIX  s_cur;                   /* Objekt -> Kamera des gerade gezeichneten Meshes */
+static const SVECTOR *s_curVerts;       /* dessen Vertices (0 = Zuschneiden nicht moeglich) */
+static const GfxTexture *s_curTex;
 
 static long    s_sxy[R3D_MAX_VERTS];    /* Bildschirmposition (x | y << 16) */
 static long    s_sz[R3D_MAX_VERTS];     /* Tiefe */
@@ -284,12 +288,21 @@ void r3d_set_ot_shift(int shift)
     s_otShift = shift;
 }
 
+/* Bereich der OT fuer 3D (Standard R3D_OT_FIRST .. GFX_OT_LEN - 2) */
+static int s_otFirst = R3D_OT_FIRST, s_otLast = GFX_OT_LEN - 2;
+
+void r3d_set_ot_range(int first, int last)
+{
+    s_otFirst = first;
+    s_otLast = last;
+}
+
 /* letzter OT-Eintrag bleibt fuer den Hintergrund (r3d_horizon) */
 static int ot_index(int z)
 {
-    int i = R3D_OT_FIRST + (z >> s_otShift);
-    if (i < R3D_OT_FIRST) return R3D_OT_FIRST;
-    return i < GFX_OT_LEN - 1 ? i : GFX_OT_LEN - 2;
+    int i = s_otFirst + (z >> s_otShift);
+    if (i < s_otFirst) return s_otFirst;
+    return i < s_otLast ? i : s_otLast;
 }
 
 int r3d_ot_index(int depth)
@@ -411,6 +424,189 @@ static void corner_color(const PsmFace *f, int k, int textured, int fog, u_long 
 #define CRGB2(p, c) setRGB2(p, CV(c)->r, CV(c)->g, CV(c)->b)
 #define CRGB3(p, c) setRGB3(p, CV(c)->r, CV(c)->g, CV(c)->b)
 
+/* ---- Zuschneiden (r3d_set_clip) ------------------------------------------
+ * Flaechen, die die Nahebene schneiden oder fuer die GPU zu gross waeren, werden in
+ * Software im Kameraraum an der Nahebene und an den vier Bildraendern (mit etwas Rand)
+ * zugeschnitten und als Faecher aus Dreiecken gezeichnet. So verschwindet eine Wand
+ * nicht, wenn man direkt davor steht. Kostet Rechenzeit, betrifft aber nur wenige
+ * Flaechen nahe der Kamera.
+ */
+#define CLIP_GUARD 32
+#define CLIP_MAX   12
+
+typedef struct { long x, y, z; int u, v, r, g, b; } ClipV;
+
+void r3d_set_near(int z)
+{
+    s_near = z < 2 ? 2 : z;
+}
+
+void r3d_set_clip(int on)
+{
+    s_clip = on;
+}
+
+static long clip_dist(const ClipV *p, int plane)
+{
+    switch (plane) {
+    case 0:  return p->z - s_near;
+    case 1:  return (long)(GFX_SCREEN_W / 2 + CLIP_GUARD) * p->z - (long)s_h * p->x;
+    case 2:  return (long)(GFX_SCREEN_W / 2 + CLIP_GUARD) * p->z + (long)s_h * p->x;
+    case 3:  return (long)(GFX_SCREEN_H / 2 + CLIP_GUARD) * p->z - (long)s_h * p->y;
+    default: return (long)(GFX_SCREEN_H / 2 + CLIP_GUARD) * p->z + (long)s_h * p->y;
+    }
+}
+
+static void clip_lerp(const ClipV *a, const ClipV *b, long da, long db, ClipV *o)
+{
+    long t, den;
+    while (da > 0x7ffff || da < -0x7ffff || db > 0x7ffff || db < -0x7ffff) {
+        da >>= 1;
+        db >>= 1;
+    }
+    den = da - db;
+    t = den ? (da << 12) / den : 0;           /* 0..4096 */
+    o->x = a->x + (((b->x - a->x) * t) >> 12);
+    o->y = a->y + (((b->y - a->y) * t) >> 12);
+    o->z = a->z + (((b->z - a->z) * t) >> 12);
+    o->u = a->u + (((b->u - a->u) * t) >> 12);
+    o->v = a->v + (((b->v - a->v) * t) >> 12);
+    o->r = a->r + (((b->r - a->r) * t) >> 12);
+    o->g = a->g + (((b->g - a->g) * t) >> 12);
+    o->b = a->b + (((b->b - a->b) * t) >> 12);
+}
+
+/* Sutherland-Hodgman an einer Ebene; liefert die neue Eckenzahl */
+static int clip_plane(const ClipV *in, int n, ClipV *out, int plane)
+{
+    const ClipV *a = &in[n - 1];
+    long d0 = clip_dist(a, plane), d1;
+    int i, m = 0;
+    for (i = 0; i < n; i++) {
+        const ClipV *b = &in[i];
+        d1 = clip_dist(b, plane);
+        if (d0 >= 0) {
+            if (d1 >= 0) out[m++] = *b;
+            else clip_lerp(a, b, d0, d1, &out[m++]);
+        } else if (d1 >= 0) {
+            clip_lerp(a, b, d0, d1, &out[m++]);
+            out[m++] = *b;
+        }
+        if (m > CLIP_MAX - 2) break;
+        a = b;
+        d0 = d1;
+    }
+    return m;
+}
+
+static int clip_face(const PsmFace *f, int nc, int flags, int sort, int bias, u_long *ot)
+{
+    static ClipV bufA[CLIP_MAX], bufB[CLIP_MAX];
+    static const u_char order[4] = { 0, 1, 3, 2 };      /* Viereck 0 1 / 2 3 -> Umriss */
+    const GfxTexture *tex = s_curTex;
+    const MATRIX *m = &s_cur;
+    ClipV *in = bufA, *out = bufB, *sw;
+    long sx[CLIP_MAX], sy[CLIP_MAX], area, s;
+    int textured = (flags & PSM_TEXTURED) && tex;
+    int smooth = (flags & PSM_GOURAUD) || s_fogOn;
+    int n = 0, k, plane, idx, drawn = 0;
+    u_long c0;
+
+    for (k = 0; k < nc; k++) {
+        int ci = nc == 4 ? order[k] : k;
+        const SVECTOR *v = &s_curVerts[f->v[ci]];
+        ClipV *o = &in[n++];
+        u_long col;
+        o->x = ((m->m[0][0] * v->vx + m->m[0][1] * v->vy + m->m[0][2] * v->vz) >> 12) + m->t[0];
+        o->y = ((m->m[1][0] * v->vx + m->m[1][1] * v->vy + m->m[1][2] * v->vz) >> 12) + m->t[1];
+        o->z = ((m->m[2][0] * v->vx + m->m[2][1] * v->vy + m->m[2][2] * v->vz) >> 12) + m->t[2];
+        o->u = f->uv[ci][0];
+        o->v = f->uv[ci][1];
+        if (smooth) {
+            corner_color(f, ci, textured, s_fogOn ? fog_amount(o->z > 0 ? o->z : 0) : 0, &col);
+        } else {
+            if (k == 0) corner_color(f, 0, textured, 0, &c0);
+            col = c0;
+        }
+        o->r = CV(col)->r;
+        o->g = CV(col)->g;
+        o->b = CV(col)->b;
+    }
+
+    /* ganz ausserhalb einer Ebene? */
+    for (plane = 0; plane < 5; plane++) {
+        for (k = 0; k < n; k++)
+            if (clip_dist(&in[k], plane) >= 0) break;
+        if (k == n) return 0;
+    }
+
+    for (plane = 0; plane < 5 && n >= 3; plane++) {
+        for (k = 0; k < n; k++)
+            if (clip_dist(&in[k], plane) < 0) break;
+        if (k == n) continue;                  /* ganz innerhalb dieser Ebene */
+        n = clip_plane(in, n, out, plane);
+        sw = in; in = out; out = sw;
+    }
+    if (n < 3) return 0;
+
+    /* projizieren, Tiefe bestimmen */
+    s = 0;
+    for (k = 0; k < n; k++) {
+        long z = in[k].z < s_near ? s_near : in[k].z;
+        sx[k] = GFX_SCREEN_W / 2 + (in[k].x * s_h) / z;
+        sy[k] = GFX_SCREEN_H / 2 + (in[k].y * s_h) / z;
+        if (sort == R3D_SORT_FAR) { if (z > s) s = z; }
+        else if (sort == R3D_SORT_NEAR) { if (k == 0 || z < s) s = z; }
+        else s += z;
+    }
+    if (sort == R3D_SORT_AVG) s /= n;
+    if (s >= s_far) return 0;
+
+    /* Rueckseite? (Flaechensumme des Umrisses, wie NCLIP: positiv = vorne) */
+    if (!(flags & PSM_DOUBLE)) {
+        area = 0;
+        for (k = 0; k < n; k++) {
+            int j = k + 1 == n ? 0 : k + 1;
+            area += sx[k] * sy[j] - sx[j] * sy[k];
+        }
+        if (area <= 0) return 0;
+    }
+    s += bias;
+    idx = ot_index(s > 0 ? s : 0);
+
+    /* Faecher aus Dreiecken */
+    for (k = 1; k + 1 < n; k++) {
+        const ClipV *a = &in[0], *b = &in[k], *c = &in[k + 1];
+        void *prim;
+        if (textured) {
+            POLY_GT3 *p = (POLY_GT3 *)gfx_alloc(sizeof(POLY_GT3));
+            if (!p) break;
+            setPolyGT3(p);
+            setXY3(p, sx[0], sy[0], sx[k], sy[k], sx[k + 1], sy[k + 1]);
+            setRGB0(p, a->r, a->g, a->b);
+            setRGB1(p, b->r, b->g, b->b);
+            setRGB2(p, c->r, c->g, c->b);
+            setUV3(p, tex->u + a->u, tex->v + a->v, tex->u + b->u, tex->v + b->v, tex->u + c->u, tex->v + c->v);
+            p->tpage = tex->tpage;
+            p->clut = tex->clut;
+            prim = p;
+        } else {
+            POLY_G3 *p = (POLY_G3 *)gfx_alloc(sizeof(POLY_G3));
+            if (!p) break;
+            setPolyG3(p);
+            setXY3(p, sx[0], sy[0], sx[k], sy[k], sx[k + 1], sy[k + 1]);
+            setRGB0(p, a->r, a->g, a->b);
+            setRGB1(p, b->r, b->g, b->b);
+            setRGB2(p, c->r, c->g, c->b);
+            prim = p;
+        }
+        if (flags & PSM_SEMI) setSemiTrans(prim, 1);
+        addPrim(ot + idx, prim);
+        drawn++;
+    }
+    return drawn;
+}
+
 static int draw_faces(const Mesh *m)
 {
     const PsmFace *f = m->faces;
@@ -433,7 +629,16 @@ static int draw_faces(const Mesh *m)
             if (z[k] < s_near) break;            /* hinter der Kamera / zu nah */
             xy[k] = s_sxy[f->v[k]];
         }
-        if (k < nc) continue;
+        if (k < nc) {                            /* Ecke hinter der Nahebene */
+            if (s_clip && s_curVerts) {
+                /* nur Flaechen, die die Nahebene schneiden (eine Ecke davor) */
+                int j;
+                for (j = 0; j < nc; j++)
+                    if (s_sz[f->v[j]] >= s_near) break;
+                if (j < nc) drawn += clip_face(f, nc, flags, sort, bias, ot);
+            }
+            continue;
+        }
 
         /* Rueckseite? (Vorderseiten haben positives NCLIP) */
         if (!(flags & PSM_DOUBLE)) {
@@ -452,8 +657,11 @@ static int draw_faces(const Mesh *m)
             if (y > maxy) maxy = y;
         }
         if (maxx < 0 || minx >= GFX_SCREEN_W || maxy < 0 || miny >= GFX_SCREEN_H) continue;
-        if (minx <= -1024 || maxx >= 1023 || miny <= -1024 || maxy >= 1023) continue;
-        if (maxx - minx > 1023 || maxy - miny > 511) continue;
+        if (minx <= -1024 || maxx >= 1023 || miny <= -1024 || maxy >= 1023 ||
+            maxx - minx > 1023 || maxy - miny > 511) {   /* fuer die GPU zu gross */
+            if (s_clip && s_curVerts) drawn += clip_face(f, nc, flags, sort, bias, ot);
+            continue;
+        }
 
         otz = (nc == 4) ? (z[0] + z[1] + z[2] + z[3]) >> 2 : ((z[0] + z[1] + z[2]) * 0x555) >> 12;
         if (otz >= s_far) continue;
@@ -469,6 +677,101 @@ static int draw_faces(const Mesh *m)
         }
 
         textured = (flags & PSM_TEXTURED) && tex && (s_lod == 0 || otz < s_lod);
+
+        /* schneller Weg ohne Textur und Nebel (Figuren mit gebackenem Licht) */
+        if (!(flags & PSM_TEXTURED) && !s_fogOn) {
+            const u_long *col = (const u_long *)f->col;
+            u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
+            u_long *w;
+            if (flags & PSM_GOURAUD) {
+                if (nc == 4) {
+                    w = (u_long *)gfx_alloc(sizeof(POLY_G4));
+                    if (!w) break;
+                    setPolyG4((POLY_G4 *)w);
+                    w[1] = (col[0] & 0xffffff) | 0x38000000 | code;
+                    w[2] = xy[0];
+                    w[3] = col[1] & 0xffffff;
+                    w[4] = xy[1];
+                    w[5] = col[2] & 0xffffff;
+                    w[6] = xy[2];
+                    w[7] = col[3] & 0xffffff;
+                    w[8] = xy[3];
+                } else {
+                    w = (u_long *)gfx_alloc(sizeof(POLY_G3));
+                    if (!w) break;
+                    setPolyG3((POLY_G3 *)w);
+                    w[1] = (col[0] & 0xffffff) | 0x30000000 | code;
+                    w[2] = xy[0];
+                    w[3] = col[1] & 0xffffff;
+                    w[4] = xy[1];
+                    w[5] = col[2] & 0xffffff;
+                    w[6] = xy[2];
+                }
+            } else if (nc == 4) {
+                w = (u_long *)gfx_alloc(sizeof(POLY_F4));
+                if (!w) break;
+                setPolyF4((POLY_F4 *)w);
+                w[1] = (col[0] & 0xffffff) | 0x28000000 | code;
+                w[2] = xy[0];
+                w[3] = xy[1];
+                w[4] = xy[2];
+                w[5] = xy[3];
+            } else {
+                w = (u_long *)gfx_alloc(sizeof(POLY_F3));
+                if (!w) break;
+                setPolyF3((POLY_F3 *)w);
+                w[1] = (col[0] & 0xffffff) | 0x20000000 | code;
+                w[2] = xy[0];
+                w[3] = xy[1];
+                w[4] = xy[2];
+            }
+            addPrim(ot + idx, w);
+            drawn++;
+            continue;
+        }
+
+        /* schneller Weg: texturiert, Gouraud, ohne Nebel - Primitive wortweise schreiben
+           (der haeufigste Fall bei Levels; spart viele Byte-Zugriffe auf den Hauptspeicher) */
+        if (textured && (flags & PSM_GOURAUD) && !s_fogOn) {
+            const u_long *col = (const u_long *)f->col;
+            u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
+            u_long uvoff = tex->u | (tex->v << 8);
+            u_long *w;
+            if (nc == 4) {
+                w = (u_long *)gfx_alloc(sizeof(POLY_GT4));
+                if (!w) break;
+                setPolyGT4((POLY_GT4 *)w);
+                w[1] = (col[0] & 0xffffff) | 0x3c000000 | code;
+                w[2] = xy[0];
+                w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
+                w[4] = col[1] & 0xffffff;
+                w[5] = xy[1];
+                w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
+                w[7] = col[2] & 0xffffff;
+                w[8] = xy[2];
+                w[9] = *(const u_short *)f->uv[2] + uvoff;
+                w[10] = col[3] & 0xffffff;
+                w[11] = xy[3];
+                w[12] = *(const u_short *)f->uv[3] + uvoff;
+            } else {
+                w = (u_long *)gfx_alloc(sizeof(POLY_GT3));
+                if (!w) break;
+                setPolyGT3((POLY_GT3 *)w);
+                w[1] = (col[0] & 0xffffff) | 0x34000000 | code;
+                w[2] = xy[0];
+                w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
+                w[4] = col[1] & 0xffffff;
+                w[5] = xy[1];
+                w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
+                w[7] = col[2] & 0xffffff;
+                w[8] = xy[2];
+                w[9] = *(const u_short *)f->uv[2] + uvoff;
+            }
+            addPrim(ot + idx, w);
+            drawn++;
+            continue;
+        }
+
         anyFog = 0;
         for (k = 0; k < nc; k++) {
             fog[k] = s_fogOn ? fog_amount(z[k]) : 0;
@@ -572,6 +875,15 @@ int r3d_draw_mesh_verts(const Mesh *m, const SVECTOR *verts, const MATRIX *world
     SetRotMatrix(&c);
     SetTransMatrix(&c);
     transform(verts, 0, m->nverts);
+    if (s_clip) {
+        int n;
+        s_cur = c;
+        s_curVerts = verts;
+        s_curTex = m->tex;
+        n = draw_faces(m);
+        s_curVerts = 0;
+        return n;
+    }
     return draw_faces(m);
 }
 
