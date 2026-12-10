@@ -1,0 +1,157 @@
+[
+  {
+    "id": "level-walk",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Ego-Perspektive & Level",
+    "label": "Level aus Sektoren: laden und durchlaufen",
+    "prefix": "ps1level",
+    "description": "Ego-Perspektive in einem Level-Asset (Typ \"Level (OBJ mit Sektoren)\"): laden, auf den Boden stellen, mit dem Steuerkreuz laufen (gleitet an Wänden entlang, steigt Stufen, fällt über Kanten) und nur die Sektoren zeichnen, die man von hier aus sehen kann. Die anderen Level-Snippets bauen darauf auf. Ein ganzes Spiel damit ist die Vorlage Ego-Shooter (3D).",
+    "context": "function",
+    "modules": [
+      "level",
+      "pad"
+    ],
+    "needsAsset": true,
+    "globals": "static Level ${1:lvl};\nstatic GfxTexture ${1:lvl}Tex;\nstatic LevelBody ${2:player};\nstatic VECTOR ${3:eye};                         /* Kamera = Augen des Spielers */\nstatic int ${2:player}Yaw, ${2:player}Pitch;",
+    "setup": "gfx_load_tim((u_long *)${4:ASSET_ATLAS}, &${1:lvl}Tex);            /* Textur des Levels */\nlevel_load(&${1:lvl}, (u_long *)${5:ASSET_LEVEL}, &${1:lvl}Tex);\nr3d_set_clip(1);                                  /* Wände dicht vor der Kamera zuschneiden */\nr3d_set_near(12);\n${2:player}.pos.vx = ${6:0};                       /* Startpunkt (Fußpunkt) */\n${2:player}.pos.vy = 0;\n${2:player}.pos.vz = ${7:0};\n${2:player}.radius = 40;                           /* Abstand zu Wänden */\n${2:player}.height = 220;                          /* Körperhöhe */\n${2:player}.step = 52;                             /* höchste Stufe ohne Springen */\nlevel_place(&${1:lvl}, &${2:player});               /* auf den Boden stellen */",
+    "body": [
+      "{",
+      "    /* Steuerkreuz: gehen und drehen, L1/R1 seitwärts, L2/R2 hoch/runter sehen */",
+      "    SVECTOR look;",
+      "    long fwd = 0, side = 0;",
+      "    if (pad_held(0, PADLleft))  ${2:player}Yaw = (${2:player}Yaw - 36) & 4095;",
+      "    if (pad_held(0, PADLright)) ${2:player}Yaw = (${2:player}Yaw + 36) & 4095;",
+      "    if (pad_held(0, PADLup))    fwd = ${8:14};",
+      "    if (pad_held(0, PADLdown))  fwd = -7;",
+      "    if (pad_held(0, PADL1))     side = -10;",
+      "    if (pad_held(0, PADR1))     side = 10;",
+      "    if (pad_held(0, PADL2) && ${2:player}Pitch < 420)  ${2:player}Pitch += 20;",
+      "    if (pad_held(0, PADR2) && ${2:player}Pitch > -420) ${2:player}Pitch -= 20;",
+      "    /* vorne = (sin, cos), rechts = (cos, -sin) */",
+      "    level_move(&${1:lvl}, &${2:player}, (isin(${2:player}Yaw) * fwd + icos(${2:player}Yaw) * side) >> 12,",
+      "               (icos(${2:player}Yaw) * fwd - isin(${2:player}Yaw) * side) >> 12);",
+      "    ${3:eye} = ${2:player}.pos;",
+      "    ${3:eye}.vy -= 200;                              /* Augenhöhe (y zeigt nach unten) */",
+      "    look.vx = ${2:player}Pitch;",
+      "    look.vy = ${2:player}Yaw;",
+      "    look.vz = 0;",
+      "    r3d_camera(&${3:eye}, &look);",
+      "    level_draw(&${1:lvl}, ${2:player}.sector);        /* nur die von hier sichtbaren Sektoren */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "level-shot",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Ego-Perspektive & Level",
+    "label": "Schuss im Level: Strahl bis zur Wand",
+    "prefix": "ps1levelshot",
+    "description": "Ein Strahl von der Kamera geradeaus gegen Wände, Böden und Decken des Levels (level_raycast). Die Blickrichtung ist Zeile 2 der Kameramatrix. Liefert den Einschlagpunkt für Staub oder Funken. Baut auf ps1level auf (lvl, eye).",
+    "context": "function",
+    "modules": [
+      "level",
+      "pad"
+    ],
+    "requires": "level-walk",
+    "globals": "/* Strahl von der Kamera geradeaus (Zeile 2 der Kameramatrix = Blickrichtung in der Welt).\n   1 = trifft Wand, Boden oder Decke; *hit = Einschlagpunkt */\nstatic int level_shot(const Level *l, const VECTOR *from, int range, VECTOR *hit)\n{\n    const MATRIX *v = r3d_view();\n    VECTOR to;\n    to.vx = from->vx + ((v->m[2][0] * range) >> 12);\n    to.vy = from->vy + ((v->m[2][1] * range) >> 12);\n    to.vz = from->vz + ((v->m[2][2] * range) >> 12);\n    return level_raycast(l, from, &to, hit);\n}",
+    "body": [
+      "{",
+      "    VECTOR hit;",
+      "    if (pad_pressed(0, PADRdown) && level_shot(&${1:lvl}, &${2:eye}, ${3:6000}, &hit)) {",
+      "        /* Einschlag bei hit: Staub, Funken, Abpraller (z. B. mit ps1billboard) */$0",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "level-sight",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Ego-Perspektive & Level",
+    "label": "Sieht der Gegner den Spieler? (Sichtbarkeit + Strahl)",
+    "prefix": "ps1levelsight",
+    "description": "Erst die billigen Tests (Entfernung, vorberechnete Sichtbarkeit der Sektoren, kostet nichts), dann der Strahl von Auge zu Auge (level_line_of_sight). Den Strahl am besten nur für ein, zwei Gegner pro Bild prüfen (reihum). Baut auf ps1level auf (lvl, player).",
+    "context": "function",
+    "modules": [
+      "level"
+    ],
+    "requires": "level-walk",
+    "globals": "/* Kann from (Gegner) to (Spieler) sehen? Augen etwas unter dem Scheitel */\nstatic int level_can_see(const Level *l, const LevelBody *from, const LevelBody *to, long range)\n{\n    long dx = to->pos.vx - from->pos.vx, dz = to->pos.vz - from->pos.vz;\n    VECTOR a, b;\n    if (dx > range || dx < -range || dz > range || dz < -range || dx * dx + dz * dz > range * range) return 0;\n    if (!level_sector_visible(l, from->sector, to->sector)) return 0;   /* vorberechnet */\n    a = from->pos;\n    a.vy -= from->height - 30;\n    b = to->pos;\n    b.vy -= to->height - 30;\n    return level_line_of_sight(l, &a, &b);                              /* der teure Teil */\n}\nstatic LevelBody ${1:enemy};    /* ein Gegner: pos, radius, height, step wie beim Spieler, dann level_place */",
+    "body": [
+      "if (level_can_see(&${2:lvl}, &${1:enemy}, &${3:player}, ${4:4000})) {",
+      "    /* Gegner sieht den Spieler: Alarm, zum Spieler drehen, schießen */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "r3d-viewmodel",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Ego-Perspektive & Level",
+    "label": "Waffe vor der Kamera",
+    "prefix": "ps1viewmodel",
+    "description": "Die Waffe (oder Hände, Taschenlampe) in der Ego-Perspektive: nach der Welt mit eigener Kamera (Einheitsmatrix) zeichnen, damit sie am Bildschirm fest steht, und in OT-Einträge vor allem anderen einsortieren (r3d_set_ot_range), damit keine Wand hindurchsticht. Lage in Kamera-Koordinaten: x rechts, y unten, z vorne.",
+    "context": "function",
+    "modules": [
+      "r3d"
+    ],
+    "needsAsset": true,
+    "globals": "static Mesh ${1:gun}Mesh;",
+    "setup": "mesh_load(&${1:gun}Mesh, ${2:ASSET_GUN});   /* Ursprung = Hand am Griff, Lauf nach vorne */",
+    "body": [
+      "{",
+      "    static const MATRIX ident = { { { 4096, 0, 0 }, { 0, 4096, 0 }, { 0, 0, 4096 } }, { 0, 0, 0 } };",
+      "    MATRIX saved = *r3d_view(), m;",
+      "    VECTOR pos = { ${3:30}, ${4:30}, ${5:50} };       /* rechts, unten, vorne */",
+      "    SVECTOR rot = { ${6:40}, ${7:-170}, 0 };          /* nicken, gieren */",
+      "    r3d_camera_matrix(&ident);",
+      "    r3d_object_matrix(&m, &pos, &rot);",
+      "    r3d_set_ot_range(2, R3D_OT_FIRST - 1);            /* vor allem anderen (0/1 bleiben dem HUD) */",
+      "    r3d_set_ot_shift(4);                              /* 16 Einheiten je OT-Eintrag */",
+      "    r3d_draw_mesh_matrix(&${1:gun}Mesh, 0, &m);$0",
+      "    r3d_set_ot_range(R3D_OT_FIRST, GFX_OT_LEN - 2);",
+      "    r3d_set_draw_distance(${8:8000});                  /* stellt auch die OT-Aufteilung wieder her */",
+      "    r3d_camera_matrix(&saved);",
+      "}"
+    ]
+  },
+  {
+    "id": "skel-lod",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Ego-Perspektive & Level",
+    "label": "Figur mit Bones: Grob-Modell in der Ferne",
+    "prefix": "ps1bonelod",
+    "description": "Zweites Modell mit denselben Gruppen (Bones) in derselben Reihenfolge, nur mit weniger Flächen. Die Bone-Matrizen werden einmal berechnet, gezeichnet wird je nach Entfernung das eine oder das andere Modell. skel_update nur aufrufen, wenn sich die Pose geändert hat – das spart bei vielen Figuren viel Zeit. Baut auf ps1bones auf.",
+    "context": "function",
+    "modules": [
+      "skel"
+    ],
+    "requires": "r3d-skeleton",
+    "needsAsset": true,
+    "globals": "static Mesh ${1:hero}LodMesh;   /* gleiche Gruppen wie das volle Modell, weniger Flächen */",
+    "setup": "mesh_load(&${1:hero}LodMesh, ${2:ASSET_HERO_LOW});",
+    "body": [
+      "{",
+      "    VECTOR pos = { 0, 0, 0 }, mid = { 0, -100, 0 };   /* Fußpunkt, Körpermitte */",
+      "    SVECTOR rot = { 0, 0, 0 };",
+      "    MATRIX world;",
+      "    skel_update(&${1:hero});                          /* statt skel_draw: nur nach Posen-Änderung */",
+      "    r3d_object_matrix(&world, &pos, &rot);",
+      "    r3d_draw_mesh_bones(r3d_view_depth(&mid) > ${3:1400} ? &${1:hero}LodMesh : &${1:hero}Mesh, ${1:hero}.mat, &world);$0",
+      "}"
+    ]
+  }
+]

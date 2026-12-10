@@ -12,6 +12,10 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   bekannte Position absuchen. Treffer mit Rückstoß, Sterbe-Animationen, Alarm, Mündungsfeuer, Explosionen,
   Rauch, Kompass zum nächsten Auftrag, drei Schwierigkeitsstufen, Musik und Geräusche. Läuft auch im vollen
   Burghof mit 30 Bildern pro Sekunde. Mit PSYQ oder PSn00bSDK.
+- Snippets **Ego-Perspektive & Level**: Level laden und durchlaufen (`ps1level`), Schuss als Strahl bis
+  zur Wand, Sichtprüfung Gegner → Spieler, Waffe vor der Kamera, Figur mit Bones und Grob-Modell in der
+  Ferne. Snippets können jetzt auf einem anderen aufbauen (Feld `requires`, z. B. nutzt der Schuss `lvl`
+  und `eye` aus `ps1level`).
 - Neuer Asset-Typ **Level (OBJ mit Sektoren)**: Aus einer OBJ wird ein Level mit Kollision und
   vorberechneter Sichtbarkeit (PVS); große Sektoren werden in Teilstücke zerlegt (Option „Teilstücke“).
   Dazu das ps1lib-Modul `level` (Laden, Zeichnen nach Sichtbarkeit, Laufen mit Stufen und Wänden, Boden

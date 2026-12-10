@@ -19,12 +19,12 @@ const snippets = fs
 
 // stand-in for the generated build/gen/assets.h (names used by the snippets' default values)
 const ASSET_NAMES = ['player_tim', 'tiles_tim', 'jump_vag', 'car_psm', 'crate_psm', 'crate_tex_tim', 'flag_psm', 'hero_psm', 'tree_psm',
-  'tree_low_psm', 'plane_psm', 'prop_psm', 'cloud_tex_tim', 'engine_vag', 'sky_tim'];
+  'tree_low_psm', 'plane_psm', 'prop_psm', 'cloud_tex_tim', 'engine_vag', 'sky_tim', 'atlas_tim', 'level_lvl', 'gun_psm', 'hero_low_psm'];
 const ASSETS_H = [
   '#ifndef ASSETS_H',
   '#define ASSETS_H',
   ...ASSET_NAMES.map((n) =>
-    `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm)$/, '').toUpperCase()} _binary_${n}_start`),
+    `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm|lvl)$/, '').toUpperCase()} _binary_${n}_start`),
   '#define XATRACK_MUSIC { "\\\\MUSIC.XA;1", 1, 0, 1840 }',
   '#define VIDEO_INTRO { "\\\\INTRO.STR;1", 320, 240, 100 }',
   '#endif',
@@ -39,6 +39,18 @@ function expand(text) {
     text = text.replace(/\$\{\d+:([^{}]*)\}/g, '$1');
   } while (text !== prev);
   return text.replace(/\$\{\d+\}/g, '').replace(/\$\d+/g, '');
+}
+
+// "requires": the snippet uses the globals of another one (e.g. ps1levelshot needs lvl and eye
+// from ps1level), so compile it together with that one's globals and setup
+const byId = new Map(snippets.map((s) => [s.id, s]));
+function globalsOf(s) {
+  const req = s.requires ? byId.get(s.requires) : null;
+  return (req && req.globals ? expand(req.globals) + '\n' : '') + (s.globals ? expand(s.globals) + '\n' : '');
+}
+function setupOf(s) {
+  const req = s.requires ? byId.get(s.requires) : null;
+  return [req && req.setup, s.setup].filter(Boolean).map(expand).join('\n');
 }
 
 const PRELUDE = `#include <sys/types.h>
@@ -58,6 +70,7 @@ const PRELUDE = `#include <sys/types.h>
 #include "ps1lib/video.h"
 #include "ps1lib/card.h"
 #include "ps1lib/pano.h"
+#include "ps1lib/level.h"
 #include "assets.h"
 typedef struct { char FileName[32]; int Xres; int Yres; int NumFrames; } STRFILE;
 extern int PlayStr(int xres, int yres, int xpos, int ypos, STRFILE *str);
@@ -127,15 +140,15 @@ for (const s of snippets.filter((x) => x.sdk === 'psyq')) {
     const body = expand(s.body.join('\n'));
     let src;
     if (s.context === 'file') {
-      src = PRELUDE + (s.globals ? expand(s.globals) + '\n' : '') + body + '\n';
+      src = PRELUDE + globalsOf(s) + body + '\n';
     } else {
       src =
         PRELUDE +
-        (s.globals ? expand(s.globals) + '\n' : '') +
+        globalsOf(s) +
         'void snippet_test(void)\n{\n' +
         '    int x = 0, y = 0, score = 0, lives = 3, fadeSteps = 2;\n' +
         '    static GfxTexture tex;\n' +
-        (s.setup ? '    ' + expand(s.setup).split('\n').join('\n    ') + '\n' : '') +
+        (setupOf(s) ? '    ' + setupOf(s).split('\n').join('\n    ') + '\n' : '') +
         '    ' + body.split('\n').join('\n    ') + '\n' +
         '    (void)x; (void)y; (void)score; (void)lives; (void)fadeSteps; (void)tex;\n' +
         '}\n';
@@ -156,20 +169,20 @@ for (const s of snippets.filter((x) => x.sdk === 'psyq')) {
 }
 
 // ps1lib snippets marked for both SDKs: also compile them against PSn00bSDK (ps1lib/sdk.h maps the names)
-const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card', 'pano']
+const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card', 'pano', 'level']
   .map((m) => `#include "ps1lib/${m}.h"`).join('\n') + '\n#include "assets.h"\n';
 for (const s of snippets.filter((x) => x.sdk === 'psyq' && (x.sdks || []).includes('psn00bsdk'))) {
   const skip = !gcc.found || !psn00b.found ? 'gcc oder PSn00bSDK nicht installiert' : false;
   test(`Snippet ${s.id} kompiliert auch mit PSn00bSDK`, { skip }, async () => {
     const body = expand(s.body.join('\n'));
-    const globals = s.globals ? expand(s.globals) + '\n' : '';
+    const globals = globalsOf(s);
     const src = s.context === 'file'
       ? PN_LIB_PRELUDE + globals + body + '\n'
       : PN_LIB_PRELUDE + globals +
         'void snippet_test(void)\n{\n' +
         '    int x = 0, y = 0, score = 0, lives = 3, fadeSteps = 2;\n' +
         '    static GfxTexture tex;\n' +
-        (s.setup ? '    ' + expand(s.setup).split('\n').join('\n    ') + '\n' : '') +
+        (setupOf(s) ? '    ' + setupOf(s).split('\n').join('\n    ') + '\n' : '') +
         '    ' + body.split('\n').join('\n    ') + '\n' +
         '    (void)x; (void)y; (void)score; (void)lives; (void)fadeSteps; (void)tex;\n' +
         '}\n';
