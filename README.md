@@ -4,7 +4,8 @@ Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) 
 und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
 OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
-Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
+Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 2D-Jump'n'Run (drei Level als
+Text-Karten, Parallax-Hintergrund, Laternen als Kontrollpunkte), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
 Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
 einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
 (eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen).
@@ -72,6 +73,14 @@ Sektoren werden in Teilstücke zerlegt, damit das Spiel sie einzeln wegschneiden
 ps1lib-Modul `level` die Datei; `level_draw` zeichnet nur die sichtbaren Sektoren, `level_move` lässt
 Figuren laufen, Stufen steigen und an Wänden entlanggleiten, `level_raycast` prüft Schüsse und Sichtlinien.
 Die Vorlage „Ego-Shooter (3D)“ zeigt alles zusammen.
+
+## 2D-Level als Text
+
+Die Vorlage „Jump'n'Run (2D)“ beschreibt ihre Level in `src/levels.h` als Zeilen aus Zeichen: Jedes
+Zeichen ist eine 16×16-Kachel aus `assets/tiles.png` oder ein Objekt (Start, Laterne, Funke, Gegner,
+Plattform …). Die Legende steht am Anfang der Datei. Straße, Mauern und Dächer bekommen ihre obere Kante
+automatisch. Zum Ausprobieren eigener Level im Spiel SELECT gedrückt halten: Dann fliegt Mira ohne
+Kollision mit dem Steuerkreuz durch den Level.
 
 ## Debuggen
 

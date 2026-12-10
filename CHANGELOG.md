@@ -3,6 +3,18 @@
 Die Versionsnummer steht in `package.json`. Der Update-Dialog („Hilfe › Nach Updates suchen …“) zeigt
 sie zusammen mit der Liste der einzelnen Änderungen.
 
+## Neu seit 0.4.0
+
+- Neue Vorlage **Jump'n'Run (2D)** „Nachtlicht“: Die Schatten haben die Laternen der Stadt ausgeblasen.
+  Mira läuft durch die Gassen, über die Dächer und auf den Uhrturm und zündet sie wieder an. Drei Level als
+  Text-Karten in `levels.h` (ein Zeichen = eine Kachel, mit Legende), Sprungphysik in Festkomma mit
+  variabler Sprunghöhe, Rennen, „Coyote Time“ und Sprungpuffer; Bretter, Stacheln, Wasser, bewegliche
+  Plattformen, bröckelnde Steine und Sprungfedern. Käfer zum Draufspringen, Stachelkäfer, Fledermäuse und
+  Gespenster, die das Licht brennender Laternen scheuen. Laternen als Kontrollpunkte, Funken (100 = ein
+  Leben) und drei versteckte Sterne pro Level. Hintergrund mit zwei Parallax-Ebenen, Mond und Sternen,
+  Lichtschein mit additiver Transparenz, neues Musikstück und Geräusche. Testmodus: SELECT halten und frei
+  durch den Level fliegen. Läuft mit 60 Bildern pro Sekunde, mit PSYQ oder PSn00bSDK.
+
 ## 0.4.0 – 10.12.2026
 
 - Neue Vorlage **Ego-Shooter (3D)** „Sturmflut“: Allein landest du in der Abenddämmerung an der

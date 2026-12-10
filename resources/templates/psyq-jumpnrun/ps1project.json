@@ -1,0 +1,291 @@
+{
+  "assets": [
+    {
+      "id": "tiles",
+      "type": "tim",
+      "source": "assets/tiles.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TILES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "mira",
+      "type": "tim",
+      "source": "assets/mira.png",
+      "embed": true,
+      "disc": false,
+      "discName": "MIRA.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "enemies",
+      "type": "tim",
+      "source": "assets/enemies.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ENEMIES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "items",
+      "type": "tim",
+      "source": "assets/items.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ITEMS.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "far",
+      "type": "tim",
+      "source": "assets/far.png",
+      "embed": true,
+      "disc": false,
+      "discName": "FAR.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "near",
+      "type": "tim",
+      "source": "assets/near.png",
+      "embed": true,
+      "disc": false,
+      "discName": "NEAR.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "jump",
+      "type": "vag",
+      "source": "assets/jump.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "JUMP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "stomp",
+      "type": "vag",
+      "source": "assets/stomp.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STOMP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "spark",
+      "type": "vag",
+      "source": "assets/spark.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SPARK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "star",
+      "type": "vag",
+      "source": "assets/star.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STAR.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "hurt",
+      "type": "vag",
+      "source": "assets/hurt.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "HURT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "splash",
+      "type": "vag",
+      "source": "assets/splash.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SPLASH.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "boing",
+      "type": "vag",
+      "source": "assets/boing.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BOING.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "ignite",
+      "type": "vag",
+      "source": "assets/ignite.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "IGNITE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "crumble",
+      "type": "vag",
+      "source": "assets/crumble.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "CRUMBLE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "powerup",
+      "type": "vag",
+      "source": "assets/powerup.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POWERUP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "fanfare",
+      "type": "vag",
+      "source": "assets/fanfare.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FANFARE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gameover",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GAMEOVER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_MOV.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_SEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

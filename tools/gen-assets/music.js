@@ -1,5 +1,5 @@
 // Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm]
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne]
 // catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
@@ -10,16 +10,18 @@
 //   lead like a terrace chant, rock drums.
 // sturm (Ego-Shooter): 8 bars in D minor at 100 BPM, a march: dotted brass bass, held strings,
 //   a horn melody, snare rolls and big drums.
+// laterne (Jump'n'Run): 8 bars in F major at 144 BPM, a night-time music box: pizzicato bass,
+//   celesta lead, music-box arpeggio and light drums.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm)`);
+if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100 }[SONG] || 160;
+const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144 }[SONG] || 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -160,7 +162,28 @@ const STURM_MELODY = [
   [[69, 4], [73, 4], [76, 4], [73, 4]],
   [[73, 8], [69, 4], [64, 4]],
 ];
+const LATERNE_CHORDS = [
+  [41, [65, 69, 72, 77]], // F
+  [38, [62, 65, 69, 74]], // Dm
+  [46, [62, 65, 70, 74]], // Bb
+  [48, [64, 67, 72, 76]], // C
+  [41, [65, 69, 72, 77]], // F
+  [45, [64, 69, 72, 76]], // Am
+  [43, [62, 67, 70, 74]], // Gm
+  [48, [64, 67, 70, 76]], // C7 (leads back to F)
+];
+const LATERNE_MELODY = [
+  [[77, 2], [76, 2], [77, 2], [81, 4], [79, 2], [77, 4]],
+  [[74, 6], [72, 2], [74, 4], [77, 4]],
+  [[74, 2], [72, 2], [70, 2], [74, 4], [77, 2], [79, 4]],
+  [[79, 6], [77, 2], [76, 8]],
+  [[77, 2], [76, 2], [77, 2], [81, 4], [84, 2], [81, 4]],
+  [[81, 4], [79, 2], [76, 2], [72, 4], [76, 4]],
+  [[74, 4], [77, 2], [79, 2], [82, 4], [79, 4]],
+  [[76, 4], [79, 4], [77, 8]],
+];
 const SONGS = {
+  laterne: [LATERNE_CHORDS, LATERNE_MELODY],
   sturm: [STURM_CHORDS, STURM_MELODY],
   valley: [VALLEY_CHORDS, VALLEY_MELODY],
   neon: [NEON_CHORDS, NEON_MELODY],
@@ -346,7 +369,38 @@ function bolzBar(bar) {
   }
 }
 
+// music box / celesta: sine with a quiet third harmonic
+const bell = (ph) => Math.sin(2 * Math.PI * ph) * 0.8 + Math.sin(6 * Math.PI * ph) * 0.2;
+
+function laterneBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // pizzicato bass: oom-pah, root on 1 and 3, the fifth on 2 and 4, short notes
+  [[0, 0], [4, 7], [8, 12], [12, 7]].forEach(([k, iv]) => note(base + k, 2, midi(root + iv), tri, 0.28, { release: 0.04 }));
+  // soft chord on the off-beats ("pah")
+  for (const k of [2, 6, 10, 14]) for (const n of arp.slice(0, 3)) note(base + k, 1, midi(n - 12), pulse(0.25), 0.018, { release: 0.02 });
+  // music-box arpeggio: 8ths two octaves up, very quiet
+  for (let k = 0; k < 8; k++) note(base + k * 2, 1, midi(arp[[0, 2, 1, 3, 2, 1, 3, 2][k]] + 12), bell, 0.05, { release: 0.04 });
+  // celesta lead with a little vibrato, a triangle an octave below for warmth
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), bell, 0.2, { vibrato: 0.006, release: 0.05 });
+    note(pos, len, midi(n - 12), tri, 0.06, { release: 0.05 });
+    pos += len;
+  }
+  // light drums: kick on 1 and 3, rim on 2 and 4, hats on the off-beat 8ths
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 8 || (bar % 4 === 3 && k === 14)) drum(base + k, 'kick');
+    if (k === 4 || k === 12) drum(base + k, 'rim');
+    if (k % 4 === 2) drum(base + k, 'hat');
+  }
+}
+
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'laterne') {
+    laterneBar(bar);
+    continue;
+  }
   if (SONG === 'sturm') {
     sturmBar(bar);
     continue;

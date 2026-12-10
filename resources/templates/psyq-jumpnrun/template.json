@@ -1,0 +1,16 @@
+{
+  "name": "Jump'n'Run (2D)",
+  "description": "NACHTLICHT: Die Schatten haben die Laternen der Stadt ausgeblasen. Mira läuft durch die Gassen, über die Dächer und auf den Uhrturm und zündet sie wieder an. Drei Level als Text-Karten mit Kacheln (fest, Bretter, Stacheln, Wasser), Sprungphysik in Festkomma mit variabler Sprunghöhe, Rennen, Coyote Time und Sprungpuffer; bewegliche Plattformen, bröckelnde Steine, Sprungfedern, Laternen als Kontrollpunkte, Funken und versteckte Sterne. Gegner: Käfer zum Draufspringen, Stachelkäfer, Fledermäuse und Gespenster, die das Licht scheuen. Parallax-Hintergrund, Lichtschein mit additiver Transparenz, Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 12,
+  "modules": [
+    "gfx",
+    "pad",
+    "menu",
+    "sound",
+    "music"
+  ]
+}

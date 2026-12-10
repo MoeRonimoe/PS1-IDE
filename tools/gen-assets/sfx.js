@@ -594,6 +594,66 @@ const SOUNDS = {
     for (let i = 0; i < len; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[len + i] * (1 - i / fade) : raw[i];
     return out.map((s) => s * 0.6);
   },
+  // ---- Jump'n'Run (NACHTLICHT) ----
+  // spark collected: two quick bright bell notes
+  spark: () => concat(tone(0.035, () => 1568, attackDecay(0.035, 0.001), tri), tone(0.14, () => 2349, decay(0.14, 2), tri)).map((s) => s * 0.45),
+  // star collected: rising sparkling arpeggio
+  star: () => concat(...[1047, 1319, 1568, 2093, 2637].map((f, i) => tone(i === 4 ? 0.35 : 0.05, () => f, i === 4 ? decay(0.35, 2) : attackDecay(0.05), tri))).map((s, i) => (s + Math.sin((2 * Math.PI * 3136 * i) / RATE) * 0.15 * Math.max(0, 1 - i / 13000)) * 0.5),
+  // stomping on an enemy: low squash plus a short upward blip
+  stomp: () => {
+    seed = 4001;
+    const thump = tone(0.07, (t) => 220 - 1400 * t, attackDecay(0.07, 0.001), sq).map((s) => s * 0.35 + noise() * 0.1);
+    return concat(thump, tone(0.08, (t) => 600 + 3000 * t, attackDecay(0.08), sq).map((s) => s * 0.2));
+  },
+  // spring: wobbling "boing"
+  boing: () => tone(0.4, (t) => (180 + 500 * t) * (1 + 0.12 * Math.sin(2 * Math.PI * 22 * t)), decay(0.4, 1.5), tri).map((s) => s * 0.6),
+  // a lamp catches fire: soft whoosh, then a warm chord
+  ignite: () => {
+    seed = 4002;
+    const n = Math.round(0.22 * RATE);
+    const whoosh = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * (0.05 + 0.3 * t);
+      whoosh[i] = lp * Math.sin(Math.PI * t) * 1.4;
+    }
+    const chord = tone(0.6, () => 523, decay(0.6, 2), tri).map((s, i) => (s + Math.sin((2 * Math.PI * 659 * i) / RATE) * 0.7 + Math.sin((2 * Math.PI * 784 * i) / RATE) * 0.5) * decay(0.6, 2)(i / RATE));
+    return concat(whoosh, chord).map((s) => s * 0.35);
+  },
+  // crumbling stone: rumbling low noise with crackles
+  crumble: () => {
+    seed = 4003;
+    const n = Math.round(0.45 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      lp += (noise() - lp) * 0.08;
+      const crack = noise() > 0.995 ? 0.8 : 0;
+      out[i] = (lp * 2.2 + crack) * (1 - t) ** 1.5;
+    }
+    return out.map((s) => s * 0.6);
+  },
+  // falling into the water
+  splash: () => {
+    seed = 4004;
+    const n = Math.round(0.5 * RATE);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let hp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const x = noise();
+      lp += (x - lp) * (0.5 - 0.4 * t);
+      hp = lp - hp * 0.2;
+      out[i] = hp * Math.min(1, t * 40) * (1 - t) ** 2 + Math.sin(2 * Math.PI * (300 - 200 * t) * i / RATE) * 0.15 * (1 - t);
+    }
+    return out.map((s) => s * 0.8);
+  },
+  // level cleared: little major fanfare
+  fanfare: () => concat(...[[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22], [784, 0.1], [1047, 0.5]].map(([f, d]) =>
+    tone(d, () => f, attackDecay(d, 0.004), sq).map((s, i) => s * 0.6 + Math.sin((2 * Math.PI * f * 0.5 * i) / RATE) * 0.3 * attackDecay(d, 0.004)(i / RATE)))).map((s) => s * 0.3),
 };
 
 function silence(seconds) {
