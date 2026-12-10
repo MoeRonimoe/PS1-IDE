@@ -1,0 +1,17 @@
+{
+  "name": "Puzzle (2D)",
+  "description": "LICHTWEG: In der alten Sternwarte sind die Kristalle erloschen. Lenke das Licht der Lampen mit Spiegeln, Strahlteilern und Prismen so, dass jeder Kristall genau seine Farbe bekommt – Rot und Grün mischen sich zu Gelb, alle drei zu Weiß. Zwölf Level als Text-Karten (von einem Löser geprüft, mit Zielwert für die wenigsten Züge), Farbfilter, Schluchten, feste und eigene Teile, Rückgängig, Levelauswahl mit Fortschritt auf der Memory Card. Lichtstrahlen mit additiver Transparenz, eingefärbte Sprites, Partikel, ruhige Musik und Sounds. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 13,
+  "modules": [
+    "gfx",
+    "pad",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

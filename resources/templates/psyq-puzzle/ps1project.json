@@ -1,0 +1,171 @@
+{
+  "assets": [
+    {
+      "id": "pieces",
+      "type": "tim",
+      "source": "assets/pieces.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PIECES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "place",
+      "type": "vag",
+      "source": "assets/place.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "PLACE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "turn",
+      "type": "vag",
+      "source": "assets/turn.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "TURN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "lift",
+      "type": "vag",
+      "source": "assets/lift.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "LIFT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "chime",
+      "type": "vag",
+      "source": "assets/chime.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "CHIME.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "undo",
+      "type": "vag",
+      "source": "assets/undo.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "UNDO.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "deny",
+      "type": "vag",
+      "source": "assets/deny.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DENY.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "solved",
+      "type": "vag",
+      "source": "assets/solved.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SOLVED.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_MOV.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_SEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

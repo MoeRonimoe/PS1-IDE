@@ -1,5 +1,5 @@
 // Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne]
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne|kristall]
 // catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
@@ -12,16 +12,18 @@
 //   a horn melody, snare rolls and big drums.
 // laterne (Jump'n'Run): 8 bars in F major at 144 BPM, a night-time music box: pizzicato bass,
 //   celesta lead, music-box arpeggio and light drums.
+// kristall (Puzzle): 8 bars in D major at 92 BPM, calm and spacious: soft pad chords, a slow
+//   glockenspiel melody, rippling bell arpeggio, deep bass and only quiet hats.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne)`);
+if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne', 'kristall'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne, kristall)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144 }[SONG] || 160;
+const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144, kristall: 92 }[SONG] || 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -182,7 +184,28 @@ const LATERNE_MELODY = [
   [[74, 4], [77, 2], [79, 2], [82, 4], [79, 4]],
   [[76, 4], [79, 4], [77, 8]],
 ];
+const KRISTALL_CHORDS = [
+  [38, [62, 66, 69, 74]], // D
+  [35, [59, 62, 66, 71]], // Bm
+  [43, [59, 62, 67, 71]], // G
+  [45, [61, 64, 69, 73]], // A
+  [38, [62, 66, 69, 74]], // D
+  [42, [61, 66, 69, 73]], // F#m
+  [43, [62, 67, 71, 74]], // G
+  [45, [61, 64, 67, 69]], // A7 (leads back to D)
+];
+const KRISTALL_MELODY = [
+  [[78, 8], [76, 4], [74, 4]],
+  [[74, 6], [73, 2], [71, 8]],
+  [[71, 4], [74, 4], [79, 8]],
+  [[76, 12], [73, 4]],
+  [[78, 4], [81, 4], [83, 8]],
+  [[81, 6], [78, 2], [76, 8]],
+  [[74, 4], [76, 4], [79, 4], [83, 4]],
+  [[81, 8], [76, 8]],
+];
 const SONGS = {
+  kristall: [KRISTALL_CHORDS, KRISTALL_MELODY],
   laterne: [LATERNE_CHORDS, LATERNE_MELODY],
   sturm: [STURM_CHORDS, STURM_MELODY],
   valley: [VALLEY_CHORDS, VALLEY_MELODY],
@@ -396,7 +419,33 @@ function laterneBar(bar) {
   }
 }
 
+function kristallBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // deep bass: root held, the fifth on beat 4
+  note(base, 12, midi(root), tri, 0.26, { release: 0.2 });
+  note(base + 12, 4, midi(root + 7), tri, 0.18, { release: 0.1 });
+  // soft pad: the chord in the middle, two quiet triangle voices each
+  for (const n of arp.slice(0, 3)) note(base, 16, midi(n - 12), tri, 0.045, { release: 0.3 });
+  // rippling bell arpeggio in 8ths, an octave up
+  for (let k = 0; k < 8; k++) note(base + k * 2, 2, midi(arp[[0, 1, 2, 3, 2, 1, 3, 2][k]] + 12), bell, 0.045, { release: 0.08 });
+  // slow glockenspiel melody with a warm triangle underneath
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), bell, 0.19, { vibrato: 0.004, release: 0.12 });
+    note(pos, len, midi(n - 12), tri, 0.05, { release: 0.12 });
+    pos += len;
+  }
+  // only quiet hats on the off-beats, a rim at the end of every second bar
+  for (let k = 2; k < 16; k += 4) drum(base + k, 'hat');
+  if (bar % 2 === 1) drum(base + 14, 'rim');
+}
+
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'kristall') {
+    kristallBar(bar);
+    continue;
+  }
   if (SONG === 'laterne') {
     laterneBar(bar);
     continue;

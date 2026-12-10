@@ -654,7 +654,57 @@ const SOUNDS = {
   // level cleared: little major fanfare
   fanfare: () => concat(...[[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.22], [784, 0.1], [1047, 0.5]].map(([f, d]) =>
     tone(d, () => f, attackDecay(d, 0.004), sq).map((s, i) => s * 0.6 + Math.sin((2 * Math.PI * f * 0.5 * i) / RATE) * 0.3 * attackDecay(d, 0.004)(i / RATE)))).map((s) => s * 0.3),
+  // --- Puzzle (LICHTWEG) ---
+  // setting a piece down: a soft knock on stone and a glassy ping
+  place: () => {
+    seed = 5001;
+    const knock = tone(0.06, (t) => 300 - 1500 * t, attackDecay(0.06, 0.001)).map((s) => s * 0.5 + noise() * 0.08);
+    return mixInto(knock, tone(0.22, () => 1760, decay(0.22, 3)).map((s) => s * 0.22), 0.01);
+  },
+  // turning a piece: two ratchet clicks
+  turn: () => concat(click(0.025, 5002, 2400, 0.55), silence(0.03), click(0.03, 5003, 2000, 0.6)),
+  // lifting a piece back up: a rising pop
+  lift: () => tone(0.09, (t) => 500 + 4000 * t, attackDecay(0.09, 0.002), tri).map((s) => s * 0.4),
+  // a crystal lights up: bell triad with a shimmer
+  chime: () => {
+    const n = Math.round(0.9 * RATE);
+    const out = new Float32Array(n);
+    [[1319, 0], [1661, 0.05], [1976, 0.1], [2637, 0.15]].forEach(([f, at]) => {
+      const s0 = Math.round(at * RATE);
+      for (let i = s0; i < n; i++) {
+        const t = (i - s0) / RATE;
+        out[i] += (Math.sin(2 * Math.PI * f * t) * 0.8 + Math.sin(2 * Math.PI * f * 2.76 * t) * 0.15) * Math.exp(-t * 4.5) * Math.min(1, t / 0.003) * 0.16;
+      }
+    });
+    return out;
+  },
+  // undo: a falling sweep
+  undo: () => tone(0.14, (t) => 1400 * Math.pow(0.3, t / 0.14), attackDecay(0.14, 0.003), tri).map((s) => s * 0.35),
+  // not possible: a short low buzz
+  deny: () => tone(0.13, () => 130, attackDecay(0.13, 0.003), sq).map((s) => s * 0.2),
+  // puzzle solved: harp run up, then a bright chord
+  solved: () => {
+    const run = concat(...[784, 988, 1175, 1319, 1568, 1976, 2349].map((f) => tone(0.055, () => f, decay(0.2, 2), tri).map((s) => s * 0.4)));
+    const n = Math.round(1.3 * RATE);
+    const chord = new Float32Array(n);
+    [1568, 1976, 2349, 3136].forEach((f, k) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / RATE;
+        chord[i] += Math.sin(2 * Math.PI * f * t + k) * Math.exp(-t * 2.6) * Math.min(1, t / 0.01) * 0.13;
+      }
+    });
+    return concat(run, chord);
+  },
 };
+
+/** b added onto a, starting `at` seconds in (the result is as long as needed) */
+function mixInto(a, b, at) {
+  const s0 = Math.round(at * RATE);
+  const out = new Float32Array(Math.max(a.length, s0 + b.length));
+  out.set(a);
+  b.forEach((s, i) => { out[s0 + i] += s; });
+  return out;
+}
 
 function silence(seconds) {
   return new Float32Array(Math.round(seconds * RATE));

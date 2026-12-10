@@ -8,7 +8,8 @@ Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon
 Text-Karten, Parallax-Hintergrund, Laternen als Kontrollpunkte), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
 Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
 einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
-(eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen).
+(eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen),
+Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -87,6 +88,14 @@ bringt eine Figur mit Sprungphysik und Kachel-Kollision samt kleiner Beispielkar
 Kamera (`ps1camplat`), bewegte Plattform (`ps1movplat`), Gegner zum Plattmachen (`ps1stomp`) und
 Animation der Figur (`ps1jumpanim`) auf. Parallax-Hintergrund (`ps1parallax`) und Lichtschein
 (`ps1glow`) funktionieren auch allein.
+
+## Puzzle-Level prüfen
+
+Die Level der Vorlage „Puzzle (2D)“ stehen in `src/levels.h`, ebenfalls als Text (die Legende steht am
+Anfang der Datei). `node tools/gen-assets/puzzle-levels.js --check` löst alle Level aus
+`tools/gen-assets/puzzle-levels.js` und meldet, ob jedes lösbar ist, wie viele Lösungen es gibt und wie
+viele Züge mindestens nötig sind; mit einem Vorlagen-Ordner als Argument schreibt es `levels.h` samt
+diesem Zielwert neu.
 
 ## Debuggen
 

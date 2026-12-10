@@ -14,6 +14,13 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Leben) und drei versteckte Sterne pro Level. Hintergrund mit zwei Parallax-Ebenen, Mond und Sternen,
   Lichtschein mit additiver Transparenz, neues Musikstück und Geräusche. Testmodus: SELECT halten und frei
   durch den Level fliegen. Läuft mit 60 Bildern pro Sekunde, mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Puzzle (2D)** „Lichtweg“: In der alten Sternwarte sind die Kristalle erloschen. Lenke
+  das Licht der Lampen mit Spiegeln, Strahlteilern und Prismen so, dass jeder Kristall genau seine Farbe
+  bekommt – Rot und Grün mischen sich zu Gelb, alle drei zu Weiß. Zwölf Level als Text-Karten, die ein Löser
+  in `tools/gen-assets/puzzle-levels.js` prüft (lösbar, Zielwert für die wenigsten Züge), Farbfilter,
+  Schluchten, feste und eigene Teile, Rückgängig, Levelauswahl mit Fortschritt auf der Memory Card.
+  Lichtstrahlen mit additiver Transparenz, eingefärbte Sprites, Partikel, ruhige Musik und Geräusche. Mit
+  PSYQ oder PSn00bSDK.
 - Snippets **Jump'n'Run (2D)**: Laufen und Springen mit Schwerkraft und Kachel-Kollision (`ps1jump`, mit
   Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
   Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein
