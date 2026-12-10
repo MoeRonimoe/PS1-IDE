@@ -3,7 +3,7 @@
 Die Versionsnummer steht in `package.json`. Der Update-Dialog („Hilfe › Nach Updates suchen …“) zeigt
 sie zusammen mit der Liste der einzelnen Änderungen.
 
-## Neu seit 0.3.0
+## 0.4.0 – 10.12.2026
 
 - Neue Vorlage **Ego-Shooter (3D)** „Sturmflut“: Allein landest du in der Abenddämmerung an der
   Küstenfestung Kap Morra. Sprenge das Geschütz und das Munitionslager, setze im Funkraum den Funkspruch ab
