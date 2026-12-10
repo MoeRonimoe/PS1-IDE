@@ -1,0 +1,189 @@
+[
+  {
+    "id": "jump-physics",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Laufen und Springen mit Schwerkraft",
+    "prefix": "ps1jump",
+    "description": "Die Spielfigur eines Jump'n'Runs: Festkomma-Physik (256 = 1 Pixel) mit Anlauf und Bremsen, variabler Sprunghöhe (X halten = höher), \"Coyote Time\" (kurz nach der Kante noch springen), Sprungpuffer (X kurz vor der Landung zählt) und Kachel-Kollision mit festen Kacheln und Brettern, durch die man von unten springt (unten + X: durchfallen). Bringt eine Beispielkarte mit; für eine eigene Karte jump_tile() anpassen. Die anderen Jump'n'Run-Snippets bauen darauf auf. Ein ganzes Spiel damit ist die Vorlage Jump'n'Run (2D).",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad"
+    ],
+    "globals": "/* Jump'n'Run: Spielfigur mit Schwerkraft und Kachel-Kollision (ps1jump) */\n/* Festkomma: 256 = 1 Pixel, Tempo in 1/256 Pixel pro Bild */\n#define JUMP_ACC        28      /* Beschleunigung am Boden                */\n#define JUMP_ACC_TURN   56      /* Bremsen beim Richtungswechsel          */\n#define JUMP_ACC_AIR    20      /* Lenken in der Luft                     */\n#define JUMP_FRICTION   24      /* Ausrollen ohne Eingabe                 */\n#define JUMP_MAX_WALK   512     /* 2 Pixel pro Bild                       */\n#define JUMP_MAX_RUN    800     /* mit Viereck                            */\n#define JUMP_SPEED      1408    /* Absprung: im Stand ca. 54 Pixel hoch   */\n#define JUMP_GRAV_HOLD  72      /* Schwerkraft beim Steigen mit X         */\n#define JUMP_GRAV_FALL  160     /* sonst: kurzer Sprung, Fallen           */\n#define JUMP_MAX_FALL   1536\n#define JUMP_COYOTE     6       /* so viele Bilder nach der Kante darf man noch springen */\n#define JUMP_BUFFER     6       /* so frueh vor der Landung zaehlt X schon               */\n\n/* Was eine Kachel ist */\n#define JT_EMPTY  0\n#define JT_SOLID  1             /* fest von allen Seiten        */\n#define JT_ONEWAY 2             /* Brett: nur von oben begehbar */\n\n/* Beispielkarte, 16x16 Pixel pro Zeichen: # fest, = Brett */\n#define JMAP_W 40\n#define JMAP_H 15\nstatic const char *const jumpMap[JMAP_H] = {\n    \"#......................................#\",\n    \"#......................................#\",\n    \"#......................................#\",\n    \"#......................................#\",\n    \"#..............====..........====......#\",\n    \"#......................................#\",\n    \"#......................................#\",\n    \"#.........====...........====.....#####\",\n    \"#..................................#####\",\n    \"#..................................#####\",\n    \"#.....====...........====.....###..#####\",\n    \"#...............###...........###..#####\",\n    \"#...............###...........###..#####\",\n    \"##########..###########...##############\",\n    \"##########..###########...##############\",\n};\n\n/* Kachel an (tx, ty). Eigene Karte: hier abfragen, z. B. mit ps1tilemap\n   return tilemap_solid(tx, ty) ? JT_SOLID : JT_EMPTY; */\nstatic int jump_tile(int tx, int ty)\n{\n    if (tx < 0 || tx >= JMAP_W) return JT_SOLID;    /* links und rechts: Wand   */\n    if (ty < 0 || ty >= JMAP_H) return JT_EMPTY;    /* oben offen, unten Abgrund */\n    switch (jumpMap[ty][tx]) {\n    case '#': return JT_SOLID;\n    case '=': return JT_ONEWAY;\n    default:  return JT_EMPTY;\n    }\n}\n\ntypedef struct {\n    int x, y;           /* linke obere Ecke, 1/256 Pixel          */\n    int vx, vy;         /* Tempo, 1/256 Pixel pro Bild            */\n    int w, h;           /* Groesse der Kollisionsbox in Pixeln    */\n    int dir;            /* Blickrichtung: 1 rechts, -1 links      */\n    int ground;         /* JT_EMPTY = in der Luft, sonst worauf sie steht */\n    int coyote, buffer; /* Zaehler fuer Coyote Time und Sprungpuffer */\n    int drop;           /* > 0: faellt gerade durch ein Brett     */\n    int prevBottom;     /* Unterkante (Pixel) vor dem letzten Schritt */\n} Jumper;\n\nstatic Jumper hero;\nstatic int camX, camY;  /* Bildausschnitt in Pixeln (siehe ps1camplat) */\n\nstatic void jumper_init(Jumper *j, int px, int py)     /* Pixel */\n{\n    j->x = px << 8;\n    j->y = py << 8;\n    j->vx = j->vy = 0;\n    j->w = 12;\n    j->h = 24;\n    j->dir = 1;\n    j->ground = JT_EMPTY;\n    j->coyote = j->buffer = j->drop = 0;\n    j->prevBottom = py + j->h;\n}\n\n/* waagerecht bewegen; an festen Kacheln buendig stehen bleiben */\nstatic void jumper_move_x(Jumper *j, int dx)\n{\n    int nx = j->x + dx, y0 = j->y >> 8, y1 = y0 + j->h - 1, edge, ty;\n    if (dx > 0) {\n        edge = (nx >> 8) + j->w - 1;                    /* neue rechte Kante */\n        for (ty = y0 >> 4; ty <= y1 >> 4; ty++)\n            if (jump_tile(edge >> 4, ty) == JT_SOLID) {\n                nx = (((edge >> 4) << 4) - j->w) << 8;  /* links an die Kachel */\n                j->vx = 0;\n                break;\n            }\n    } else if (dx < 0) {\n        edge = nx >> 8;                                 /* neue linke Kante */\n        for (ty = y0 >> 4; ty <= y1 >> 4; ty++)\n            if (jump_tile(edge >> 4, ty) == JT_SOLID) {\n                nx = ((edge >> 4) + 1) << 12;           /* rechts an die Kachel */\n                j->vx = 0;\n                break;\n            }\n    }\n    j->x = nx;\n}\n\n/* senkrecht bewegen; landet auf festen Kacheln und Brettern, stoesst mit dem Kopf an */\nstatic void jumper_move_y(Jumper *j, int dy)\n{\n    int ny = j->y + dy, x0 = j->x >> 8, x1 = x0 + j->w - 1, tx, row, t;\n    if (dy > 0) {\n        row = ((ny >> 8) + j->h - 1) >> 4;              /* Kachelzeile der Fuesse danach */\n        if (row > ((j->y >> 8) + j->h - 1) >> 4) {     /* erreichen sie eine neue Zeile? */\n            for (tx = x0 >> 4; tx <= x1 >> 4; tx++) {\n                t = jump_tile(tx, row);\n                if (t == JT_SOLID || (t == JT_ONEWAY && !j->drop)) {\n                    j->y = ((row << 4) - j->h) << 8;    /* auf die Kachel stellen */\n                    j->vy = 0;\n                    return;\n                }\n            }\n        }\n    } else if (dy < 0) {\n        row = (ny >> 8) >> 4;                           /* Kachelzeile des Kopfes danach */\n        if (row < (j->y >> 8) >> 4) {\n            for (tx = x0 >> 4; tx <= x1 >> 4; tx++)\n                if (jump_tile(tx, row) == JT_SOLID) {\n                    j->y = (row + 1) << 12;             /* Kopf stoesst an */\n                    j->vy = 0;\n                    return;\n                }\n        }\n    }\n    j->y = ny;\n}\n\n/* was liegt direkt unter den Fuessen? (nur wenn sie genau auf einer Kachelkante stehen) */\nstatic int jumper_ground(const Jumper *j)\n{\n    int x0 = j->x >> 8, x1 = x0 + j->w - 1, by = (j->y >> 8) + j->h, tx, t, found = JT_EMPTY;\n    if (by & 15) return JT_EMPTY;\n    for (tx = x0 >> 4; tx <= x1 >> 4; tx++) {\n        t = jump_tile(tx, by >> 4);\n        if (t == JT_SOLID) return JT_SOLID;\n        if (t == JT_ONEWAY && !j->drop) found = JT_ONEWAY;\n    }\n    return found;\n}\n\n/* ein Schritt pro Bild. left/right/run/jumpHeld/down: gehalten, jumpPressed: X gerade gedrueckt */\nstatic void jumper_step(Jumper *j, int left, int right, int run, int jumpPressed, int jumpHeld, int down)\n{\n    int max = run ? JUMP_MAX_RUN : JUMP_MAX_WALK, target = 0, acc;\n\n    j->prevBottom = (j->y >> 8) + j->h;\n    if (right && !left) {\n        target = max;\n        j->dir = 1;\n    } else if (left && !right) {\n        target = -max;\n        j->dir = -1;\n    }\n    /* Tempo dem Ziel naehern: am Boden griffig, in der Luft traeger */\n    if (!target) acc = j->ground ? JUMP_FRICTION : 6;\n    else if (!j->ground) acc = JUMP_ACC_AIR;\n    else acc = (target > 0) != (j->vx > 0) && j->vx ? JUMP_ACC_TURN : JUMP_ACC;\n    if (j->vx < target) {\n        j->vx += acc;\n        if (j->vx > target) j->vx = target;\n    } else if (j->vx > target) {\n        j->vx -= acc;\n        if (j->vx < target) j->vx = target;\n    }\n\n    /* Springen: X zaehlt noch JUMP_BUFFER Bilder lang, eine Kante noch JUMP_COYOTE Bilder lang */\n    if (jumpPressed) j->buffer = JUMP_BUFFER;\n    if (j->ground) j->coyote = JUMP_COYOTE;\n    else if (j->coyote) j->coyote--;\n    if (j->drop) j->drop--;\n    if (j->buffer) {\n        j->buffer--;\n        if (down && j->ground == JT_ONEWAY) {           /* unten + X: durchs Brett fallen */\n            j->drop = 8;\n            j->buffer = j->coyote = 0;\n            j->ground = JT_EMPTY;\n        } else if (j->coyote) {                         /* mit Anlauf etwas hoeher */\n            j->vy = -(JUMP_SPEED + (j->vx < 0 ? -j->vx : j->vx) / 6);\n            j->buffer = j->coyote = 0;\n            j->ground = JT_EMPTY;\n        }\n    }\n    /* Schwerkraft nur in der Luft; X gehalten = beim Steigen schwaecher = hoeherer Sprung */\n    if (!j->ground) {\n        j->vy += (j->vy < 0 && jumpHeld) ? JUMP_GRAV_HOLD : JUMP_GRAV_FALL;\n        if (j->vy > JUMP_MAX_FALL) j->vy = JUMP_MAX_FALL;\n    }\n    jumper_move_x(j, j->vx);\n    jumper_move_y(j, j->vy);\n    j->ground = j->vy >= 0 ? jumper_ground(j) : JT_EMPTY;\n    if (j->ground) j->vy = 0;\n}\n\n/* Beispielkarte mit Rechtecken zeichnen (mit Grafik: ps1tilemap) */\nstatic void jump_map_draw(int z)\n{\n    int tx, ty, x, y, t;\n    for (ty = camY >> 4; ty <= (camY + GFX_SCREEN_H - 1) >> 4 && ty < JMAP_H; ty++) {\n        for (tx = camX >> 4; tx <= (camX + GFX_SCREEN_W - 1) >> 4 && tx < JMAP_W; tx++) {\n            if (tx < 0 || ty < 0) continue;\n            t = jump_tile(tx, ty);\n            x = tx * 16 - camX;\n            y = ty * 16 - camY;\n            if (t == JT_SOLID) {\n                if (jump_tile(tx, ty - 1) != JT_SOLID) gfx_rect(x, y, 16, 3, 110, 190, 80, z - 1);   /* Gras */\n                gfx_rect(x, y, 16, 16, 96, 72, 60, z);\n            } else if (t == JT_ONEWAY) {\n                gfx_rect(x, y, 16, 5, 176, 124, 72, z);\n            }\n        }\n    }\n}",
+    "setup": "jumper_init(&hero, ${1:32}, ${2:184});            /* Startpunkt in Pixeln (linke obere Ecke) */",
+    "body": [
+      "{",
+      "    /* links/rechts laufen, Viereck halten = rennen, X springen (halten = hoeher), unten + X = durchs Brett */",
+      "    jumper_step(&hero, pad_held(0, PADLleft), pad_held(0, PADLright), pad_held(0, PADRleft),",
+      "                pad_pressed(0, PADRdown), pad_held(0, PADRdown), pad_held(0, PADLdown));",
+      "    if ((hero.y >> 8) > JMAP_H * 16 + 32) jumper_init(&hero, ${1:32}, ${2:184});   /* in den Abgrund gefallen */",
+      "    jump_map_draw(GFX_OT_LEN - 8);",
+      "    gfx_rect((hero.x >> 8) - camX, (hero.y >> 8) - camY, hero.w, hero.h, 255, 200, 80, ${3:10});$0",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-camera",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Kamera mit Vorausschau",
+    "prefix": "ps1camplat",
+    "description": "Kamera für Jump'n'Runs: schaut ein Stück in Laufrichtung voraus (gleitet beim Umdrehen weich hinüber), folgt mit Verzögerung und hält beim Springen die Höhe, damit das Bild nicht bei jedem Sprung mitwackelt. Erst beim Landen oder wenn die Figur weit nach oben oder unter die letzte Landung kommt, zieht sie nach. Bleibt innerhalb der Karte. Baut auf ps1jump auf (setzt dessen camX/camY).",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "requires": "jump-physics",
+    "globals": "/* Kamera fuer Jump'n'Runs (ps1camplat): Vorausschau, weich, haelt beim Springen die Hoehe */\n#define CAM_LOOK  40            /* so weit schaut sie in Laufrichtung voraus (Pixel) */\nstatic int camFX, camFY;        /* Kamera in 1/256 Pixel */\nstatic int camBaseY;            /* Hoehe, der die Kamera folgt (Pixel) */\nstatic int camLook;             /* aktuelle Vorausschau, -CAM_LOOK..CAM_LOOK */\n\n/* mapW/mapH: Kartengroesse in Pixeln; snap = 1 springt sofort hin (Levelstart, Neustart) */\nstatic void platcam_update(const Jumper *j, int mapW, int mapH, int snap)\n{\n    int px = (j->x >> 8) + j->w / 2, py = (j->y >> 8) + j->h / 2, tx, ty;\n\n    if (j->ground || snap) camBaseY = py;               /* gelandet: neue Hoehe */\n    else if (py < camBaseY - 64) camBaseY = py + 64;    /* weit nach oben: mitgehen */\n    else if (py > camBaseY) camBaseY = py;              /* tiefer als die Landung: folgen */\n    if (camLook < j->dir * CAM_LOOK) camLook += 2;      /* beim Umdrehen langsam hinueber */\n    else if (camLook > j->dir * CAM_LOOK) camLook -= 2;\n    if (snap) camLook = j->dir * CAM_LOOK;\n\n    tx = px + camLook - GFX_SCREEN_W / 2;\n    ty = camBaseY - GFX_SCREEN_H / 2 - 16;              /* etwas mehr Platz nach oben */\n    if (snap) {\n        camFX = tx << 8;\n        camFY = ty << 8;\n    } else {                                            /* jedes Bild ein Achtel des Weges */\n        camFX += ((tx << 8) - camFX) >> 3;\n        camFY += ((ty << 8) - camFY) >> 3;\n    }\n    if (camFX > (mapW - GFX_SCREEN_W) << 8) camFX = (mapW - GFX_SCREEN_W) << 8;\n    if (camFY > (mapH - GFX_SCREEN_H) << 8) camFY = (mapH - GFX_SCREEN_H) << 8;\n    if (camFX < 0) camFX = 0;\n    if (camFY < 0) camFY = 0;\n    camX = camFX >> 8;\n    camY = camFY >> 8;\n}",
+    "setup": "platcam_update(&hero, ${1:JMAP_W * 16}, ${2:JMAP_H * 16}, 1);      /* gleich richtig stehen */",
+    "body": [
+      "{",
+      "    /* nach jumper_step, vor dem Zeichnen; Kartengroesse in Pixeln */",
+      "    platcam_update(&hero, ${1:JMAP_W * 16}, ${2:JMAP_H * 16}, 0);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-parallax",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Parallax-Hintergrund in Ebenen",
+    "prefix": "ps1parallax",
+    "description": "Hintergrund aus Ebenen, die langsamer scrollen als die Karte: ein Farbverlauf als Himmel, dahinter eine ferne Ebene mit einem Viertel und eine nahe mit der Hälfte des Tempos. Jede Ebene ist eine TIM bis 256 Pixel breit, deren linker und rechter Rand nahtlos zusammenpassen; sie wird nebeneinander wiederholt. Farbe 0 ist durchsichtig, so schaut die hintere Ebene durch. Mit ps1camplat als Scroll-Wert camX einsetzen.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "needsAsset": true,
+    "globals": "/* Parallax-Hintergrund (ps1parallax): Ebenen bis 256 Pixel breit, nebeneinander wiederholt */\nstatic GfxTexture farTex, nearTex;\n\n/* eine Ebene; scroll = Verschiebung in Pixeln, y = Oberkante auf dem Bildschirm */\nstatic void parallax_layer(const GfxTexture *t, int scroll, int y, int z)\n{\n    int w = t->w, x;\n    if (w <= 0 || y >= GFX_SCREEN_H || y + t->h <= 0) return;\n    scroll %= w;\n    if (scroll < 0) scroll += w;\n    for (x = -scroll; x < GFX_SCREEN_W; x += w) gfx_sprite_part(t, x, y, 0, 0, w, t->h, z);\n}\n\n/* Himmel: Farbverlauf von oben (r1,g1,b1) nach unten (r2,g2,b2) */\nstatic void parallax_sky(int r1, int g1, int b1, int r2, int g2, int b2, int z)\n{\n    POLY_G4 *p = (POLY_G4 *)gfx_alloc(sizeof(POLY_G4));\n    if (!p) return;\n    setPolyG4(p);\n    setXYWH(p, 0, 0, GFX_SCREEN_W, GFX_SCREEN_H);\n    setRGB0(p, r1, g1, b1);\n    setRGB1(p, r1, g1, b1);\n    setRGB2(p, r2, g2, b2);\n    setRGB3(p, r2, g2, b2);\n    addPrim(gfx_ot() + z, p);\n}",
+    "setup": "gfx_load_tim(${1:ASSET_FAR}, &farTex);         /* ferne Ebene, z. B. Berge   */\ngfx_load_tim(${2:ASSET_NEAR}, &nearTex);       /* nahe Ebene, z. B. Haeuser  */",
+    "body": [
+      "{",
+      "    int scroll = ${3:gfx_frame_count()};          /* mit ps1camplat: camX */",
+      "    parallax_sky(${4:12, 14, 44}, ${5:84, 60, 120}, GFX_OT_LEN - 1);",
+      "    parallax_layer(&farTex, scroll / 4, ${6:80}, GFX_OT_LEN - 2);     /* Viertel Tempo */",
+      "    parallax_layer(&nearTex, scroll / 2, ${7:128}, GFX_OT_LEN - 3);   /* halbes Tempo */$0",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-platform",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Bewegte Plattform, die mitnimmt",
+    "prefix": "ps1movplat",
+    "description": "Eine Plattform pendelt zwischen zwei Punkten (waagerecht, senkrecht oder schräg) mit einer kurzen Pause an den Enden. Wer darauf landet, fährt mit – auch an Wänden vorbei, ohne hineingeschoben zu werden – und kann von ihr abspringen. Baut auf ps1jump auf; den Rumpf VOR den Rumpf von ps1jump setzen (er prüft die Landung des letzten Schritts und bewegt dann Plattform und Mitfahrer).",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "requires": "jump-physics",
+    "globals": "/* Bewegte Plattform (ps1movplat): pendelt zwischen zwei Punkten, nimmt mit, wer darauf steht */\ntypedef struct {\n    int x, y;               /* linke obere Ecke, 1/256 Pixel */\n    int w, h;               /* Pixel */\n    int x0, y0, x1, y1;     /* Endpunkte (Pixel) */\n    int speed;              /* 1/256 Pixel pro Bild */\n    int toEnd;              /* 1 = unterwegs nach x1/y1 */\n    int wait;               /* Pause an den Enden (Bilder) */\n    int rider;              /* jemand steht darauf */\n} MovPlat;\n\nstatic MovPlat lift;\n\nstatic void movplat_init(MovPlat *p, int x0, int y0, int x1, int y1, int w, int speed)\n{\n    p->x = x0 << 8;\n    p->y = y0 << 8;\n    p->w = w;\n    p->h = 8;\n    p->x0 = x0;\n    p->y0 = y0;\n    p->x1 = x1;\n    p->y1 = y1;\n    p->speed = speed;\n    p->toEnd = 1;\n    p->wait = 0;\n    p->rider = 0;\n}\n\nstatic int movplat_approach(int v, int target, int step)\n{\n    if (v < target) return v + step < target ? v + step : target;\n    return v - step > target ? v - step : target;\n}\n\n/* auf der Plattform gelandet? Stellt die Figur auf die Oberkante (vor movplat_update aufrufen) */\nstatic void movplat_land(MovPlat *p, Jumper *j)\n{\n    int top = p->y >> 8, x = j->x >> 8, bottom = (j->y >> 8) + j->h;\n    p->rider = 0;\n    if (j->vy < 0 || x + j->w <= (p->x >> 8) || x >= (p->x >> 8) + p->w) return;\n    /* die Fuesse muessen von oben kommen (4 Pixel Spiel: die Plattform kommt ihnen entgegen) */\n    if (j->prevBottom > top + 4 || bottom < top) return;\n    j->y = p->y - (j->h << 8);\n    j->vy = 0;\n    j->ground = JT_SOLID;           /* darf springen, keine Schwerkraft */\n    p->rider = 1;\n}\n\n/* einen Schritt weiter und den Mitfahrer mitnehmen (vor jumper_step aufrufen) */\nstatic void movplat_update(MovPlat *p, Jumper *j)\n{\n    int ox = p->x, oy = p->y, tx, ty;\n    if (p->wait) {\n        p->wait--;\n    } else {\n        tx = (p->toEnd ? p->x1 : p->x0) << 8;\n        ty = (p->toEnd ? p->y1 : p->y0) << 8;\n        p->x = movplat_approach(p->x, tx, p->speed);\n        p->y = movplat_approach(p->y, ty, p->speed);\n        if (p->x == tx && p->y == ty) {\n            p->toEnd = !p->toEnd;\n            p->wait = 40;\n        }\n    }\n    if (p->rider) {\n        jumper_move_x(j, p->x - ox);   /* mit Kollision: nicht in Waende schieben */\n        j->y += p->y - oy;\n    }\n}",
+    "setup": "/* von (x0, y0) nach (x1, y1) in Pixeln, Breite, Tempo (1/256 Pixel pro Bild) */\nmovplat_init(&lift, ${1:56}, ${2:192}, ${3:56}, ${4:72}, ${5:48}, ${6:128});",
+    "body": [
+      "{",
+      "    /* VOR jumper_step aus ps1jump einsetzen */",
+      "    movplat_land(&lift, &hero);",
+      "    movplat_update(&lift, &hero);",
+      "    gfx_rect((lift.x >> 8) - camX, (lift.y >> 8) - camY, lift.w, lift.h, ${7:120, 170, 220}, 11);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-stomp",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Gegner von oben plattmachen",
+    "prefix": "ps1stomp",
+    "description": "Ein Gegner läuft hin und her und dreht an Wänden und Kanten um. Springt die Figur von oben auf ihn, ist er besiegt und sie federt hoch (mit X gehalten höher); seitlich berührt wird sie zurückgestoßen und ist eine Weile unverwundbar. Baut auf ps1jump auf; den Rumpf NACH jumper_step einsetzen.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "requires": "jump-physics",
+    "globals": "/* Gegner zum Plattmachen (ps1stomp): laeuft hin und her, dreht an Waenden und Kanten */\ntypedef struct {\n    int x, y, w, h;     /* Pixel */\n    int dir;            /* 1 rechts, -1 links */\n    int state;          /* 0 weg, 1 laeuft, 2 plattgedrueckt */\n    int t;\n} Walker;\n\nstatic Walker beetle;\nstatic int heroHurt;    /* > 0: gerade getroffen, unverwundbar (Figur blinken lassen) */\n\nstatic void walker_init(Walker *e, int px, int py)     /* Pixel, linke obere Ecke */\n{\n    e->x = px;\n    e->y = py;\n    e->w = 16;\n    e->h = 12;\n    e->dir = -1;\n    e->state = 1;\n    e->t = 0;\n}\n\nstatic void walker_update(Walker *e)\n{\n    int ahead;\n    if (e->state == 2 && ++e->t > 30) e->state = 0;     /* platt: kurz liegen, dann weg */\n    if (e->state != 1 || (++e->t & 1)) return;          /* halbes Tempo */\n    ahead = e->dir > 0 ? e->x + e->w : e->x - 1;        /* Pixelspalte vor ihm */\n    if (jump_tile(ahead >> 4, (e->y + e->h - 1) >> 4) == JT_SOLID     /* Wand */\n        || jump_tile(ahead >> 4, (e->y + e->h) >> 4) == JT_EMPTY)     /* Kante */\n        e->dir = -e->dir;\n    else\n        e->x += e->dir;\n}\n\n/* 1 = von oben plattgemacht (Figur federt hoch), -1 = Figur seitlich beruehrt, 0 = nichts */\nstatic int walker_touch(Walker *e, Jumper *j)\n{\n    int hx = j->x >> 8, hy = j->y >> 8;\n    if (e->state != 1) return 0;\n    if (hx + j->w <= e->x + 2 || hx >= e->x + e->w - 2 || hy + j->h <= e->y + 2 || hy >= e->y + e->h) return 0;\n    if (j->vy > 0 && j->prevBottom <= e->y + 6) {       /* kam von oben */\n        e->state = 2;\n        e->t = 0;\n        j->vy = -1100;                                  /* abfedern; X gehalten = hoeher */\n        j->y = (e->y - j->h) << 8;\n        return 1;\n    }\n    return -1;\n}",
+    "setup": "walker_init(&beetle, ${1:208}, ${2:196});        /* auf dem Boden: y = Bodenkante - 12 */",
+    "body": [
+      "{",
+      "    /* NACH jumper_step aus ps1jump einsetzen */",
+      "    walker_update(&beetle);",
+      "    if (walker_touch(&beetle, &hero) < 0 && !heroHurt) {   /* getroffen: zurueckstossen */",
+      "        heroHurt = 60;",
+      "        hero.vx = (hero.x >> 8) + hero.w / 2 < beetle.x + beetle.w / 2 ? -600 : 600;",
+      "        hero.vy = -900;",
+      "        hero.ground = JT_EMPTY;",
+      "        /* hier ein Leben abziehen */$0",
+      "    }",
+      "    if (heroHurt) heroHurt--;",
+      "    if (beetle.state == 1)",
+      "        gfx_rect(beetle.x - camX, beetle.y - camY, beetle.w, beetle.h, 200, 60, 70, 12);",
+      "    else if (beetle.state == 2)                         /* plattgedrueckt */",
+      "        gfx_rect(beetle.x - camX, beetle.y + beetle.h - 4 - camY, beetle.w, 4, 200, 60, 70, 12);",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-glow",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Lichtschein ohne Textur",
+    "prefix": "ps1glow",
+    "description": "Weicher, runder Lichtschein um einen Punkt, z. B. um Laternen, Fackeln oder Schüsse: ein Fächer aus Gouraud-Dreiecken, innen hell und außen schwarz, additiv gemischt (Schwarz addiert nichts, so läuft das Licht weich aus). Braucht keine Textur. Im Beispiel pulsiert er leicht.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Lichtschein ohne Textur (ps1glow): Gouraud-Faecher, innen hell, aussen schwarz, addiert */\nstatic void glow_draw(int cx, int cy, int radius, int r, int g, int b, int z)\n{\n    int ix[17], iy[17], ox[17], oy[17], i, s, c;\n    u_long *ot = gfx_ot() + z;\n    DR_TPAGE *tp;\n\n    if (cx + radius < 0 || cx - radius >= GFX_SCREEN_W || cy + radius < 0 || cy - radius >= GFX_SCREEN_H) return;\n    for (i = 0; i <= 16; i++) {                         /* innerer Ring (2/5) und Rand */\n        s = gfx_sin(i * 256);\n        c = gfx_sin(i * 256 + 1024);\n        ix[i] = cx + (c * radius * 2 / 5 >> 12);\n        iy[i] = cy + (s * radius * 2 / 5 >> 12);\n        ox[i] = cx + (c * radius >> 12);\n        oy[i] = cy + (s * radius >> 12);\n    }\n    for (i = 0; i < 16; i++) {\n        POLY_G3 *t = (POLY_G3 *)gfx_alloc(sizeof(POLY_G3));\n        POLY_G4 *q = (POLY_G4 *)gfx_alloc(sizeof(POLY_G4));\n        if (!t || !q) break;\n        setPolyG3(t);                                   /* Mitte -> innerer Ring */\n        setSemiTrans(t, 1);\n        setXY3(t, cx, cy, ix[i], iy[i], ix[i + 1], iy[i + 1]);\n        setRGB0(t, r, g, b);\n        setRGB1(t, r / 2, g / 2, b / 2);\n        setRGB2(t, r / 2, g / 2, b / 2);\n        addPrim(ot, t);\n        setPolyG4(q);                                   /* innerer Ring -> Rand (schwarz) */\n        setSemiTrans(q, 1);\n        setXY4(q, ix[i], iy[i], ix[i + 1], iy[i + 1], ox[i], oy[i], ox[i + 1], oy[i + 1]);\n        setRGB0(q, r / 2, g / 2, b / 2);\n        setRGB1(q, r / 2, g / 2, b / 2);\n        setRGB2(q, 0, 0, 0);\n        setRGB3(q, 0, 0, 0);\n        addPrim(ot, q);\n    }\n    /* Mischmodus 1 (addieren) fuer die Flaechen ohne Textur: zuletzt eingehaengt = zuerst ausgefuehrt */\n    tp = (DR_TPAGE *)gfx_alloc(sizeof(DR_TPAGE));\n    if (!tp) return;\n    setDrawTPage(tp, 0, 1, getTPage(0, 1, 0, 0));\n    addPrim(ot, tp);\n}",
+    "body": [
+      "{",
+      "    int pulse = gfx_sin(gfx_frame_count() * 64) >> 9;  /* -8..8: leichtes Flackern */",
+      "    glow_draw(${1:160}, ${2:120}, ${3:48} + pulse, ${4:140, 100, 40}, ${5:8});$0",
+      "}"
+    ]
+  },
+  {
+    "id": "jump-anim",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Jump'n'Run (2D)",
+    "label": "Figur animieren: Stehen, Laufen, Springen",
+    "prefix": "ps1jumpanim",
+    "description": "Zeichnet die Figur aus ps1jump mit einem Spritesheet statt als Rechteck: das Bild hängt vom Zustand ab (Stehen mit langsamem Atmen, Laufen mit Beinen im Takt des Tempos, Steigen, Fallen). Obere Reihe nach rechts schauend, untere Reihe dieselben Bilder nach links – Sprites lassen sich auf der PS1 nicht spiegeln. Das Bild steht mittig über der Kollisionsbox, die Füße unten bündig. Baut auf ps1jump auf; ersetzt dort das gfx_rect der Figur.",
+    "context": "function",
+    "modules": [
+      "gfx"
+    ],
+    "needsAsset": true,
+    "requires": "jump-physics",
+    "globals": "/* Figur animieren (ps1jumpanim). Spritesheet aus Bildern ANIM_W x ANIM_H:\n   obere Reihe nach rechts schauend: 0-1 stehen, 2-5 laufen, 6 steigen, 7 fallen;\n   untere Reihe dieselben Bilder nach links gespiegelt */\n#define ANIM_W 16\n#define ANIM_H 24\nstatic GfxTexture heroTex;\nstatic int heroAnimT;           /* laeuft mit dem Tempo: schneller = schnellere Beine */\n\nstatic int hero_frame(const Jumper *j)\n{\n    int speed = j->vx < 0 ? -j->vx : j->vx;\n    if (!j->ground) return j->vy < 0 ? 6 : 7;\n    if (speed < 64) {                                   /* steht: alle 32 Bilder atmen */\n        heroAnimT += 256;\n        return (heroAnimT >> 13) & 1;\n    }\n    heroAnimT += speed;\n    return 2 + ((heroAnimT >> 12) & 3);\n}\n\nstatic void hero_draw(const Jumper *j, int z)\n{\n    int f = hero_frame(j);\n    int x = (j->x >> 8) + j->w / 2 - ANIM_W / 2 - camX;    /* mittig ueber der Box */\n    int y = (j->y >> 8) + j->h - ANIM_H - camY;            /* Fuesse unten buendig */\n    gfx_sprite_part(&heroTex, x, y, f * ANIM_W, j->dir < 0 ? ANIM_H : 0, ANIM_W, ANIM_H, z);\n}",
+    "setup": "gfx_load_tim(${1:ASSET_PLAYER}, &heroTex);      /* 8 x 2 Bilder zu ANIM_W x ANIM_H */",
+    "body": [
+      "{",
+      "    /* statt gfx_rect(... hero ...) aus ps1jump; mit ps1stomp blinken: if (!(heroHurt & 4)) */",
+      "    hero_draw(&hero, ${2:10});$0",
+      "}"
+    ]
+  }
+]

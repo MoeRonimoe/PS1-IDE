@@ -14,6 +14,10 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Leben) und drei versteckte Sterne pro Level. Hintergrund mit zwei Parallax-Ebenen, Mond und Sternen,
   Lichtschein mit additiver Transparenz, neues Musikstück und Geräusche. Testmodus: SELECT halten und frei
   durch den Level fliegen. Läuft mit 60 Bildern pro Sekunde, mit PSYQ oder PSn00bSDK.
+- Snippets **Jump'n'Run (2D)**: Laufen und Springen mit Schwerkraft und Kachel-Kollision (`ps1jump`, mit
+  Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
+  Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein
+  ohne Textur und Animation der Figur nach Zustand. Mit PSYQ oder PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 

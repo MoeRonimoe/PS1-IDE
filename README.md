@@ -82,6 +82,12 @@ Plattform …). Die Legende steht am Anfang der Datei. Straße, Mauern und Däch
 automatisch. Zum Ausprobieren eigener Level im Spiel SELECT gedrückt halten: Dann fliegt Mira ohne
 Kollision mit dem Steuerkreuz durch den Level.
 
+Für ein eigenes Jump'n'Run von Grund auf gibt es die Snippets der Kategorie „Jump'n'Run (2D)“: `ps1jump`
+bringt eine Figur mit Sprungphysik und Kachel-Kollision samt kleiner Beispielkarte mit. Darauf bauen
+Kamera (`ps1camplat`), bewegte Plattform (`ps1movplat`), Gegner zum Plattmachen (`ps1stomp`) und
+Animation der Figur (`ps1jumpanim`) auf. Parallax-Hintergrund (`ps1parallax`) und Lichtschein
+(`ps1glow`) funktionieren auch allein.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.
