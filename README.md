@@ -9,7 +9,8 @@ Text-Karten, Parallax-Hintergrund, Laternen als Kontrollpunkte), 3D-Rennspiel, 3
 Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
 einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
 (eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen),
-Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level).
+Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level),
+Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -104,6 +105,17 @@ Dreier-Reihen), Nachfallen mit Nachschub von oben (`ps1fall`), Lichtstrahl mit S
 (`ps1beam`) und Kisten schieben (`ps1push`) auf; die Beispiel-Level der beiden letzten sind mit einem Löser
 geprüft. Die Levelauswahl mit Freischalten und Fortschritt auf der Memory Card (`ps1levelsel`) funktioniert
 auch allein.
+
+## Shoot'em-up: Boden und Angriffswellen
+
+Die Vorlage „Shoot'em-up (2D)“ holt Boden und Gegner aus `src/stages.h`. Jede Stufe ist eine Text-Karte
+mit 16 Spalten; ein Zeichen gibt die Höhe eines Eckpunkts an (`.` unten, etwa Wasser, `,` Mitte wie Eis,
+Fels oder Stahlplatten, `#` oben wie Schnee oder Mauern). Kleinbuchstaben setzen Verzierungen,
+Großbuchstaben Geschütze, Panzer, Kreuzer und Kisten; die Legende steht am Anfang der Datei. Welche Kachel
+zwischen vier Eckpunkten liegt, sucht das Spiel selbst aus („Dual Grid“), deshalb bekommt jede Küstenlinie
+von allein ihre Kanten. Die Angriffswellen stehen als Tabelle daneben: Reihe, Gegner, Flugbahn, Position,
+Anzahl, Abstand und was jeder davon fallen lässt. `node tools/gen-assets/shmup-levels.js <Vorlagen-Ordner>`
+erzeugt Karten und Wellen neu, `tools/gen-assets/shmup-art.js` die Grafik samt `src/atlas.h`.
 
 ## Debuggen
 

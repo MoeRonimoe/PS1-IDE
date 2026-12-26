@@ -1,0 +1,365 @@
+{
+  "assets": [
+    {
+      "id": "tiles1",
+      "type": "tim",
+      "source": "assets/tiles1.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TILES1.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "tiles2",
+      "type": "tim",
+      "source": "assets/tiles2.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TILES2.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "tiles3",
+      "type": "tim",
+      "source": "assets/tiles3.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TILES3.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "sprites",
+      "type": "tim",
+      "source": "assets/sprites.png",
+      "embed": true,
+      "disc": false,
+      "discName": "SPRITES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "boss1",
+      "type": "tim",
+      "source": "assets/boss1.png",
+      "embed": true,
+      "disc": false,
+      "discName": "BOSS1.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "boss2",
+      "type": "tim",
+      "source": "assets/boss2.png",
+      "embed": true,
+      "disc": false,
+      "discName": "BOSS2.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "boss3",
+      "type": "tim",
+      "source": "assets/boss3.png",
+      "embed": true,
+      "disc": false,
+      "discName": "BOSS3.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "clouds",
+      "type": "tim",
+      "source": "assets/clouds.png",
+      "embed": true,
+      "disc": false,
+      "discName": "CLOUDS.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "panel",
+      "type": "tim",
+      "source": "assets/panel.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PANEL.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "zap",
+      "type": "vag",
+      "source": "assets/zap.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ZAP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "tink",
+      "type": "vag",
+      "source": "assets/tink.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "TINK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "explode",
+      "type": "vag",
+      "source": "assets/explode.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "EXPLODE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "bigboom",
+      "type": "vag",
+      "source": "assets/bigboom.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BIGBOOM.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "blast",
+      "type": "vag",
+      "source": "assets/blast.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BLAST.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "alarm",
+      "type": "vag",
+      "source": "assets/alarm.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ALARM.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "powerup",
+      "type": "vag",
+      "source": "assets/powerup.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "POWERUP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "pickup",
+      "type": "vag",
+      "source": "assets/pickup.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "PICKUP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "collect",
+      "type": "vag",
+      "source": "assets/collect.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "COLLECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "spark",
+      "type": "vag",
+      "source": "assets/spark.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SPARK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "star",
+      "type": "vag",
+      "source": "assets/star.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STAR.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gameover",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GAMEOVER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_MOV.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_SEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "music",
+      "type": "xa",
+      "source": "assets/music.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "MUSIC.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "boss",
+      "type": "xa",
+      "source": "assets/boss.wav",
+      "embed": false,
+      "disc": true,
+      "discName": "BOSS.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

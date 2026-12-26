@@ -1,0 +1,17 @@
+{
+  "name": "Shoot'em-up (2D)",
+  "description": "NORDWIND: Ein Schwarm aus Maschinen ist über den Norden hergefallen. Mit dem Jäger „Möwe“ fliegst du die Küste entlang, durch den Fjord und bis zur Festung. Senkrecht scrollender Boden als Text-Karte mit automatischen Küstenlinien (Dual Grid), Angriffswellen als Tabelle, Geschütze, Panzer und Kreuzer am Boden, Kugelmuster (gezielt, Fächer, Ring, Spirale, Vorhang), Waffenstufen mit Lenkraketen, Fokus und Bomben, drei Bosse aus mehreren Teilen mit Phasen. Schatten, Wolken, additive Explosionen, Bildschirmwackeln, Medaillen-Kette, Extraleben und eine Bestenliste mit Namen auf der Memory Card. Musik für Stufe und Boss und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 14,
+  "modules": [
+    "gfx",
+    "pad",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

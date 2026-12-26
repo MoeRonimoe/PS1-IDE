@@ -21,6 +21,15 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Schluchten, feste und eigene Teile, Rückgängig, Levelauswahl mit Fortschritt auf der Memory Card.
   Lichtstrahlen mit additiver Transparenz, eingefärbte Sprites, Partikel, ruhige Musik und Geräusche. Mit
   PSYQ oder PSn00bSDK.
+- Neue Vorlage **Shoot'em-up (2D)** „Nordwind“: Ein Schwarm aus Maschinen ist über den Norden
+  hergefallen. Mit dem Jäger „Möwe“ fliegst du die Küste entlang, durch den Fjord und bis zur Festung.
+  Senkrecht scrollender Boden als Text-Karte mit automatischen Küstenlinien (Dual Grid), Angriffswellen
+  als Tabelle, Geschütze, Panzer und Kreuzer am Boden, Kugelmuster (gezielt, Fächer, Ring, Spirale,
+  Vorhang), Waffenstufen mit Lenkraketen, Fokus und Bomben, die Kugeln in Punkte verwandeln. Drei Bosse
+  aus mehreren Teilen mit Phasen: der Eisbrecher, der Sturmvogel und der Kernturm. Schatten, Wolken,
+  additive Explosionen, Bildschirmwackeln, Medaillen-Kette, Extraleben, drei Schwierigkeitsstufen und eine
+  Bestenliste mit Namen auf der Memory Card. Zwei neue Musikstücke (Stufe und Boss) und neue Geräusche.
+  Mit PSYQ oder PSn00bSDK.
 - Snippets **Jump'n'Run (2D)**: Laufen und Springen mit Schwerkraft und Kachel-Kollision (`ps1jump`, mit
   Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
   Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein

@@ -683,6 +683,14 @@ const SOUNDS = {
   // not possible: a short low buzz
   deny: () => tone(0.13, () => 130, attackDecay(0.13, 0.003), sq).map((s) => s * 0.2),
   // puzzle solved: harp run up, then a bright chord
+  // shoot'em-up: the player's rapid fire (quiet, it repeats ten times a second)
+  zap: () => {
+    seed = 6101;
+    const hp = highpass(2500);
+    return tone(0.06, (t) => 2200 * Math.pow(0.45, t / 0.06), attackDecay(0.06, 0.001), sq).map((v, i) => (v * 0.12 + hp(noise()) * 0.1 * Math.max(0, 1 - i / 900)));
+  },
+  // a shot hits armour: short metallic tick
+  tink: () => concat(click(0.02, 6201, 3400, 0.5), tone(0.05, () => 2600, decay(0.05, 3), tri).map((v) => v * 0.12)),
   solved: () => {
     const run = concat(...[784, 988, 1175, 1319, 1568, 1976, 2349].map((f) => tone(0.055, () => f, decay(0.2, 2), tri).map((s) => s * 0.4)));
     const n = Math.round(1.3 * RATE);

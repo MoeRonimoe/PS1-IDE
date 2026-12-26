@@ -1,5 +1,5 @@
 // Generates the chiptune music loops used by the project templates (22050 Hz, mono, 16 bit WAV).
-//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne|kristall]
+//   node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne|kristall|nordwind|eisen]
 // catcher (Spiel-Grundgeruest): 8 bars in A minor at 160 BPM, pulse-wave lead, triangle bass,
 //   arpeggio and noise drums.
 // valley (Top-Down-RPG): 8 bars in C major at 112 BPM, softer lead and light drums.
@@ -14,16 +14,20 @@
 //   celesta lead, music-box arpeggio and light drums.
 // kristall (Puzzle): 8 bars in D major at 92 BPM, calm and spacious: soft pad chords, a slow
 //   glockenspiel melody, rippling bell arpeggio, deep bass and only quiet hats.
+// nordwind (Shoot'em-up, Stufen): 8 bars in E minor at 150 BPM, heroic and driving: galloping
+//   octave bass, 16th arpeggio, a bright lead with echo, rock drums.
+// eisen (Shoot'em-up, Boss): 8 bars in C minor at 168 BPM, heavy: 16th bass with grit, power-chord
+//   stabs, a dark saw lead, double kicks.
 'use strict';
 const fs = require('fs');
 
 const SONG = process.argv[3] || 'catcher';
-if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne', 'kristall'].includes(SONG)) {
-  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne, kristall)`);
+if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne', 'kristall', 'nordwind', 'eisen'].includes(SONG)) {
+  console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne, kristall, nordwind, eisen)`);
   process.exit(1);
 }
 const RATE = 22050;
-const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144, kristall: 92 }[SONG] || 160;
+const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144, kristall: 92, nordwind: 150, eisen: 168 }[SONG] || 160;
 const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
@@ -204,7 +208,49 @@ const KRISTALL_MELODY = [
   [[74, 4], [76, 4], [79, 4], [83, 4]],
   [[81, 8], [76, 8]],
 ];
+const NORDWIND_CHORDS = [
+  [40, [64, 67, 71, 76]], // Em
+  [36, [60, 64, 67, 72]], // C
+  [38, [62, 66, 69, 74]], // D
+  [35, [59, 62, 66, 71]], // Bm
+  [40, [64, 67, 71, 76]], // Em
+  [36, [60, 64, 67, 72]], // C
+  [33, [57, 60, 64, 69]], // Am
+  [35, [59, 63, 66, 71]], // B (leads back to Em)
+];
+const NORDWIND_MELODY = [
+  [[76, 2], [79, 2], [83, 4], [81, 2], [79, 2], [78, 4]],
+  [[79, 4], [76, 2], [72, 2], [74, 4], [76, 4]],
+  [[78, 2], [81, 2], [86, 4], [85, 2], [83, 2], [81, 4]],
+  [[83, 6], [81, 2], [78, 4], [74, 4]],
+  [[76, 2], [79, 2], [83, 4], [86, 4], [88, 4]],
+  [[84, 4], [83, 2], [81, 2], [79, 4], [76, 4]],
+  [[81, 3], [79, 1], [76, 4], [72, 4], [76, 4]],
+  [[78, 6], [75, 2], [71, 4], [75, 4]],
+];
+const EISEN_CHORDS = [
+  [36, [60, 63, 67, 72]], // Cm
+  [32, [56, 60, 63, 68]], // Ab
+  [34, [58, 62, 65, 70]], // Bb
+  [31, [55, 59, 62, 67]], // G
+  [36, [60, 63, 67, 72]], // Cm
+  [32, [56, 60, 63, 68]], // Ab
+  [29, [53, 56, 60, 65]], // Fm
+  [31, [55, 59, 62, 67]], // G
+];
+const EISEN_MELODY = [
+  [[72, 4], [75, 4], [79, 6], [78, 2]],
+  [[80, 4], [79, 2], [75, 2], [72, 8]],
+  [[74, 4], [77, 4], [82, 6], [80, 2]],
+  [[79, 8], [74, 4], [71, 4]],
+  [[84, 4], [82, 2], [79, 2], [75, 4], [79, 4]],
+  [[80, 6], [79, 2], [77, 4], [75, 4]],
+  [[77, 4], [80, 4], [84, 4], [82, 2], [80, 2]],
+  [[79, 4], [83, 4], [86, 8]],
+];
 const SONGS = {
+  nordwind: [NORDWIND_CHORDS, NORDWIND_MELODY],
+  eisen: [EISEN_CHORDS, EISEN_MELODY],
   kristall: [KRISTALL_CHORDS, KRISTALL_MELODY],
   laterne: [LATERNE_CHORDS, LATERNE_MELODY],
   sturm: [STURM_CHORDS, STURM_MELODY],
@@ -441,7 +487,71 @@ function kristallBar(bar) {
   if (bar % 2 === 1) drum(base + 14, 'rim');
 }
 
+function nordwindBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // galloping bass: root, root, octave on every beat (8th + two 16ths)
+  for (let k = 0; k < 4; k++) {
+    [[0, 2, 0], [2, 1, 0], [3, 1, 12]].forEach(([o, l, iv]) => {
+      note(base + k * 4 + o, l, midi(root + iv), pulse(0.5), 0.1, { release: 0.015 });
+      note(base + k * 4 + o, l, midi(root + iv), tri, 0.18, { release: 0.015 });
+    });
+  }
+  // arpeggio: 16ths up through the chord, quiet thin pulse
+  for (let k = 0; k < 16; k++) note(base + k, 1, midi(arp[[0, 1, 2, 3, 2, 1, 2, 3][k % 8]] + 12), pulse(0.125), 0.04, { release: 0.01 });
+  // bright lead with vibrato and an echo two 16ths later
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), pulse(0.25), 0.14, { vibrato: 0.007, release: 0.04 });
+    note(pos, len, midi(n - 12), tri, 0.05, { release: 0.04 });
+    if (pos + 2 < STEPS) note(pos + 2, Math.min(len, STEPS - pos - 2), midi(n + 12), pulse(0.125), 0.03, { release: 0.04 });
+    pos += len;
+  }
+  // rock drums: kick on 1, the 'and' of 2 and 3, snare on 2 and 4, 16th hats, a fill into bar 1
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 6 || k === 8) drum(base + k, 'kick');
+    if (k === 4 || k === 12 || (bar === 7 && k >= 13)) drum(base + k, 'snare');
+    else drum(base + k, 'hat');
+  }
+}
+
+function eisenBar(bar) {
+  const base = bar * 16;
+  const [root, arp] = CHORDS[bar];
+  // 16th bass with grit: root and octave in turn
+  for (let k = 0; k < 16; k++) {
+    const n = midi(root + (k % 4 === 3 ? 12 : 0));
+    note(base + k, 1, n, pulse(0.5), 0.12, { release: 0.01 });
+    note(base + k, 1, n, saw0, 0.05, { release: 0.01 });
+  }
+  // power-chord stabs (root, fifth, octave) on 1, the 'and' of 2 and on 4
+  for (const k of [0, 6, 12]) for (const iv of [12, 19, 24]) note(base + k, 2, midi(root + iv), saw0, 0.035, { release: 0.02 });
+  // a quiet high arpeggio for tension
+  for (let k = 0; k < 8; k++) note(base + k * 2, 1, midi(arp[k % 4] + 12), pulse(0.125), 0.03, { release: 0.01 });
+  // dark lead: saw plus a square an octave below
+  let pos = base;
+  for (const [n, len] of MELODY[bar]) {
+    note(pos, len, midi(n), saw0, 0.09, { vibrato: 0.006, release: 0.04 });
+    note(pos, len, midi(n - 12), pulse(0.5), 0.06, { release: 0.04 });
+    pos += len;
+  }
+  // double kicks, snare on 2 and 4, 16th hats, a snare roll at the end of every fourth bar
+  for (let k = 0; k < 16; k++) {
+    if (k === 0 || k === 2 || k === 8 || k === 10 || k === 11) drum(base + k, 'kick');
+    if (k === 4 || k === 12 || (bar % 4 === 3 && k >= 14)) drum(base + k, 'snare');
+    else drum(base + k, 'hat');
+  }
+}
+
 for (let bar = 0; bar < BARS; bar++) {
+  if (SONG === 'nordwind') {
+    nordwindBar(bar);
+    continue;
+  }
+  if (SONG === 'eisen') {
+    eisenBar(bar);
+    continue;
+  }
   if (SONG === 'kristall') {
     kristallBar(bar);
     continue;
@@ -525,7 +635,7 @@ function wav(samples, gain) {
 
 const out = process.argv[2];
 if (!out) {
-  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm]');
+  console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne|kristall|nordwind|eisen]');
   process.exit(1);
 }
 fs.writeFileSync(out, wav(mix, 0.85 / peak));
