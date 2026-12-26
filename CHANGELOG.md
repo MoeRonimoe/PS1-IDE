@@ -25,6 +25,11 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
   Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein
   ohne Textur und Animation der Figur nach Zustand. Mit PSYQ oder PSn00bSDK.
+- Snippets **Puzzle & Raster**: Spielfeld-Raster mit gleitendem Cursor und Tastenwiederholung (`ps1grid`),
+  Rückgängig und Wiederholen über Schnappschüsse im Ringpuffer, gleiche Steine finden (Gruppen per
+  Flood-Fill und Dreier-Reihen) mit Nachleuchten, Steine fallen nach und Nachschub von oben,
+  Lichtstrahl mit Spiegeln, Strahlteilern und Zielen (additiv gezeichnet), Kisten schieben mit Gleiten
+  und Levelauswahl mit Freischalten, Bestwerten und Memory Card. Mit PSYQ oder PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 

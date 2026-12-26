@@ -97,6 +97,14 @@ Anfang der Datei). `node tools/gen-assets/puzzle-levels.js --check` löst alle L
 viele Züge mindestens nötig sind; mit einem Vorlagen-Ordner als Argument schreibt es `levels.h` samt
 diesem Zielwert neu.
 
+Für eigene Raster-Puzzles gibt es die Snippets der Kategorie „Puzzle & Raster“: `ps1grid` bringt ein
+Spielfeld mit Cursor (Tastenwiederholung, gleitet weich) und Zeichnen ohne Textur mit. Darauf bauen
+Rückgängig und Wiederholen (`ps1undo`), gleiche Steine finden (`ps1match`, Gruppen per Flood-Fill und
+Dreier-Reihen), Nachfallen mit Nachschub von oben (`ps1fall`), Lichtstrahl mit Spiegeln und Teilern
+(`ps1beam`) und Kisten schieben (`ps1push`) auf; die Beispiel-Level der beiden letzten sind mit einem Löser
+geprüft. Die Levelauswahl mit Freischalten und Fortschritt auf der Memory Card (`ps1levelsel`) funktioniert
+auch allein.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.
