@@ -1,0 +1,17 @@
+{
+  "name": "Rhythmusspiel (2D)",
+  "description": "PULSAR: Ein Radioteleskop fängt Signale aus der Tiefe auf, und du musst sie im Takt entschlüsseln. Noten fliegen auf vier Spuren aus der Ferne heran und werden getroffen, wenn sie das Ziel erreichen. Die Uhr des Spiels ist die Musik selbst: ps1lib liest die Position des XA-Stücks auf der CD, so bleiben Noten und Musik auch über Minuten genau zusammen. Drei Stücke mit je drei Schwierigkeiten (LEICHT, NORMAL, SCHWER), lange Noten zum Halten, Bewertung PERFEKT bis DANEBEN, Combo und Multiplikator, Signal-Anzeige, Notentempo und Versatz einstellbar, Versatz-Messung mit Klicktrack, Noten S bis D und Rekorde auf der Memory Card. Pseudo-3D-Fahrbahn mit Fluchtpunkt, pulsierender Stern, Sternenflug und Lichtringe im Takt. Musik, Noten und Grafik sind mit Skripten erzeugt. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 15,
+  "modules": [
+    "gfx",
+    "pad",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

@@ -51,6 +51,8 @@ const PS1LIB = [
   ['music_resume', 'void', 'void', 'Pausierte Musik fortsetzen.', 'ps1lib/music.h'],
   ['music_volume', 'void', 'int volume', 'Musiklautstärke 0–0x3fff.', 'ps1lib/music.h'],
   ['music_playing', 'int', 'void', '1, solange Musik läuft.', 'ps1lib/music.h'],
+  ['music_position', 'long', 'void', 'Gespielte Sektoren seit dem Start des Stücks.', 'ps1lib/music.h'],
+  ['music_time', 'long', 'void', 'Zeit im laufenden Stück in Millisekunden, aus der Position des CD-Laufwerks (zwischen zwei Messungen mit dem Bildzähler fortgeschrieben). Bleibt 0, bis die CD wirklich liest, läuft nie rückwärts und steht bei Pause still. Die Uhr für Rhythmusspiele und Zwischensequenzen im Takt.', 'ps1lib/music.h'],
   ['video_play', 'int', 'const VideoFile *v, int skipButtons', 'STR-Video von der CD abspielen (wartet bis zum Ende). skipButtons z. B. PADRdown | PADstart bricht ab. Ergebnis: VIDEO_DONE, VIDEO_SKIPPED oder VIDEO_NOT_FOUND. Video mit VIDEO_<NAME> aus assets.h anlegen.', 'ps1lib/video.h'],
   ['card_init', 'void', 'void', 'Memory-Card-Treiber starten (einmal, nach pad_init).', 'ps1lib/card.h'],
   ['card_save', 'int', 'int slot, const CardSave *s, const void *data, int size', 'Spielstand speichern (legt die Datei bei Bedarf an). Ergebnis CARD_OK oder ein Fehlercode, Text dazu mit card_message().', 'ps1lib/card.h'],

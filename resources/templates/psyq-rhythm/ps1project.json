@@ -1,0 +1,207 @@
+{
+  "assets": [
+    {
+      "id": "sprites",
+      "type": "tim",
+      "source": "assets/sprites.png",
+      "embed": true,
+      "disc": false,
+      "discName": "SPRITES.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "nebula",
+      "type": "tim",
+      "source": "assets/nebula.png",
+      "embed": true,
+      "disc": false,
+      "discName": "NEBULA.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "horizon",
+      "type": "tim",
+      "source": "assets/horizon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "HORIZON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "beep",
+      "type": "vag",
+      "source": "assets/beep.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BEEP.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "fanfare",
+      "type": "vag",
+      "source": "assets/fanfare.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FANFARE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "gameover",
+      "type": "vag",
+      "source": "assets/gameover.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GAMEOVER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "star",
+      "type": "vag",
+      "source": "assets/star.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STAR.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_MOV.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENU_SEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "song1",
+      "type": "xa",
+      "source": "assets/song1.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "SONG1.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "song2",
+      "type": "xa",
+      "source": "assets/song2.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "SONG2.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "song3",
+      "type": "xa",
+      "source": "assets/song3.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "SONG3.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "takt",
+      "type": "xa",
+      "source": "assets/takt.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TAKT.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

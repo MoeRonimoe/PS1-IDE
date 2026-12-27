@@ -33,6 +33,10 @@ static int          s_ready;
 static int          s_poll;
 static volatile int s_ended;
 
+/* Uhr fuer music_time(): letzte gemessene CD-Position und der VBlank-Zaehler dazu */
+static long s_syncLba, s_syncV, s_lastMs, s_waitLba, s_staleLba;
+static int  s_synced;
+
 static void set_cd_volume(int v)
 {
 #ifdef PSN00BSDK
@@ -58,10 +62,17 @@ static void ready_cb(CdIntr intr, u_char *result)
     if (s_state == STATE_PLAYING) s_ended = 1;
 }
 
+static long read_lba(void);
+
 static void start_read(long lba)
 {
     CdlLOC loc;
 
+    /* music_time() wartet, bis das Laufwerk wirklich an der neuen Stelle liest: bis dahin meldet
+     * es noch die alte Position (s_staleLba) */
+    s_staleLba = read_lba();
+    s_waitLba  = lba;
+    s_synced   = 0;
     CdIntToPos(lba, &loc);
     CdControl(CdlSetloc, (u_char *)&loc, 0);
     CdControlF(CdlReadS, 0);
@@ -112,6 +123,7 @@ int music_play(const XaTrack *t, int loop)
     if (!CdSearchFile(&fp, (char *)t->file)) return -1;
 
     s_start = CdPosToInt(&fp.pos);
+    s_lastMs = 0;
     s_end   = s_start + (t->sectors > 0 ? t->sectors : (long)((fp.size + 2047) / 2048));
     s_loop  = loop;
 
@@ -166,6 +178,7 @@ void music_update(void)
     if (!s_ended) return;
 
     if (s_loop) {
+        s_lastMs = 0;
         start_read(s_start);
     } else {
         music_stop();
@@ -183,6 +196,33 @@ void music_volume(int volume)
     if (volume > 0x3fff) volume = 0x3fff;
     s_volume = volume;
     set_cd_volume(volume);
+}
+
+/* Sektoren in Millisekunden: doppelte Geschwindigkeit = 150 Sektoren pro Sekunde */
+#define SECTOR_MS(n) ((n) * 20 / 3)
+
+long music_time(void)
+{
+    long v, lba, ms;
+    int  hz;
+
+    if (s_state != STATE_PLAYING) return s_lastMs;
+    v = VSync(-1);
+    /* die CD-Position nur alle 10 Bilder abfragen (das Kommando wartet auf das Laufwerk), bis
+     * zur ersten gueltigen Antwort nach dem Start aber in jedem Bild */
+    if (!s_synced || v - s_syncV >= 10) {
+        lba = read_lba();
+        if (lba >= s_waitLba && lba < s_end && (s_synced || (lba != s_staleLba && lba < s_waitLba + 300))) {
+            s_syncLba = lba;
+            s_syncV   = v;
+            s_synced  = 1;
+        }
+    }
+    if (!s_synced) return s_lastMs;      /* die CD laeuft noch an */
+    hz = GetVideoMode() == MODE_PAL ? 50 : 60;
+    ms = SECTOR_MS(s_syncLba - s_start) + (v - s_syncV) * 1000 / hz;
+    if (ms > s_lastMs) s_lastMs = ms;    /* nie rueckwaerts: kleine Korrekturen werden ein Halt */
+    return s_lastMs;
 }
 
 long music_position(void)

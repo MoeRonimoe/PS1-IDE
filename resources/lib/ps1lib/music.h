@@ -11,6 +11,9 @@
  * Soundchip weiter. Sie braucht keinen Soundspeicher, die Soundeffekte (sound.h) laufen parallel.
  * Die IDE verteilt die Sektoren beim Konvertieren passend auf der CD ("Interleaving").
  *
+ * Fuer Rhythmusspiele: music_time() liefert die Zeit im Stueck in Millisekunden, passend zu dem,
+ * was gerade aus dem Laufwerk kommt (auch wenn das Anlaufen der CD dauert oder ein Bild ruckelt).
+ *
  * Das Laufwerk kann nur eines: Musik streamen oder Dateien laden. Vor CdRead()/CdReadFile()
  * music_stop() aufrufen und die Musik danach wieder starten.
  * Laeuft nur von der CD (Ausfuehren mit CD-Image), nicht beim Laden der EXE allein.
@@ -37,5 +40,6 @@ void music_update(void);                      /* einmal pro Bild aufrufen       
 int  music_playing(void);                     /* 1 = spielt gerade                 */
 void music_volume(int volume);                /* 0..0x3fff, Start: 0x3fff          */
 long music_position(void);                    /* gespielte Sektoren seit dem Start */
+long music_time(void);                        /* Zeit im Stueck in ms (0 bis die CD laeuft) */
 
 #endif

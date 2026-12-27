@@ -10,7 +10,8 @@ Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3
 einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
 (eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen),
 Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level),
-Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card).
+Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card),
+Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -116,6 +117,18 @@ zwischen vier Eckpunkten liegt, sucht das Spiel selbst aus („Dual Grid“), de
 von allein ihre Kanten. Die Angriffswellen stehen als Tabelle daneben: Reihe, Gegner, Flugbahn, Position,
 Anzahl, Abstand und was jeder davon fallen lässt. `node tools/gen-assets/shmup-levels.js <Vorlagen-Ordner>`
 erzeugt Karten und Wellen neu, `tools/gen-assets/shmup-art.js` die Grafik samt `src/atlas.h`.
+
+## Rhythmusspiel: Noten im Takt der Musik
+
+In der Vorlage „Rhythmusspiel (2D)“ ist die Musik die Uhr: `music_time()` aus ps1lib liefert die Zeit im
+laufenden XA-Stück in Millisekunden, gemessen an der Stelle, die das CD-Laufwerk gerade liest. Bis die CD
+angelaufen ist, bleibt die Zeit bei 0, bei einer Pause steht sie still, und weil sie sich nicht nach dem
+Bildzähler richtet, laufen Noten und Musik auch nach ruckelnden Bildern nicht auseinander. Die Noten
+stehen in `src/charts.h`: Zeitpunkt in Sechzehnteln, Spur und Haltelänge, pro Lied für LEICHT, NORMAL und
+SCHWER. `node tools/gen-assets/rhythm-songs.js <Vorlagen-Ordner>` erzeugt Musik (OGG) und Noten aus
+derselben Partitur, deshalb liegt jede Note auf einem Ton; mit `--check` zeigt es nur, wie viele Noten
+jede Schwierigkeit hat. Den Versatz zwischen Bild und Ton (Fernseher, Anlage) stellt man im Titelmenü
+ein oder lässt ihn messen: Zu einer Klick-Spur drückt man zwölfmal im Takt.
 
 ## Debuggen
 

@@ -30,6 +30,17 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   additive Explosionen, Bildschirmwackeln, Medaillen-Kette, Extraleben, drei Schwierigkeitsstufen und eine
   Bestenliste mit Namen auf der Memory Card. Zwei neue Musikstücke (Stufe und Boss) und neue Geräusche.
   Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Rhythmusspiel (2D)** „Pulsar“: Ein Radioteleskop fängt Signale aus der Tiefe auf, und
+  du musst sie im Takt entschlüsseln. Noten fliegen auf vier Spuren aus der Ferne heran (Steuerkreuz oder
+  die vier Symboltasten), lange Noten werden gehalten. Drei Lieder („Erster Kontakt“, „Doppelstern“,
+  „Supernova“) mit je drei Schwierigkeiten, Bewertung PERFEKT, GUT, OK und DANEBEN, Combo mit
+  Multiplikator, Signal-Anzeige, Note S bis D und Rekorde auf der Memory Card. Notentempo und Versatz
+  zwischen Bild und Ton lassen sich einstellen, den Versatz misst das Spiel auch selbst. Straße mit
+  Fluchtpunkt, ein Pulsar, der im Takt blitzt, Sternenflug im Refrain und Lichtringe auf jedem Schlag.
+  Musik, Noten und Grafik sind mit Skripten in `tools/gen-assets` erzeugt. Mit PSYQ oder PSn00bSDK.
+- ps1lib `music`: Neue Funktion `music_time()` – die Zeit im laufenden XA-Stück in Millisekunden,
+  passend zu der Stelle, die das CD-Laufwerk gerade liest. Damit bleiben Noten, Zwischensequenzen oder
+  Effekte genau im Takt der Musik, auch wenn die CD langsam anläuft oder ein Bild ruckelt.
 - Snippets **Jump'n'Run (2D)**: Laufen und Springen mit Schwerkraft und Kachel-Kollision (`ps1jump`, mit
   Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
   Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein

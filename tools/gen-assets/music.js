@@ -20,27 +20,16 @@
 //   stabs, a dark saw lead, double kicks.
 'use strict';
 const fs = require('fs');
+const { midi, pulse, tri, saw0, bell, createSynth } = require('./synth');
 
 const SONG = process.argv[3] || 'catcher';
 if (!['catcher', 'valley', 'neon', 'stones', 'bolz', 'sturm', 'laterne', 'kristall', 'nordwind', 'eisen'].includes(SONG)) {
   console.error(`Unbekanntes Stück „${SONG}“ (catcher, valley, neon, stones, bolz, sturm, laterne, kristall, nordwind, eisen)`);
   process.exit(1);
 }
-const RATE = 22050;
 const BPM = { valley: 112, neon: 138, stones: 132, bolz: 128, sturm: 100, laterne: 144, kristall: 92, nordwind: 150, eisen: 168 }[SONG] || 160;
-const STEP = 60 / BPM / 4; // one 16th note in seconds
 const BARS = 8;
 const STEPS = BARS * 16;
-
-const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
-const pulse = (duty) => (ph) => (ph % 1 < duty ? 1 : -1);
-const tri = (ph) => 4 * Math.abs((ph % 1) - 0.5) - 1;
-const saw0 = (ph) => 2 * (ph % 1) - 1;
-// breathy flute: triangle plus a little noise
-const flute = (ph) => tri(ph) * 0.92 + noise() * 0.08;
-
-let seed = 4242;
-const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
 
 // chord per bar: root and the notes of the arpeggio (MIDI numbers)
 const CATCHER_CHORDS = [
@@ -261,60 +250,7 @@ const SONGS = {
 };
 const [CHORDS, MELODY] = SONGS[SONG] || [CATCHER_CHORDS, CATCHER_MELODY];
 
-const total = Math.round(STEPS * STEP * RATE);
-const mix = new Float32Array(total);
-
-/** Adds a note: wave(phase) shaped by env(t, len), with optional vibrato. */
-function note(startStep, steps, freq, wave, gain, { vibrato = 0, release = 0.03 } = {}) {
-  const start = Math.round(startStep * STEP * RATE);
-  const len = steps * STEP;
-  const n = Math.min(total - start, Math.round(len * RATE));
-  let ph = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE;
-    const vib = vibrato && t > 0.12 ? 1 + vibrato * Math.sin(2 * Math.PI * 5.5 * t) : 1;
-    ph += (freq * vib) / RATE;
-    const env = Math.min(1, t / 0.005) * (0.65 + 0.35 * Math.exp(-t * 8)) * Math.min(1, (len - t) / release);
-    mix[start + i] += wave(ph) * env * gain;
-  }
-}
-
-function drum(startStep, kind) {
-  const start = Math.round(startStep * STEP * RATE);
-  const len = { kick: 0.14, snare: 0.13, taiko: 0.42, taikoHi: 0.2, rim: 0.03 }[kind] || 0.035;
-  const n = Math.min(total - start, Math.round(len * RATE));
-  let ph = 0;
-  let lp = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE;
-    const env = (1 - t / len) ** 2;
-    let s;
-    if (kind === 'kick') {
-      ph += (45 + 110 * Math.exp(-t * 30)) / RATE;
-      s = Math.sin(2 * Math.PI * ph) * 0.55;
-    } else if (kind === 'taiko' || kind === 'taikoHi') {
-      // big drum: low skin with a falling pitch and a bit of the stick's noise
-      const f0 = kind === 'taiko' ? 62 : 118;
-      ph += (f0 * (1 + 0.6 * Math.exp(-t * 18))) / RATE;
-      lp += (noise() - lp) * 0.2;
-      s = Math.sin(2 * Math.PI * ph) * (kind === 'taiko' ? 0.75 : 0.45) + lp * 0.5 * Math.exp(-t * 60);
-    } else if (kind === 'rim') {
-      ph += 1700 / RATE;
-      s = (Math.sin(2 * Math.PI * ph) * 0.12 + noise() * 0.08) * Math.exp(-t * 90);
-    } else {
-      const w = noise();
-      lp += (w - lp) * 0.5;
-      const hp = w - lp; // bright part of the noise
-      if (kind === 'snare') {
-        ph += 185 / RATE;
-        s = hp * 0.3 + Math.sin(2 * Math.PI * ph) * 0.18 * Math.exp(-t * 25);
-      } else {
-        s = hp * 0.09;
-      }
-    }
-    mix[start + i] += s * env;
-  }
-}
+const { note, drum, flute, render } = createSynth({ bpm: BPM, steps: STEPS });
 
 function valleyBar(bar) {
   const base = bar * 16;
@@ -439,7 +375,6 @@ function bolzBar(bar) {
 }
 
 // music box / celesta: sine with a quiet third harmonic
-const bell = (ph) => Math.sin(2 * Math.PI * ph) * 0.8 + Math.sin(6 * Math.PI * ph) * 0.2;
 
 function laterneBar(bar) {
   const base = bar * 16;
@@ -600,43 +535,11 @@ for (let bar = 0; bar < BARS; bar++) {
   }
 }
 
-// DC blocker + gentle low-pass (softens the aliasing of the pulse waves), then normalize
-let prevIn = 0;
-let prevOut = 0;
-let lp = 0;
-let peak = 0;
-for (let i = 0; i < total; i++) {
-  const hp = mix[i] - prevIn + 0.995 * prevOut;
-  prevIn = mix[i];
-  prevOut = hp;
-  lp += (hp - lp) * 0.75;
-  mix[i] = lp;
-  peak = Math.max(peak, Math.abs(lp));
-}
-
-function wav(samples, gain) {
-  const data = Buffer.alloc(samples.length * 2);
-  samples.forEach((s, i) => data.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(s * gain * 32767))), i * 2));
-  const h = Buffer.alloc(44);
-  h.write('RIFF', 0);
-  h.writeUInt32LE(36 + data.length, 4);
-  h.write('WAVEfmt ', 8);
-  h.writeUInt32LE(16, 16);
-  h.writeUInt16LE(1, 20);
-  h.writeUInt16LE(1, 22);
-  h.writeUInt32LE(RATE, 24);
-  h.writeUInt32LE(RATE * 2, 28);
-  h.writeUInt16LE(2, 32);
-  h.writeUInt16LE(16, 34);
-  h.write('data', 36);
-  h.writeUInt32LE(data.length, 40);
-  return Buffer.concat([h, data]);
-}
-
 const out = process.argv[2];
 if (!out) {
   console.error('Aufruf: node tools/gen-assets/music.js <out.wav> [catcher|valley|neon|stones|bolz|sturm|laterne|kristall|nordwind|eisen]');
   process.exit(1);
 }
-fs.writeFileSync(out, wav(mix, 0.85 / peak));
-console.log(`${out}: ${(total / RATE).toFixed(1)} s`);
+const data = render();
+fs.writeFileSync(out, data);
+console.log(`${out}: ${((data.length - 44) / 2 / 22050).toFixed(1)} s`);
