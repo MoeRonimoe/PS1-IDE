@@ -197,6 +197,14 @@ aus `tools/gen-assets/models.js` (`runa`, `elio`, `ilva`, `ritter`, `waechter`, 
 Logo, Effekte, Schadenszahlen und Porträts erzeugt `tools/gen-assets/battle-art.js`, Musik und Geräusche
 `tools/gen-assets/battle-sound.js`.
 
+Für eigene Rundenkämpfe gibt es die Snippets der Kategorie „Rundenkampf (RPG)“: `ps1ctb` bringt die
+Kämpfer (`btUnits`), die Zugreihenfolge nach Tempo mit Vorschau-Leiste und Ereignisse, über die die anderen
+Bausteine miteinander reden. Darauf bauen Regeln mit Fähigkeiten und Gegner-KI (`ps1btrules`), das
+Kampfmenü mit Zielwahl (`ps1btmenu`), das Kampffeld in 3D mit Kamera über die Schulter (`ps1btfield`),
+Schadenszahlen als Popups (`ps1btpopup`) und Effekte (`ps1btfx`) auf. `ps1levelup` rechnet Erfahrung,
+Stufen und neue Fähigkeiten. Wer `ps1btmenu`, `ps1btfield`, `ps1btpopup` und `ps1btfx` nacheinander in
+die Hauptschleife einfügt, hat einen spielbaren Kampf; die Grund-Snippets fügt die IDE dabei selbst mit ein.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

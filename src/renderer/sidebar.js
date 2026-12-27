@@ -3,7 +3,7 @@ import { h, clear, icon } from './dom.js';
 import { api, bus, state, errorMessage, projectSnippets, projectSdk } from './api.js';
 import { prompt, confirm, toast } from './dialogs.js';
 import { openFile, isBinaryPath, renameOpenFile, closeFilesUnder, getEditor, insertSnippetAtCursor, activeTab, focusLastFile } from './workbench.js';
-import { prepareSnippet, ensureModules } from './lang.js';
+import { prepareSnippet, ensureModules, snippetModules } from './lang.js';
 import { openAssetPage } from './pages/asset.js';
 
 let root = null;
@@ -329,10 +329,15 @@ export async function insertSnippet(s) {
     toast('Öffne zuerst eine Quelldatei (.c), um ein Snippet einzufügen.', 'warn');
     return;
   }
-  if (s.modules && !(await ensureModules(s.modules))) return;
+  const modules = snippetModules(s);
+  if (modules.length && !(await ensureModules(modules))) return;
   focusLastFile();
-  const { body, edits } = prepareSnippet(getEditor().getModel(), s);
+  const { body, edits, added } = prepareSnippet(getEditor().getModel(), s);
   insertSnippetAtCursor(body, edits);
+  if (added.length) {
+    const names = added.map((id) => (projectSnippets().find((x) => x.id === id) || {}).prefix || id);
+    toast(`Grundlage mit eingefügt: ${names.join(', ')} (globale Teile und Einrichtung)`, 'info');
+  }
 }
 
 function renderSnippets() {

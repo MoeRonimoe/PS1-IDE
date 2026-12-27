@@ -101,6 +101,19 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   blieb dann eine Textur unsichtbar, weil ihre Farbtabelle verloren ging. `gfx_load_tim` und die Module
   `pano` und `stage` laden jetzt damit, das gilt für jede Bildgröße („ps1lib aktualisieren“ bringt es in
   bestehende Projekte). Der Snippet `pntex` lädt ebenso sicher.
+- Snippets **Rundenkampf (RPG)**: Zugreihenfolge nach Tempo mit einer Leiste, die die nächsten Züge
+  vorausrechnet und zeigt, wann der Handelnde nach der gewählten Aktion wieder dran ist (`ps1ctb`).
+  Darauf bauen Kampfregeln mit Fähigkeiten, Elementen, Gift, Schlaf, Schutz und Gegner-KI
+  (`ps1btrules`), ein Kampfmenü mit Fähigkeiten-Liste und Zielwahl für einen oder alle (`ps1btmenu`), ein
+  Kampffeld in 3D mit einer Kamera, die dem Handelnden über die Schulter zum Ziel schaut (`ps1btfield`),
+  Schadenszahlen und Wörter wie KRITISCH! als Popups in einer eigenen Pixelschrift (`ps1btpopup`) und
+  Zauber- und Treffereffekte aus additiven Lichtflecken mit Blitz (`ps1btfx`) auf. Dazu Erfahrung und
+  Stufenaufstieg mit neuen Fähigkeiten (`ps1levelup`). Zusammen ergeben `ps1btmenu`, `ps1btfield`,
+  `ps1btpopup` und `ps1btfx` einen ganzen Kampf. Mit PSYQ oder PSn00bSDK.
+- Snippets, die auf einem anderen aufbauen (etwa `ps1reach` auf `ps1board`), setzen ihre globalen Teile
+  jetzt hinter die des Grund-Snippets. Bisher landeten sie davor, und die Datei ließ sich nicht übersetzen.
+  Fehlt das Grund-Snippet noch, fügt die IDE seine globalen Teile und seine Einrichtung mit ein, samt den
+  ps1lib-Modulen, die es braucht.
 
 ## 0.4.0 – 10.12.2026
 

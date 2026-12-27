@@ -2,6 +2,7 @@
 import { monaco } from './workbench.js';
 import { api, state, bus, errorMessage, projectSnippets } from './api.js';
 import { confirm, toast } from './dialogs.js';
+import { planSnippet, chainModules, expandPlaceholders } from './snippet-plan.js';
 
 const LIB_HEADERS = {
   gfx: 'ps1lib/gfx.h', pad: 'ps1lib/pad.h', menu: 'ps1lib/menu.h', sound: 'ps1lib/sound.h',
@@ -183,15 +184,6 @@ export async function loadAssetMacros() {
 // snippet insertion helpers
 // ------------------------------------------------------------------------------------------
 
-function expandPlaceholders(text) {
-  let prev;
-  do {
-    prev = text;
-    text = text.replace(/\$\{\d+:([^{}]*)\}/g, '$1');
-  } while (text !== prev);
-  return text.replace(/\$\{\d+\}|\$\d+/g, '');
-}
-
 function escapeSnippet(text) {
   return text.replace(/\\/g, '\\\\').replace(/\$/g, '\\$').replace(/\}/g, '\\}');
 }
@@ -209,42 +201,38 @@ function allModules(mods) {
 
 /**
  * Work out what a snippet needs in `model`: missing #includes and globals go after the last
- * #include; one-time setup code is wrapped in a static guard so the snippet works where it is.
+ * #include, globals of a snippet that builds on another one ("requires") after that one's globals
+ * (missing base snippets come along); one-time setup code is wrapped in a static guard so the
+ * snippet works where it is.
  */
 export function prepareSnippet(model, snippet) {
-  const text = model.getValue();
-  const lines = text.split('\n');
-  let lastInclude = 0;
-  lines.forEach((l, i) => {
-    if (/^\s*#\s*include\b/.test(l)) lastInclude = i + 1;
+  const plan = planSnippet(model.getValue(), snippet, projectSnippets(), LIB_HEADERS);
+  const count = model.getLineCount();
+  const edits = plan.inserts.map(({ after, text }) => {
+    if (after >= count) {
+      const col = model.getLineMaxColumn(count);
+      return { range: new monaco.Range(count, col, count, col), text: '\n' + text };
+    }
+    return { range: new monaco.Range(after + 1, 1, after + 1, 1), text: text + (after ? '' : '\n') };
   });
-  const top = [];
-  for (const m of snippet.modules || []) {
-    const hdr = LIB_HEADERS[m];
-    if (hdr && !text.includes(hdr)) top.push(`#include "${hdr}"`);
-  }
-  if (snippet.globals) {
-    const globals = expandPlaceholders(snippet.globals);
-    const firstLine = globals.split('\n')[0];
-    if (!text.includes(firstLine)) top.push('', globals);
-  }
-  const edits = [];
-  if (top.length) {
-    const line = lastInclude + 1;
-    edits.push({ range: new monaco.Range(line, 1, line, 1), text: top.join('\n') + '\n' + (lastInclude ? '' : '\n') });
-  }
   let body = snippet.body.join('\n');
-  if (snippet.setup && snippet.context !== 'file') {
+  if (plan.setup) {
     const guard = `${snippet.id.replace(/[^A-Za-z0-9]/g, '_')}_ready`;
-    const setup = escapeSnippet(expandPlaceholders(snippet.setup))
+    const setup = escapeSnippet(plan.setup)
       .split('\n')
       .map((l) => '    ' + l)
       .join('\n');
     body = `static int ${guard} = 0;\nif (!${guard}) {   /* einmalige Einrichtung - kann auch nach main() */\n${setup}\n    ${guard} = 1;\n}\n` + body;
-  } else if (snippet.setup) {
+  }
+  if (snippet.setup && snippet.context === 'file') {
     body = `/* Beim Start ausführen: ${escapeSnippet(expandPlaceholders(snippet.setup))} */\n` + body;
   }
-  return { body, edits };
+  return { body, edits, added: plan.added };
+}
+
+/** ps1lib modules a snippet needs, including those of the snippets it builds on. */
+export function snippetModules(snippet) {
+  return chainModules(snippet, projectSnippets());
 }
 
 /** Copy missing ps1lib modules into the project (asks first). */
@@ -298,7 +286,7 @@ export function registerLanguageFeatures() {
             additionalTextEdits: prep.edits,
             range,
             sortText: '0' + s.prefix,
-            command: s.modules ? { id: 'ps1.ensureModules', title: 'Module', arguments: [s.modules] } : undefined,
+            command: snippetModules(s).length ? { id: 'ps1.ensureModules', title: 'Module', arguments: [snippetModules(s)] } : undefined,
           });
         }
         if (prefix.length < 1) return { suggestions: items };
