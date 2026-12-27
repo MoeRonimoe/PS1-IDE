@@ -224,6 +224,15 @@ Posen als Tabelle in Grad (`poses`). Die Modelle kommen aus `tools/gen-assets/mo
 `panzerkaefer`, `wurzstock`, `ranke` …), Kacheln, Effekte, HUD und Logo aus
 `tools/gen-assets/adventure-art.js`, Musik und Geräusche aus `tools/gen-assets/adventure-sound.js`.
 
+Für eigene Abenteuer gibt es die Snippets der Kategorie „Action-Adventure (3D)“: `ps1advroom` baut einen
+Raum aus einer Text-Karte (Wände, Gruben, Türen, Fackeln mit eingebackenem Licht, Blöcke, Truhen, Säulen,
+Gitter), dazu einen Helden aus Quadern, der an Kanten entlanggleitet, und die schräge Kamera. Darauf bauen
+mehrere Räume mit Türen und Kamerafahrt (`ps1advdoors`), Schwert, Rolle und hüpfende Gegner
+(`ps1advsword`), Blöcke, Druckplatten, Gitter und Gruben zum Füllen (`ps1advblock`), Feuerball und
+Fackel-Rätsel (`ps1advfire`) und Truhen mit Fund über dem Kopf und Textfenster (`ps1advchest`) auf;
+`ps1advmap` zeigt in der Pause eine Karte der besuchten Räume. Alle zusammen ergeben einen kleinen
+spielbaren Tempel; die Grund-Snippets fügt die IDE beim Einfügen selbst mit ein.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

@@ -125,6 +125,17 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Der Endgegner hat vier Ranken aus Gliedern entlang einer Kurve, die man verbrennen muss, bevor sich die
   Blüte öffnet. Karte des Tempels in der Pause, Lebenstropfen, Textfenster, Speichern auf der Memory Card,
   vier Musikstücke und eigene Geräusche. Mit PSYQ oder PSn00bSDK.
+- Snippets **Action-Adventure (3D)**: ein Raum aus einer Text-Karte mit Wänden in drei Höhen, Gruben,
+  Türen, Fackeln, deren Licht in die Eckfarben gebacken wird, Blöcken, Truhen, Säulen und Gittern; ein Held
+  aus Quadern, der in acht Richtungen läuft, an Kanten entlanggleitet und um Ecken rutscht, und eine
+  schräge Kamera, die ihm folgt (`ps1advroom`). Darauf bauen mehrere Räume in einem Raster mit Türen, durch
+  die die Kamera weich in den Nachbarraum gleitet (`ps1advdoors`), Schwerthieb mit heller Spur, Rolle und
+  Gegner, die hüpfen, zurückgestoßen werden und verpuffen (`ps1advsword`), Blöcke schieben, Druckplatten,
+  die Gitter öffnen, und Gruben, die ein Block füllt (`ps1advblock`), ein Feuerball, der Fackeln anzündet,
+  die wieder ausbrennen, bis alle gleichzeitig brennen (`ps1advfire`), und Truhen mit aufklappendem
+  Deckel, Fund über dem Kopf und einem Text, der sich Zeichen für Zeichen schreibt (`ps1advchest`), auf.
+  Dazu eine Karte der besuchten Räume in der Pause (`ps1advmap`). Ohne eigene Grafik, mit PSYQ oder
+  PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 
