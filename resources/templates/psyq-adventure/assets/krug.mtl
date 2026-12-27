@@ -1,0 +1,12 @@
+# krug materials
+newmtl clay
+Kd 0.740 0.440 0.260
+
+newmtl clay2
+Kd 0.580 0.320 0.180
+
+newmtl clay3
+Kd 0.860 0.600 0.380
+
+newmtl dark
+Kd 0.180 0.100 0.060

@@ -1,0 +1,18 @@
+# panzerkaefer materials
+newmtl shell
+Kd 0.260 0.300 0.380
+
+newmtl shell2
+Kd 0.160 0.190 0.260
+
+newmtl shell3
+Kd 0.620 0.660 0.740
+
+newmtl body
+Kd 0.100 0.090 0.100
+
+newmtl horn
+Kd 0.960 0.860 0.500
+
+newmtl eye
+Kd 1.000 0.300 0.160

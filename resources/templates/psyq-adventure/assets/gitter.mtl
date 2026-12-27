@@ -1,0 +1,9 @@
+# gitter materials
+newmtl iron
+Kd 0.400 0.400 0.440
+
+newmtl iron2
+Kd 0.260 0.260 0.300
+
+newmtl tip
+Kd 0.620 0.620 0.660

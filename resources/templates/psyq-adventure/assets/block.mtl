@@ -1,0 +1,12 @@
+# block materials
+newmtl stone
+Kd 0.680 0.640 0.560
+
+newmtl stone2
+Kd 0.540 0.500 0.440
+
+newmtl stone3
+Kd 0.440 0.400 0.360
+
+newmtl rune
+Kd 0.360 0.620 0.780

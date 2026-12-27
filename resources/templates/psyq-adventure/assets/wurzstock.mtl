@@ -1,0 +1,15 @@
+# wurzstock materials
+newmtl bark
+Kd 0.420 0.260 0.140
+
+newmtl bark2
+Kd 0.320 0.190 0.100
+
+newmtl bark3
+Kd 0.520 0.340 0.180
+
+newmtl moss
+Kd 0.300 0.460 0.200
+
+newmtl inner
+Kd 0.200 0.300 0.120

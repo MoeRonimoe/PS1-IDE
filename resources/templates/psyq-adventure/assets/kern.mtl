@@ -1,0 +1,9 @@
+# kern materials
+newmtl core
+Kd 1.000 0.920 0.460
+
+newmtl core2
+Kd 0.960 0.660 0.260
+
+newmtl vein
+Kd 0.740 0.240 0.300

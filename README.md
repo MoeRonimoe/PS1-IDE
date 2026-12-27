@@ -14,6 +14,7 @@ Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenlis
 Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten),
 Rundenstrategie (bemalte 3D-Figuren auf einem Spielbrett mit Höhenstufen, Zug um Zug gegen eine KI),
 Rundenkampf-RPG (eine Gruppe aus drei Helden gegen Monster, Zugreihenfolge nach Tempo, Zauber und Stufenaufstieg),
+Action-Adventure (ein Tempel aus neun Räumen in 3D, Schwert, Rolle und Feuerball, Rätsel, Schlüssel und ein Endgegner),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -204,6 +205,24 @@ Kampfmenü mit Zielwahl (`ps1btmenu`), das Kampffeld in 3D mit Kamera über die 
 Schadenszahlen als Popups (`ps1btpopup`) und Effekte (`ps1btfx`) auf. `ps1levelup` rechnet Erfahrung,
 Stufen und neue Fähigkeiten. Wer `ps1btmenu`, `ps1btfield`, `ps1btpopup` und `ps1btfx` nacheinander in
 die Hauptschleife einfügt, hat einen spielbaren Kampf; die Grund-Snippets fügt die IDE dabei selbst mit ein.
+
+## Action-Adventure: Räume und Rätsel
+
+Die Vorlage „Action-Adventure (3D)“ beschreibt jeden Raum als Text-Karte mit 13 × 9 Kacheln in
+`roomMap` oben in `src/main.c` (`#` Wand, `.` Boden, Leerzeichen Grube, `B` Block, `O` Druckplatte, `T`
+Fackel, `C` Truhe, `m` Moosling … die Legende steht über der Tabelle). Daraus baut `room_mesh()` beim
+Betreten ein Mesh mit Boden, Wänden und Grubenrändern, texturiert aus dem Kachel-Atlas `kacheln.png`. Das
+Licht der Fackeln wird in die Eckfarben gebacken und neu gerechnet, sobald eine Fackel angeht oder ausgeht.
+Türen liegen immer in der Mitte einer Seite und stehen in der Tabelle `doors`: welche zwei Räume sie
+verbinden, ob sie offen sind, einen kleinen oder großen Schlüssel brauchen, aus Wurzeln bestehen (Feuer)
+oder ein Gitter sind, und in welchem Raum sie sich hinter Fenn schließen, bis er geschafft ist. `roomGrid`
+legt fest, wo die Räume auf der Karte des Tempels liegen; daraus ergibt sich auch, wohin die Kamera beim
+Raumwechsel gleitet. Was in einer Truhe liegt, steht in `roomDefs`, das Ereignis eines Raumes (Platte
+gedrückt, alle Gegner besiegt, vier Fackeln brennen, Endgegner besiegt) löst `event_done()` aus. Der
+Spielstand merkt sich nur Bits je Raum und Tür und passt in wenige Byte. Fenn ist eine Figur mit elf Bones und
+Posen als Tabelle in Grad (`poses`). Die Modelle kommen aus `tools/gen-assets/models.js` (`fenn`,
+`panzerkaefer`, `wurzstock`, `ranke` …), Kacheln, Effekte, HUD und Logo aus
+`tools/gen-assets/adventure-art.js`, Musik und Geräusche aus `tools/gen-assets/adventure-sound.js`.
 
 ## Debuggen
 

@@ -1,0 +1,12 @@
+# bluete materials
+newmtl out
+Kd 0.620 0.180 0.300
+
+newmtl out2
+Kd 0.460 0.120 0.220
+
+newmtl in
+Kd 0.960 0.660 0.360
+
+newmtl in2
+Kd 0.860 0.460 0.260

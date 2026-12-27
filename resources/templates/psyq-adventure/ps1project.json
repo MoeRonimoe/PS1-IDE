@@ -1,0 +1,1140 @@
+{
+  "assets": [
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "kacheln",
+      "type": "tim",
+      "source": "assets/kacheln.png",
+      "embed": true,
+      "disc": false,
+      "discName": "KACHELN.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "fx",
+      "type": "tim",
+      "source": "assets/fx.png",
+      "embed": true,
+      "disc": false,
+      "discName": "FX.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "black",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "hud",
+      "type": "tim",
+      "source": "assets/hud.png",
+      "embed": true,
+      "disc": false,
+      "discName": "HUD.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "fenn",
+      "type": "mesh",
+      "source": "assets/fenn.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FENN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": true,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "fackel",
+      "type": "mesh",
+      "source": "assets/fackel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FACKEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "truhe",
+      "type": "mesh",
+      "source": "assets/truhe.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TRUHE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "deckel",
+      "type": "mesh",
+      "source": "assets/deckel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "DECKEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "krug",
+      "type": "mesh",
+      "source": "assets/krug.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRUG.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "block",
+      "type": "mesh",
+      "source": "assets/block.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BLOCK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "rahmen",
+      "type": "mesh",
+      "source": "assets/rahmen.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "RAHMEN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "gitter",
+      "type": "mesh",
+      "source": "assets/gitter.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GITTER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "tuer",
+      "type": "mesh",
+      "source": "assets/tuer.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TUER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "bosstuer",
+      "type": "mesh",
+      "source": "assets/bosstuer.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BOSSTUER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "wurzeln",
+      "type": "mesh",
+      "source": "assets/wurzeln.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "WURZELN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "schluessel",
+      "type": "mesh",
+      "source": "assets/schluessel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHLUESS.PSM",
+      "options": {
+        "scale": 60,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "grosserschluessel",
+      "type": "mesh",
+      "source": "assets/grosserschluessel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GRSCHLUE.PSM",
+      "options": {
+        "scale": 60,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "glutstab",
+      "type": "mesh",
+      "source": "assets/glutstab.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GLUTSTAB.PSM",
+      "options": {
+        "scale": 70,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "lebenskern",
+      "type": "mesh",
+      "source": "assets/lebenskern.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LEBENSKE.PSM",
+      "options": {
+        "scale": 80,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "beere",
+      "type": "mesh",
+      "source": "assets/beere.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BEERE.PSM",
+      "options": {
+        "scale": 120,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "gras",
+      "type": "mesh",
+      "source": "assets/gras.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GRAS.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "stacheln",
+      "type": "mesh",
+      "source": "assets/stacheln.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "STACHELN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "platte",
+      "type": "mesh",
+      "source": "assets/platte.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PLATTE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "quelle",
+      "type": "mesh",
+      "source": "assets/quelle.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "QUELLE.PSM",
+      "options": {
+        "scale": 130,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "tafel",
+      "type": "mesh",
+      "source": "assets/tafel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TAFEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "quellstein",
+      "type": "mesh",
+      "source": "assets/quellstein.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "QUELLSTE.PSM",
+      "options": {
+        "scale": 130,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "moosling",
+      "type": "mesh",
+      "source": "assets/moosling.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MOOSLING.PSM",
+      "options": {
+        "scale": 140,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kaefer",
+      "type": "mesh",
+      "source": "assets/kaefer.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KAEFER.PSM",
+      "options": {
+        "scale": 120,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "panzerkaefer",
+      "type": "mesh",
+      "source": "assets/panzerkaefer.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PANZERKF.PSM",
+      "options": {
+        "scale": 230,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "irrlicht",
+      "type": "mesh",
+      "source": "assets/irrlicht.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "IRRLICHT.PSM",
+      "options": {
+        "scale": 130,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "wurzstock",
+      "type": "mesh",
+      "source": "assets/wurzstock.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "WURZSTOC.PSM",
+      "options": {
+        "scale": 110,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "bluete",
+      "type": "mesh",
+      "source": "assets/bluete.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BLUETE.PSM",
+      "options": {
+        "scale": 130,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kern",
+      "type": "mesh",
+      "source": "assets/kern.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KERN.PSM",
+      "options": {
+        "scale": 120,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "ranke",
+      "type": "mesh",
+      "source": "assets/ranke.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "RANKE.PSM",
+      "options": {
+        "scale": 150,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "saeule",
+      "type": "mesh",
+      "source": "assets/saeule.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "SAEULE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "tanne",
+      "type": "mesh",
+      "source": "assets/tanne.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TANNE.PSM",
+      "options": {
+        "scale": 420,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "laubbaum",
+      "type": "mesh",
+      "source": "assets/laubbaum.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LAUBBAUM.PSM",
+      "options": {
+        "scale": 420,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "schwert",
+      "type": "vag",
+      "source": "assets/schwert.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHWERT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "treffer",
+      "type": "vag",
+      "source": "assets/treffer.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "TREFFER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "klirr",
+      "type": "vag",
+      "source": "assets/klirr.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KLIRR.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "rolle",
+      "type": "vag",
+      "source": "assets/rolle.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ROLLE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "feuer",
+      "type": "vag",
+      "source": "assets/feuer.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FEUER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "zuenden",
+      "type": "vag",
+      "source": "assets/zuenden.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ZUENDEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "brennen",
+      "type": "vag",
+      "source": "assets/brennen.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BRENNEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "autsch",
+      "type": "vag",
+      "source": "assets/autsch.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "AUTSCH.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "sturz",
+      "type": "vag",
+      "source": "assets/sturz.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STURZ.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "scherben",
+      "type": "vag",
+      "source": "assets/scherben.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHERBEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "rascheln",
+      "type": "vag",
+      "source": "assets/rascheln.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "RASCHELN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "schieben",
+      "type": "vag",
+      "source": "assets/schieben.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHIEBEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "klick",
+      "type": "vag",
+      "source": "assets/klick.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KLICK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "rumpeln",
+      "type": "vag",
+      "source": "assets/rumpeln.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "RUMPELN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "knarren",
+      "type": "vag",
+      "source": "assets/knarren.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KNARREN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "fund",
+      "type": "vag",
+      "source": "assets/fund.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "FUND.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "aufheben",
+      "type": "vag",
+      "source": "assets/aufheben.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "AUFHEBEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "schloss",
+      "type": "vag",
+      "source": "assets/schloss.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHLOSS.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "puff",
+      "type": "vag",
+      "source": "assets/puff.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "PUFF.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "schrei",
+      "type": "vag",
+      "source": "assets/schrei.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHREI.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "raetsel",
+      "type": "vag",
+      "source": "assets/raetsel.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "RAETSEL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MMOVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MSELECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_back",
+      "type": "vag",
+      "source": "assets/menu_back.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MBACK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "deny",
+      "type": "vag",
+      "source": "assets/deny.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DENY.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "text",
+      "type": "vag",
+      "source": "assets/text.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "TEXT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "titel",
+      "type": "xa",
+      "source": "assets/titel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TITEL.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "tempel",
+      "type": "xa",
+      "source": "assets/tempel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TEMPEL.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "boss",
+      "type": "xa",
+      "source": "assets/boss.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "BOSS.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "ende",
+      "type": "xa",
+      "source": "assets/ende.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "ENDE.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

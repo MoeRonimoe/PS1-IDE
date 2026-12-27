@@ -114,6 +114,17 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   jetzt hinter die des Grund-Snippets. Bisher landeten sie davor, und die Datei ließ sich nicht übersetzen.
   Fehlt das Grund-Snippet noch, fügt die IDE seine globalen Teile und seine Einrichtung mit ein, samt den
   ps1lib-Modulen, die es braucht.
+- Neue Vorlage **Action-Adventure (3D)** „Wurzeltempel“: Die Quelle des Dorfes ist versiegt, unter dem
+  alten Tempel trinkt die Dornwurz ihr Wasser. Fenn steigt mit einem kurzen Schwert hinab. Neun Räume als
+  Text-Karten, aus denen das Spiel zur Laufzeit Boden, Wände und Gruben baut, mit Fackellicht in den
+  Eckfarben. Eine schräg von oben blickende Kamera folgt Fenn und gleitet beim Gang durch eine Tür in den
+  Nachbarraum. Echtzeitkampf mit Schwerthieb, Rolle und Feuerball, Gegner mit kleinen Zustandsautomaten:
+  Mooslinge hüpfen, Dornkäfer rennen los und sind vorne gepanzert, Irrlichter schießen und blasen
+  Fackeln aus, ein Panzerkäfer bewacht den Glutstab. Rätsel mit Blöcken, Druckplatten, Gruben und vier
+  Fackeln, kleine und große Schlüssel, Truhen, Wurzeltüren und Gitter, die sich hinter Fenn schließen.
+  Der Endgegner hat vier Ranken aus Gliedern entlang einer Kurve, die man verbrennen muss, bevor sich die
+  Blüte öffnet. Karte des Tempels in der Pause, Lebenstropfen, Textfenster, Speichern auf der Memory Card,
+  vier Musikstücke und eigene Geräusche. Mit PSYQ oder PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 

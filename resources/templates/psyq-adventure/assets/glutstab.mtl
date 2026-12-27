@@ -1,0 +1,15 @@
+# glutstab materials
+newmtl wood
+Kd 0.500 0.300 0.140
+
+newmtl wood2
+Kd 0.380 0.220 0.100
+
+newmtl ember
+Kd 1.000 0.420 0.120
+
+newmtl ember2
+Kd 1.000 0.720 0.300
+
+newmtl brass
+Kd 0.900 0.700 0.300

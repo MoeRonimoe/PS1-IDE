@@ -1,0 +1,20 @@
+{
+  "name": "Action-Adventure (3D)",
+  "description": "WURZELTEMPEL: Fenn steigt mit kurzem Schwert in den alten Tempel hinab, unter dem die Dornwurz das Wasser des Dorfes trinkt. Neun Räume aus Text-Karten mit Wänden, Gruben und Fackellicht, eine schräge Kamera, die durch die Türen in den Nachbarraum gleitet, Echtzeitkampf mit Schwerthieb, Rolle und Feuerball, Gegner mit kleinen Zustandsautomaten, Rätsel mit Blöcken, Druckplatten und Fackeln, Schlüssel, Truhen und Gitter, die sich hinter Fenn schließen. Am Ende wartet ein Endgegner aus Ranken und Blüte. Mit Karte des Tempels, Lebenstropfen, Textfenster, Speichern auf der Memory Card, Musik und Sounds. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 19,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

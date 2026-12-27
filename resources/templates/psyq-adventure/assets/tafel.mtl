@@ -1,0 +1,12 @@
+# tafel materials
+newmtl stone
+Kd 0.660 0.660 0.620
+
+newmtl stone2
+Kd 0.520 0.520 0.500
+
+newmtl stone3
+Kd 0.420 0.420 0.400
+
+newmtl line
+Kd 0.300 0.300 0.300

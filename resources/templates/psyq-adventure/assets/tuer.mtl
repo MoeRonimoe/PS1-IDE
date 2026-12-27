@@ -1,0 +1,15 @@
+# tuer materials
+newmtl wood
+Kd 0.500 0.310 0.150
+
+newmtl wood2
+Kd 0.400 0.240 0.110
+
+newmtl iron
+Kd 0.320 0.300 0.320
+
+newmtl brass
+Kd 0.900 0.720 0.300
+
+newmtl hole
+Kd 0.060 0.050 0.050

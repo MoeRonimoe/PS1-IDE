@@ -1,0 +1,21 @@
+# moosling materials
+newmtl moss
+Kd 0.380 0.640 0.250
+
+newmtl moss2
+Kd 0.270 0.490 0.180
+
+newmtl moss3
+Kd 0.520 0.760 0.320
+
+newmtl eye
+Kd 0.080 0.070 0.060
+
+newmtl shine
+Kd 0.960 0.960 0.900
+
+newmtl leaf
+Kd 0.580 0.840 0.300
+
+newmtl stem
+Kd 0.420 0.300 0.150

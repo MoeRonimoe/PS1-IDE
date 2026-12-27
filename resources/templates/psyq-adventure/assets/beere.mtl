@@ -1,0 +1,12 @@
+# beere materials
+newmtl berry
+Kd 0.860 0.160 0.300
+
+newmtl berry2
+Kd 0.620 0.080 0.200
+
+newmtl leaf
+Kd 0.340 0.660 0.220
+
+newmtl shine
+Kd 1.000 0.800 0.860

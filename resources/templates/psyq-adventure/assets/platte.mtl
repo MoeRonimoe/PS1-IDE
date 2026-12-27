@@ -1,0 +1,9 @@
+# platte materials
+newmtl stone
+Kd 0.560 0.600 0.660
+
+newmtl stone2
+Kd 0.420 0.460 0.520
+
+newmtl rune
+Kd 0.400 0.740 0.900

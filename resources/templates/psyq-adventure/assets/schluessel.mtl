@@ -1,0 +1,6 @@
+# schluessel materials
+newmtl metal
+Kd 0.860 0.840 0.760
+
+newmtl metal2
+Kd 0.620 0.600 0.540

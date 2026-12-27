@@ -1,0 +1,9 @@
+# stacheln materials
+newmtl plate
+Kd 0.340 0.320 0.320
+
+newmtl iron
+Kd 0.620 0.620 0.660
+
+newmtl iron2
+Kd 0.440 0.440 0.480

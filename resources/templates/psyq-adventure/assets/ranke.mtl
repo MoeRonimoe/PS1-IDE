@@ -1,0 +1,12 @@
+# ranke materials
+newmtl vine
+Kd 0.260 0.460 0.180
+
+newmtl vine2
+Kd 0.180 0.340 0.120
+
+newmtl vine3
+Kd 0.340 0.560 0.220
+
+newmtl thorn
+Kd 0.860 0.780 0.500

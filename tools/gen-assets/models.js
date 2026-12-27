@@ -1693,10 +1693,10 @@ function rpgMoosling() {
 }
 
 /** Thorn beetle: domed shell with a light stripe, horn, six legs. Front towards -z. */
-function rpgBeetle() {
-  const o = new Obj('kaefer')
-    .material('shell', [0.46, 0.13, 0.09]).material('shell2', [0.33, 0.09, 0.07]).material('shell3', [0.78, 0.5, 0.2])
-    .material('body', [0.16, 0.1, 0.08]).material('horn', [0.9, 0.84, 0.66]).material('eye', [1, 0.84, 0.2]);
+function rpgBeetle(name = 'kaefer', col = {}) {
+  const pal = Object.assign({ shell: [0.46, 0.13, 0.09], shell2: [0.33, 0.09, 0.07], shell3: [0.78, 0.5, 0.2], body: [0.16, 0.1, 0.08], horn: [0.9, 0.84, 0.66], eye: [1, 0.84, 0.2] }, col);
+  const o = new Obj(name);
+  for (const m of ['shell', 'shell2', 'shell3', 'body', 'horn', 'eye']) o.material(m, pal[m]);
   const base = 0.16;
   const st = [[0.46, 0.08, 0.07], [0.32, 0.29, 0.28], [0.06, 0.35, 0.34], [-0.2, 0.3, 0.28], [-0.33, 0.17, 0.13]];
   const angles = [0, 40, 70, 110, 140, 180].map((d) => (d * Math.PI) / 180);
@@ -1842,6 +1842,450 @@ function rpgSnowFir() {
   cone(o, [0, 0.3, 0], 0.15, 0.14, 6, 'snow', null);
   cone(o, [0, 0.34, 0], 0.17, 0.32, 6, 'needle', null);
   cone(o, [0, 0.54, 0], 0.08, 0.12, 6, 'snow', null);
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
+// WURZELTEMPEL (action adventure): the hero Fenn has the 11 bones of the fighter skeleton and is
+// posed in the C code; doors, props, pickups and the parts of the boss are rigid meshes.
+// A floor tile of the temple is 1.28 units (128 in the game at scale 100).
+// ------------------------------------------------------------------------------------------
+
+/** Fenn: sand-coloured tunic, rust-red scarf, satchel strap, short sword and a small buckler. */
+function advFenn() {
+  const o = new Obj('fenn')
+    .material('skin', [0.86, 0.62, 0.46]).material('skin2', [0.72, 0.5, 0.36]).material('hair', [0.2, 0.12, 0.07]).material('hair2', [0.3, 0.18, 0.1])
+    .material('eye', [0.08, 0.06, 0.05]).material('tunic', [0.86, 0.74, 0.5]).material('tunic2', [0.7, 0.58, 0.38])
+    .material('scarf', [0.78, 0.24, 0.12]).material('scarf2', [0.58, 0.16, 0.08]).material('sleeve', [0.16, 0.42, 0.44])
+    .material('pants', [0.18, 0.28, 0.3]).material('leather', [0.42, 0.26, 0.13]).material('boot', [0.3, 0.18, 0.1])
+    .material('blade', [0.86, 0.9, 0.96]).material('steel', [0.6, 0.63, 0.7]).material('wood', [0.56, 0.36, 0.18]).material('brass', [0.86, 0.68, 0.3]);
+  const J = rpgJoints();
+  return rpgFigure(o, J, 0.94, {
+    hips: () => {
+      box(o, [0, 0.9, 0], [0.29, 0.09, 0.2], 'leather');
+      box(o, [0.08, 0.9, -0.102], [0.05, 0.05, 0.01], { front: 'brass' });
+      box(o, [0, 0.77, 0], [0.32, 0.16, 0.22], { front: 'tunic2', back: 'tunic2', left: 'tunic', right: 'tunic', bottom: 'tunic2' }, { taper: [0.86, 0.86] });
+      box(o, [-0.17, 0.84, 0.03], [0.07, 0.12, 0.13], 'leather');
+    },
+    torso: () => {
+      box(o, [0, 1.0, 0], [0.26, 0.1, 0.18], 'tunic');
+      box(o, [0, 1.18, 0], [0.3, 0.28, 0.2], { front: 'tunic', back: 'tunic2', left: 'tunic2', right: 'tunic', top: 'tunic', bottom: 'tunic2' }, { taper: [1.08, 1] });
+      // scarf around the neck, the ends hang down the back (seen well from above)
+      box(o, [0, 1.36, 0], [0.24, 0.08, 0.22], { top: 'scarf', front: 'scarf', back: 'scarf2', left: 'scarf2', right: 'scarf' });
+      box(o, [0.05, 1.18, 0.115], [0.09, 0.28, 0.03], { back: 'scarf', left: 'scarf2', right: 'scarf2', bottom: 'scarf2' }, { taper: [1.3, 1] });
+      // satchel strap from the right shoulder to the left hip
+      limb(o, [0.14, 1.32, -0.105], [-0.13, 1.02, -0.105], 0.04, 0.01, { side: 'leather', a: 'leather' }, { side: [0, 0, 1] });
+    },
+    head: () => {
+      box(o, [0, 1.55, 0], [0.22, 0.25, 0.22], { front: 'skin', left: 'skin2', right: 'skin', back: 'hair', top: 'hair', bottom: 'skin2' });
+      box(o, [0, 1.68, 0.01], [0.24, 0.06, 0.25], { top: 'hair2', front: 'hair', back: 'hair', left: 'hair', right: 'hair' });
+      box(o, [0, 1.56, 0.1], [0.24, 0.2, 0.06], 'hair');
+      box(o, [-0.03, 1.645, -0.115], [0.18, 0.04, 0.01], { front: 'hair' });
+      // two tufts on top
+      limb(o, [0.03, 1.7, 0], [0.1, 1.79, 0.06], 0.06, 0.08, 'hair2', { taper: 0.2 });
+      limb(o, [-0.04, 1.7, 0.03], [-0.09, 1.77, 0.11], 0.05, 0.07, 'hair', { taper: 0.2 });
+      eyes(o, 1.555, -0.111, 0.05, [0.035, 0.035], 'eye');
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.205, 1.31, 0], [0.11, 0.1, 0.14], 'tunic', { taper: [0.85, 0.85] });
+      box(o, [s * 0.205, 1.19, 0], [0.085, 0.2, 0.095], 'sleeve');
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.205, 0.96, 0], [0.08, 0.22, 0.09], 'leather');
+      box(o, [s * 0.205, 0.81, 0], [0.07, 0.08, 0.08], 'skin');
+      if (s < 0) {
+        // buckler on the left forearm
+        cylinder(o, [-0.265, 0.97, 0], 0.13, 0.03, 8, 'x', 'wood', 'wood');
+        box(o, [-0.283, 0.97, 0], [0.012, 0.05, 0.05], 'brass');
+      } else {
+        box(o, [0.205, 0.81, 0.02], [0.03, 0.03, 0.12], 'leather');
+        box(o, [0.205, 0.81, -0.06], [0.03, 0.12, 0.03], 'brass');
+        limb(o, [0.205, 0.81, -0.075], [0.205, 0.81, -0.56], 0.05, 0.015, 'blade', { side: [0, 1, 0], taper: 0.4 });
+      }
+    },
+    thigh: (o, s) => box(o, [s * 0.095, 0.66, 0], [0.12, 0.38, 0.13], 'pants'),
+    shin: (o, s) => {
+      box(o, [s * 0.095, 0.26, 0], [0.11, 0.38, 0.125], 'boot');
+      box(o, [s * 0.095, 0.43, 0], [0.125, 0.05, 0.14], 'leather');
+      box(o, [s * 0.095, 0.04, -0.04], [0.105, 0.08, 0.2], 'boot');
+    },
+  });
+}
+
+/** Brazier on a stone pillar (the fire is a billboard in the game). */
+function advBrazier() {
+  const o = new Obj('fackel').material('stone', [0.62, 0.6, 0.56]).material('stone2', [0.48, 0.46, 0.43]).material('stone3', [0.38, 0.36, 0.34])
+    .material('iron', [0.3, 0.28, 0.27]).material('coal', [0.16, 0.12, 0.1]);
+  blk(o, [0, 0.06, 0], [0.56, 0.12, 0.56], { top: 'stone', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' });
+  blk(o, [0, 0.4, 0], [0.3, 0.56, 0.3], { top: 'stone', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' }, { taper: [0.85, 0.85] });
+  // bowl: a ring of slanted panels and coal inside
+  const n = 8;
+  const lo = [];
+  const hi = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    lo.push([Math.cos(a) * 0.17, 0.68, Math.sin(a) * 0.17]);
+    hi.push([Math.cos(a) * 0.31, 0.86, Math.sin(a) * 0.31]);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([lo[i], lo[j], hi[j], hi[i]], { inside: [0, 0.6, 0], mat: i % 2 ? 'iron' : 'stone3' });
+  }
+  o.poly(hi.map((p) => [p[0] * 0.92, 0.8, p[2] * 0.92]), { inside: [0, 0.5, 0], mat: 'coal' });
+  return o;
+}
+
+/** Chest body (front towards -z); the lid is its own mesh. */
+function advChest() {
+  const o = new Obj('truhe').material('wood', [0.6, 0.36, 0.16]).material('wood2', [0.46, 0.26, 0.11]).material('band', [0.36, 0.34, 0.36])
+    .material('gold', [0.94, 0.76, 0.26]).material('dark', [0.14, 0.08, 0.05]);
+  blk(o, [0, 0.24, 0], [0.86, 0.48, 0.56], { top: 'dark', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const x of [-0.3, 0.3]) blk(o, [x, 0.24, 0], [0.07, 0.5, 0.58], { front: 'band', back: 'band', left: 'band', right: 'band' });
+  box(o, [0, 0.38, -0.285], [0.1, 0.12, 0.01], { front: 'gold' });
+  return o;
+}
+
+/** Lid of the chest: hinge at the origin (back edge), it reaches forward along -z. */
+function advChestLid() {
+  const o = new Obj('deckel').material('wood', [0.66, 0.4, 0.18]).material('wood2', [0.5, 0.29, 0.12]).material('band', [0.42, 0.4, 0.42]).material('gold', [0.94, 0.76, 0.26]);
+  const W = 0.45;
+  const D = 0.58;
+  // rounded top from three slanted strips
+  const prof = [[0, 0], [0.1, -0.06], [0.16, -0.29], [0.1, -0.52], [0, -0.58]];
+  for (let k = 0; k + 1 < prof.length; k++) {
+    const [y0, z0] = prof[k];
+    const [y1, z1] = prof[k + 1];
+    o.poly([[-W, y0, z0], [W, y0, z0], [W, y1, z1], [-W, y1, z1]], { inside: [0, -0.2, -0.29], mat: k % 2 ? 'wood2' : 'wood' });
+  }
+  for (const s of [-1, 1]) o.poly(prof.map(([y, z]) => [s * W, y, z]), { inside: [0, 0.05, -0.29], mat: 'wood2' });
+  o.poly([[-W, 0, -D], [W, 0, -D], [W, 0, 0], [-W, 0, 0]], { inside: [0, 0.1, -0.29], mat: 'wood2' });
+  for (const x of [-0.3, 0.3]) {
+    for (let k = 0; k + 1 < prof.length; k++) {
+      const [y0, z0] = prof[k];
+      const [y1, z1] = prof[k + 1];
+      o.poly([[x - 0.035, y0 + 0.01, z0], [x + 0.035, y0 + 0.01, z0], [x + 0.035, y1 + 0.01, z1], [x - 0.035, y1 + 0.01, z1]], { inside: [x, -0.2, -0.29], mat: 'band' });
+    }
+  }
+  box(o, [0, -0.04, -0.585], [0.1, 0.08, 0.01], { front: 'gold' });
+  return o;
+}
+
+/** Clay jar. */
+function advJar() {
+  const o = new Obj('krug').material('clay', [0.74, 0.44, 0.26]).material('clay2', [0.58, 0.32, 0.18]).material('clay3', [0.86, 0.6, 0.38]).material('dark', [0.18, 0.1, 0.06]);
+  const n = 8;
+  const rings = [[0, 0.16], [0.1, 0.27], [0.3, 0.3], [0.48, 0.22], [0.56, 0.12], [0.64, 0.14]];
+  const R = rings.map(([y, r]) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  }));
+  for (let k = 0; k + 1 < R.length; k++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      o.poly([R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]], { inside: [0, rings[k][0] / 2 + rings[k + 1][0] / 2, 0], mat: k === 2 ? 'clay3' : k === 1 ? 'clay' : 'clay2' });
+    }
+  }
+  o.poly(R[R.length - 1], { inside: [0, 0.3, 0], mat: 'dark' });
+  return o;
+}
+
+/** Push block: a heavy stone cube with a carved spiral. */
+function advBlock() {
+  const o = new Obj('block').material('stone', [0.68, 0.64, 0.56]).material('stone2', [0.54, 0.5, 0.44]).material('stone3', [0.44, 0.4, 0.36]).material('rune', [0.36, 0.62, 0.78]);
+  blk(o, [0, 0.5, 0], [1.16, 1.0, 1.16], { top: 'stone', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' }, { taper: [0.94, 0.94] });
+  // carved ring on top: four slim strips
+  for (const [x, z, w, d] of [[0, -0.22, 0.5, 0.06], [0, 0.22, 0.5, 0.06], [-0.22, 0, 0.06, 0.38], [0.22, 0, 0.06, 0.38]]) {
+    box(o, [x, 1.005, z], [w, 0.01, d], { top: 'rune' });
+  }
+  box(o, [0, 1.005, 0], [0.12, 0.01, 0.12], { top: 'rune' });
+  return o;
+}
+
+/** Door opening: the frame (two posts and a lintel) seen in every doorway. Opening along x. */
+function advFrame() {
+  const o = new Obj('rahmen').material('stone', [0.74, 0.7, 0.62]).material('stone2', [0.58, 0.55, 0.49]).material('stone3', [0.46, 0.43, 0.39]).material('moss', [0.34, 0.5, 0.24]);
+  for (const s of [-1, 1]) {
+    blk(o, [s * 0.58, 0.85, 0], [0.24, 1.7, 0.5], { top: 'stone', front: 'stone2', back: 'stone3', left: s < 0 ? 'stone3' : 'stone2', right: s < 0 ? 'stone2' : 'stone3' });
+  }
+  blk(o, [0, 1.82, 0], [1.5, 0.26, 0.56], { top: 'moss', front: 'stone', back: 'stone3', left: 'stone3', right: 'stone2' });
+  box(o, [0, 1.82, -0.285], [0.2, 0.14, 0.01], { front: 'moss' });
+  return o;
+}
+
+/** Bars that close a doorway. */
+function advBars() {
+  const o = new Obj('gitter').material('iron', [0.4, 0.4, 0.44]).material('iron2', [0.26, 0.26, 0.3]).material('tip', [0.62, 0.62, 0.66]);
+  for (let i = 0; i < 5; i++) {
+    const x = -0.4 + i * 0.2;
+    blk(o, [x, 0.8, 0], [0.06, 1.6, 0.06], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron', top: 'tip' });
+  }
+  for (const y of [0.4, 1.15]) blk(o, [0, y, 0], [0.96, 0.06, 0.08], { front: 'iron', back: 'iron2', top: 'iron', left: 'iron2', right: 'iron' });
+  return o;
+}
+
+/** Locked door with an iron lock plate. */
+function advDoor() {
+  const o = new Obj('tuer').material('wood', [0.5, 0.31, 0.15]).material('wood2', [0.4, 0.24, 0.11]).material('iron', [0.32, 0.3, 0.32])
+    .material('brass', [0.9, 0.72, 0.3]).material('hole', [0.06, 0.05, 0.05]);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.36 + i * 0.24;
+    blk(o, [x, 0.8, 0], [0.235, 1.6, 0.14], { front: i % 2 ? 'wood' : 'wood2', back: 'wood2', top: 'wood', left: 'wood2', right: 'wood2' });
+  }
+  for (const y of [0.32, 1.28]) box(o, [0, y, -0.075], [0.96, 0.08, 0.01], { front: 'iron' });
+  box(o, [0, 0.78, -0.08], [0.24, 0.3, 0.02], { front: 'brass', left: 'brass', right: 'brass', top: 'brass' });
+  box(o, [0, 0.8, -0.092], [0.05, 0.12, 0.005], { front: 'hole' });
+  return o;
+}
+
+/** Boss door: stone slab with a carved root tree and a big golden lock. */
+function advBossDoor() {
+  const o = new Obj('bosstuer').material('stone', [0.5, 0.46, 0.42]).material('stone2', [0.4, 0.37, 0.34]).material('root', [0.46, 0.24, 0.14])
+    .material('gold', [0.96, 0.78, 0.26]).material('gold2', [0.74, 0.54, 0.14]).material('hole', [0.06, 0.05, 0.05]);
+  blk(o, [0, 0.8, 0], [0.98, 1.6, 0.18], { front: 'stone', back: 'stone2', top: 'stone', left: 'stone2', right: 'stone2' });
+  const z = -0.095;
+  const strip = (a, b, w) => limb(o, [a[0], a[1], z], [b[0], b[1], z], w, 0.012, { side: 'root' }, { side: [0, 0, 1] });
+  strip([0, 0.1], [0, 0.9], 0.08);
+  strip([0, 0.9], [-0.3, 1.4], 0.05);
+  strip([0, 0.9], [0.32, 1.38], 0.05);
+  strip([0, 1.1], [0, 1.5], 0.04);
+  strip([0, 0.2], [-0.32, 0.08], 0.04);
+  strip([0, 0.2], [0.34, 0.06], 0.04);
+  box(o, [0, 0.72, -0.1], [0.34, 0.34, 0.03], { front: 'gold', left: 'gold2', right: 'gold2', top: 'gold', bottom: 'gold2' });
+  box(o, [0, 0.74, -0.117], [0.06, 0.16, 0.005], { front: 'hole' });
+  return o;
+}
+
+/** Tangle of roots that blocks a doorway or a passage (burns away). Spans about one tile. */
+function advRoots() {
+  const o = new Obj('wurzeln').material('root', [0.5, 0.3, 0.16]).material('root2', [0.38, 0.22, 0.11]).material('root3', [0.6, 0.4, 0.22]).material('leaf', [0.3, 0.5, 0.2]);
+  const parts = [
+    [[-0.62, 0.0, 0.05], [-0.1, 0.9, -0.05], 0.16], [[0.62, 0.0, -0.05], [0.12, 1.0, 0.05], 0.16],
+    [[-0.6, 1.5, 0], [0.2, 0.5, -0.08], 0.12], [[0.6, 1.4, 0.05], [-0.25, 0.4, -0.04], 0.12],
+    [[-0.62, 0.7, -0.06], [0.62, 0.9, 0.06], 0.1], [[-0.55, 1.15, 0.08], [0.6, 1.25, -0.06], 0.09],
+    [[0.0, 1.7, 0], [0.05, 0.1, -0.1], 0.1], [[-0.3, 0.0, -0.1], [-0.45, 1.3, 0.1], 0.08],
+  ];
+  parts.forEach(([a, b, w], i) => limb(o, a, b, w, w * 0.9, { side: ['root', 'root2', 'root3'][i % 3], a: 'root2', b: 'root2' }, { side: [0, 0, 1], taper: 0.55 }));
+  for (const [x, y] of [[-0.3, 1.0], [0.35, 0.6], [0.1, 1.45]]) {
+    const q = [[x, y, -0.12], [x + 0.12, y + 0.08, -0.14], [x + 0.2, y, -0.12], [x + 0.08, y - 0.06, -0.12]];
+    o.poly(q, { mat: 'leaf' });
+    o.poly(q.slice().reverse(), { mat: 'leaf' });
+  }
+  return o;
+}
+
+/** Small key (lies flat on the ground or is held up). Origin in the middle. */
+function advKey() {
+  const o = new Obj('schluessel').material('metal', [0.86, 0.84, 0.76]).material('metal2', [0.62, 0.6, 0.54]);
+  // bow as an octagon ring
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const b = ((i + 1) / n) * Math.PI * 2;
+    limb(o, [Math.cos(a) * 0.1, 0.32 + Math.sin(a) * 0.1, 0], [Math.cos(b) * 0.1, 0.32 + Math.sin(b) * 0.1, 0], 0.04, 0.04, 'metal', { side: [0, 0, 1] });
+  }
+  limb(o, [0, 0.22, 0], [0, -0.28, 0], 0.05, 0.05, { side: 'metal', b: 'metal2' }, { side: [0, 0, 1] });
+  blk(o, [0.06, -0.22, 0], [0.08, 0.05, 0.05], 'metal2');
+  blk(o, [0.06, -0.12, 0], [0.06, 0.05, 0.05], 'metal2');
+  return o;
+}
+
+/** Big key of the boss door: golden, the bow is a leaf. */
+function advBigKey() {
+  const o = new Obj('grosserschluessel').material('gold', [0.98, 0.8, 0.28]).material('gold2', [0.76, 0.56, 0.16]).material('leaf', [0.4, 0.78, 0.3]);
+  bipyr(o, [0, 0.42, 0], 0.17, 0.2, 0.17, 6, 'gold', 'gold2');
+  box(o, [0, 0.42, 0], [0.08, 0.08, 0.36], 'leaf');
+  limb(o, [0, 0.26, 0], [0, -0.42, 0], 0.07, 0.07, { side: 'gold', b: 'gold2' }, { side: [0, 0, 1] });
+  blk(o, [0.09, -0.36, 0], [0.12, 0.07, 0.07], 'gold2');
+  blk(o, [0.08, -0.22, 0], [0.09, 0.06, 0.07], 'gold2');
+  return o;
+}
+
+/** Glutstab: a wooden rod with a glowing red crystal on top. */
+function advFireRod() {
+  const o = new Obj('glutstab').material('wood', [0.5, 0.3, 0.14]).material('wood2', [0.38, 0.22, 0.1]).material('ember', [1, 0.42, 0.12])
+    .material('ember2', [1, 0.72, 0.3]).material('brass', [0.9, 0.7, 0.3]);
+  limb(o, [0, -0.45, 0], [0, 0.25, 0], 0.06, 0.06, { side: 'wood', a: 'wood2' }, { side: [1, 0, 0] });
+  for (const y of [-0.2, 0.15]) blk(o, [0, y, 0], [0.08, 0.04, 0.08], 'brass');
+  bipyr(o, [0, 0.38, 0], 0.09, 0.16, 0.1, 6, 'ember', 'ember2');
+  return o;
+}
+
+/** Lebenskern: a seed of life with two leaves (adds a drop of health). */
+function advLifeSeed() {
+  const o = new Obj('lebenskern').material('seed', [0.42, 0.86, 0.5]).material('seed2', [0.24, 0.66, 0.4]).material('leaf', [0.5, 0.82, 0.26]).material('gold', [0.96, 0.84, 0.36]);
+  bipyr(o, [0, 0, 0], 0.16, 0.24, 0.2, 6, 'seed', 'seed2');
+  for (const s of [-1, 1]) {
+    const q = [[0, 0.18, 0], [s * 0.2, 0.32, -0.03], [s * 0.34, 0.26, 0], [s * 0.16, 0.18, 0.03]];
+    o.poly(q, { mat: 'leaf' });
+    o.poly(q.slice().reverse(), { mat: 'leaf' });
+  }
+  box(o, [0, -0.2, 0], [0.05, 0.05, 0.05], 'gold');
+  return o;
+}
+
+/** Berry (restores health): a cluster of three berries and a leaf. Origin at the bottom. */
+function advBerry() {
+  const o = new Obj('beere').material('berry', [0.86, 0.16, 0.3]).material('berry2', [0.62, 0.08, 0.2]).material('leaf', [0.34, 0.66, 0.22]).material('shine', [1, 0.8, 0.86]);
+  for (const [x, z, r] of [[-0.06, 0.02, 0.08], [0.07, 0.03, 0.075], [0, -0.06, 0.08]]) bipyr(o, [x, r, z], r, r, r * 0.9, 6, 'berry', 'berry2');
+  const q = [[0, 0.16, 0], [0.12, 0.24, -0.02], [0.2, 0.2, 0], [0.08, 0.15, 0.02]];
+  o.poly(q, { mat: 'leaf' });
+  o.poly(q.slice().reverse(), { mat: 'leaf' });
+  return o;
+}
+
+/** Tuft of grass (cut with the sword). */
+function advGrass() {
+  const o = new Obj('gras').material('g1', [0.36, 0.62, 0.22]).material('g2', [0.28, 0.5, 0.17]).material('g3', [0.46, 0.72, 0.28]);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    const r = 0.12 + 0.12 * hash3(i, 3);
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = 0.26 + 0.18 * hash3(i, 9);
+    const lean = [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12];
+    const t = [x + lean[0], h, z + lean[2]];
+    const side = [-Math.sin(a) * 0.06, 0, Math.cos(a) * 0.06];
+    const q = [[x - side[0], 0, z - side[2]], [x + side[0], 0, z + side[2]], t];
+    const mat = ['g1', 'g2', 'g3'][i % 3];
+    o.poly(q, { mat });
+    o.poly(q.slice().reverse(), { mat });
+  }
+  return o;
+}
+
+/** Spikes in the floor: a plate with 3 x 3 iron points. */
+function advSpikes() {
+  const o = new Obj('stacheln').material('plate', [0.34, 0.32, 0.32]).material('iron', [0.62, 0.62, 0.66]).material('iron2', [0.44, 0.44, 0.48]);
+  blk(o, [0, 0.02, 0], [1.1, 0.04, 1.1], 'plate');
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) cone(o, [-0.34 + i * 0.34, 0.04, -0.34 + j * 0.34], 0.1, 0.3, 4, (i + j) % 2 ? 'iron' : 'iron2', null);
+  return o;
+}
+
+/** Pressure plate. */
+function advPlate() {
+  const o = new Obj('platte').material('stone', [0.56, 0.6, 0.66]).material('stone2', [0.42, 0.46, 0.52]).material('rune', [0.4, 0.74, 0.9]);
+  blk(o, [0, 0.04, 0], [1.0, 0.08, 1.0], { top: 'stone', front: 'stone2', back: 'stone2', left: 'stone2', right: 'stone2' });
+  for (const [x, z, w, d] of [[0, -0.28, 0.6, 0.06], [0, 0.28, 0.6, 0.06], [-0.28, 0, 0.06, 0.5], [0.28, 0, 0.06, 0.5]]) box(o, [x, 0.085, z], [w, 0.01, d], { top: 'rune' });
+  return o;
+}
+
+/** The dried-up spring: a round stone basin with a spout stone at the back. */
+function advSpring() {
+  const o = new Obj('quelle').material('stone', [0.7, 0.68, 0.62]).material('stone2', [0.56, 0.54, 0.5]).material('stone3', [0.44, 0.42, 0.4])
+    .material('dry', [0.42, 0.34, 0.26]).material('moss', [0.36, 0.54, 0.26]);
+  const n = 10;
+  const ring = (r, y) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const o1 = ring(0.62, 0);
+  const o2 = ring(0.62, 0.3);
+  const i2 = ring(0.48, 0.3);
+  const i1 = ring(0.48, 0.12);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([o1[i], o1[j], o2[j], o2[i]], { inside: [0, 0.15, 0], mat: i % 2 ? 'stone' : 'stone2' });
+    o.poly([o2[i], o2[j], i2[j], i2[i]], { inside: [0, -1, 0], mat: i % 3 ? 'stone' : 'moss' });
+    o.poly([i2[i], i2[j], i1[j], i1[i]], { inside: [0, 0.4, 0], mat: 'stone3' });
+  }
+  o.poly(i1, { inside: [0, 1, 0], mat: 'dry' });
+  blk(o, [0, 0.45, 0.5], [0.36, 0.9, 0.24], { top: 'moss', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' }, { taper: [0.8, 0.8] });
+  box(o, [0, 0.62, 0.36], [0.08, 0.06, 0.08], 'stone3');
+  return o;
+}
+
+/** Stone tablet with engraved lines. */
+function advTablet() {
+  const o = new Obj('tafel').material('stone', [0.66, 0.66, 0.62]).material('stone2', [0.52, 0.52, 0.5]).material('stone3', [0.42, 0.42, 0.4]).material('line', [0.3, 0.3, 0.3]);
+  blk(o, [0, 0.06, 0], [0.7, 0.12, 0.4], { top: 'stone2', front: 'stone3', back: 'stone3', left: 'stone3', right: 'stone3' });
+  blk(o, [0, 0.46, 0], [0.56, 0.7, 0.14], { top: 'stone', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone2' }, { taper: [0.92, 1] });
+  for (let k = 0; k < 4; k++) box(o, [0, 0.66 - k * 0.12, -0.071], [0.36 - (k % 2) * 0.08, 0.03, 0.005], { front: 'line' });
+  return o;
+}
+
+/** Spring stone: the crystal that appears after the boss and brings the water back. */
+function advSpringStone() {
+  const o = new Obj('quellstein').material('cry', [0.5, 0.86, 1]).material('cry2', [0.3, 0.62, 0.9]).material('rock', [0.4, 0.38, 0.42]);
+  box(o, [0, 0.08, 0], [0.6, 0.16, 0.56], 'rock', { taper: [0.7, 0.7] });
+  prism(o, [0, 0.1, 0], [0, 1, 0], 0.15, 0.8, 0.28, 6, 'cry', 'cry2');
+  prism(o, [0.13, 0.1, 0.06], unit([0.5, 1, 0.2]), 0.09, 0.45, 0.16, 6, 'cry2', 'cry');
+  prism(o, [-0.14, 0.1, -0.04], unit([-0.6, 1, -0.3]), 0.08, 0.36, 0.14, 6, 'cry', 'cry2');
+  return o;
+}
+
+/** Armoured beetle (mini boss): the thorn beetle in dark steel with two horns. */
+function advArmorBeetle() {
+  const o = rpgBeetle('panzerkaefer', { shell: [0.26, 0.3, 0.38], shell2: [0.16, 0.19, 0.26], shell3: [0.62, 0.66, 0.74], body: [0.1, 0.09, 0.1], horn: [0.96, 0.86, 0.5], eye: [1, 0.3, 0.16] });
+  limb(o, [0.1, 0.25, -0.46], [0.22, 0.42, -0.6], 0.04, 0.04, 'horn', { taper: 0.15 });
+  limb(o, [-0.1, 0.25, -0.46], [-0.22, 0.42, -0.6], 0.04, 0.04, 'horn', { taper: 0.15 });
+  return o;
+}
+
+/** Root stump of the Dornwurz: wide, low, roots spreading over the floor. */
+function advBossStump() {
+  const o = new Obj('wurzstock').material('bark', [0.42, 0.26, 0.14]).material('bark2', [0.32, 0.19, 0.1]).material('bark3', [0.52, 0.34, 0.18])
+    .material('moss', [0.3, 0.46, 0.2]).material('inner', [0.2, 0.3, 0.12]);
+  const n = 10;
+  const ring = (r, y, tw) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + tw;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const R = [ring(1.25, 0, 0), ring(1.0, 0.35, 0.1), ring(0.78, 0.55, 0.15)];
+  for (let k = 0; k + 1 < R.length; k++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      o.poly([R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]], { inside: [0, 0.2, 0], mat: k ? (i % 2 ? 'bark3' : 'moss') : i % 2 ? 'bark' : 'bark2' });
+    }
+  }
+  o.poly(R[2], { inside: [0, -1, 0], mat: 'inner' });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.2;
+    const r0 = 1.0;
+    const r1 = 1.9 + 0.4 * hash3(i, 5);
+    limb(o, [Math.cos(a) * r0, 0.22, Math.sin(a) * r0], [Math.cos(a + 0.15) * r1, 0.02, Math.sin(a + 0.15) * r1], 0.24, 0.16, { side: i % 2 ? 'bark' : 'bark2' }, { side: [0, 1, 0], taper: 0.3 });
+  }
+  return o;
+}
+
+/** One petal of the bulb (drawn five times): base at the origin, it reaches along -z. */
+function advPetal() {
+  const o = new Obj('bluete').material('out', [0.62, 0.18, 0.3]).material('out2', [0.46, 0.12, 0.22]).material('in', [0.96, 0.66, 0.36]).material('in2', [0.86, 0.46, 0.26]);
+  const prof = [[0, 0.16], [0.3, 0.34], [0.62, 0.36], [0.9, 0.22], [1.08, 0]];
+  const cup = 0.12;
+  const P = prof.map(([z, w]) => [[-w, cup * (w / 0.36), -z], [0, 0, -z], [w, cup * (w / 0.36), -z]]);
+  for (let k = 0; k + 1 < P.length; k++) {
+    for (let s = 0; s < 2; s++) {
+      const q = [P[k][s], P[k][s + 1], P[k + 1][s + 1], P[k + 1][s]];
+      o.poly(q, { inside: [0, -1, -0.5], mat: (k + s) % 2 ? 'in' : 'in2' });
+      o.poly(q.slice().reverse().map((p) => [p[0], p[1] - 0.025, p[2]]), { inside: [0, 1, -0.5], mat: (k + s) % 2 ? 'out' : 'out2' });
+    }
+  }
+  return o;
+}
+
+/** The core inside the bulb: a glowing orb (the glow is a billboard). Origin = centre. */
+function advCore() {
+  const o = new Obj('kern').material('core', [1, 0.92, 0.46]).material('core2', [0.96, 0.66, 0.26]).material('vein', [0.74, 0.24, 0.3]);
+  bipyr(o, [0, 0, 0], 0.26, 0.3, 0.3, 8, 'core', 'core2');
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    limb(o, [Math.cos(a) * 0.2, -0.1, Math.sin(a) * 0.2], [Math.cos(a) * 0.36, -0.36, Math.sin(a) * 0.36], 0.05, 0.05, 'vein', { taper: 0.3 });
+  }
+  return o;
+}
+
+/** Segment of a tendril: origin at the start, it reaches along -z, with thorns. The game draws it
+ *  32 times per frame, so it stays light: four sides, a stripe on top, two thorns (10 faces). */
+function advTendril() {
+  const o = new Obj('ranke').material('vine', [0.26, 0.46, 0.18]).material('vine2', [0.18, 0.34, 0.12]).material('vine3', [0.34, 0.56, 0.22]).material('thorn', [0.86, 0.78, 0.5]);
+  limb(o, [0, 0, 0.04], [0, 0, -0.66], 0.2, 0.2, { side: 'vine', b: 'vine2' }, { side: [1, 0, 0], taper: 0.8 });
+  o.poly([[-0.05, 0.102, 0], [0.05, 0.102, 0], [0.04, 0.083, -0.6], [-0.04, 0.083, -0.6]], { inside: [0, 0, -0.3], mat: 'vine3' });
+  for (const [s, z] of [[1, -0.2], [-1, -0.45]]) {
+    const x = s * (0.1 - 0.02 * (-z / 0.66));
+    const tri = [[x, 0.04, z + 0.05], [x, -0.04, z - 0.05], [x + s * 0.15, 0, z + 0.03]];
+    o.poly(tri, { mat: 'thorn' });
+    o.poly(tri.slice().reverse(), { mat: 'thorn' });
+  }
   return o;
 }
 
@@ -2006,7 +2450,7 @@ const MODELS = {
   ritter: rpgKnight,
   waechter: rpgGolem,
   moosling: rpgMoosling,
-  kaefer: rpgBeetle,
+  kaefer: () => rpgBeetle(),
   irrlicht: rpgWisp,
   wolf: rpgWolf,
   saeule: rpgColumn,
@@ -2015,6 +2459,34 @@ const MODELS = {
   busch: rpgBush,
   lagerfeuer: rpgCampfire,
   schneetanne: rpgSnowFir,
+  // WURZELTEMPEL (action adventure): the hero Fenn (with bones), props, doors, pickups, boss parts
+  fenn: advFenn,
+  fackel: advBrazier,
+  truhe: advChest,
+  deckel: advChestLid,
+  krug: advJar,
+  block: advBlock,
+  rahmen: advFrame,
+  gitter: advBars,
+  tuer: advDoor,
+  bosstuer: advBossDoor,
+  wurzeln: advRoots,
+  schluessel: advKey,
+  grosserschluessel: advBigKey,
+  glutstab: advFireRod,
+  lebenskern: advLifeSeed,
+  beere: advBerry,
+  gras: advGrass,
+  stacheln: advSpikes,
+  platte: advPlate,
+  quelle: advSpring,
+  tafel: advTablet,
+  quellstein: advSpringStone,
+  panzerkaefer: advArmorBeetle,
+  wurzstock: advBossStump,
+  bluete: advPetal,
+  kern: advCore,
+  ranke: advTendril,
 };
 
 const outDir = process.argv[2];
