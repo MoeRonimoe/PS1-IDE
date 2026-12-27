@@ -80,6 +80,12 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Im Dorf heilen Figuren. Gegner-KI, die jedes erreichbare Feld bewertet, mit Wachen. Kamera in
   90-Grad-Schritten drehbar und zoombar, Gefahrenzone von Rot ein- und ausblendbar. Fortschritt und
   Rekorde auf der Memory Card, zwei Musikstücke und eigene Geräusche. Mit PSYQ oder PSn00bSDK.
+- Snippets **Taktik & Spielbrett (3D)**: Spielbrett mit Höhen aus Text-Karten als Mesh, mit Markierungen,
+  einem Cursor relativ zur Kamera und einer drehbaren Kamera (`ps1board`), Zugweite mit Dijkstra und Weg
+  (`ps1reach`), Figuren mit Angriffsfeldern und Gefahrenzone (`ps1danger`), Figur hüpft den Weg Feld für Feld
+  entlang (`ps1hop`), Schaden mit Gelände, Höhe und Waffenvorteil samt Gegenschlag und Vorschau
+  (`ps1damage`) und eine Gegner-KI, die jedes erreichbare Feld bewertet (`ps1tacai`). Mit PSYQ oder
+  PSn00bSDK.
 - ps1lib `gfx`: Neue Funktion `gfx_load_image()`. Mit PSn00bSDK schickt `LoadImage` bei manchen
   Bildgrößen Bytes hinter den Pixeldaten an die Grafikkarte, und die führt sie als Befehle aus. Oft
   blieb dann eine Textur unsichtbar, weil ihre Farbtabelle verloren ging. `gfx_load_tim` und die Module

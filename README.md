@@ -172,6 +172,13 @@ zu Pferd und auf Rädern), `kinds` (Lebenspunkte, Angriff, Verteidigung, Zugweit
 (`fussvolk_b`, `reiter_r`, `tanne`, `haus` …). Logo, Ziffern und Rauch erzeugt
 `tools/gen-assets/strategy-art.js`, Musik und Geräusche `tools/gen-assets/strategy-sound.js`.
 
+Für eigene Taktikspiele gibt es die Snippets der Kategorie „Taktik & Spielbrett (3D)“: `ps1board` baut ein
+Spielbrett mit Höhen aus zwei Text-Karten, mit Markierungen, einem Cursor, der der Blickrichtung folgt, und
+einer Kamera, die sich in 90-Grad-Schritten dreht. Darauf bauen die Zugweite mit Dijkstra samt Weg
+(`ps1reach`), Figuren mit Angriffsfeldern und Gefahrenzone (`ps1danger`), eine Figur, die den Weg Feld für
+Feld abhüpft (`ps1hop`), Schaden mit Gegenschlag und Vorschau (`ps1damage`) und eine Gegner-KI (`ps1tacai`)
+auf.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

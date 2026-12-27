@@ -1,0 +1,206 @@
+[
+  {
+    "id": "tactic-board",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Spielbrett aus Text-Karte (3D, mit Höhen)",
+    "prefix": "ps1board",
+    "description": "Grundlage für Taktik- und Strategiespiele: ein Spielbrett aus BOARD_W x BOARD_H Feldern, geladen aus zwei Text-Karten (Gelände mit der Legende in boardTerrain, Höhe 0 bis 3 je Feld). board_load() baut daraus ein Mesh mit Oberseiten und Seitenwänden, wo die Höhe springt; Wasser liegt tiefer, Fels bekommt Steinwände. Markierungen in boardMark (Zugweite, Angriff, Weg, Gefahr) färben die Felder ein, der Cursor pulsiert. Das Steuerkreuz bewegt ihn immer passend zur Blickrichtung, L1/R1 drehen die Kamera um 90 Grad. Die anderen Taktik-Snippets bauen darauf auf.",
+    "context": "function",
+    "modules": [
+      "gfx",
+      "pad",
+      "r3d"
+    ],
+    "globals": "/* Taktik: Spielbrett aus Text-Karte mit Hoehen (ps1board) */\n#define BOARD_W      10                 /* Felder waagerecht                         */\n#define BOARD_H      10                 /* Felder senkrecht, Zeile 0 liegt hinten    */\n#define BOARD_TILE   128                /* Kantenlaenge eines Feldes                 */\n#define BOARD_STEP   40                 /* Hoehe einer Gelaendestufe                 */\n#define BOARD_BOTTOM 150                /* Unterkante des Bretts (y zeigt nach unten) */\n\n/* Markierungen je Feld (Bits in boardMark), board_draw() faerbt die Oberseite danach */\n#define BM_MOVE   1                     /* blau: dorthin kann die Figur ziehen       */\n#define BM_ATTACK 2                     /* rot: das kann sie danach angreifen        */\n#define BM_PATH   4                     /* hell: der Weg                             */\n#define BM_DANGER 8                     /* orange: das erreicht der Gegner           */\n\ntypedef struct {\n    char   ch;                          /* Zeichen in der Karte                      */\n    char   cost;                        /* Zugkosten, 0 = gesperrt                   */\n    char   def;                         /* Verteidigungsbonus                        */\n    char   drop;                        /* Oberflaeche liegt so viel tiefer (Wasser) */\n    u_char r, g, b;                     /* Farbe der Oberseite                       */\n} BoardTerrain;\n\nstatic const BoardTerrain boardTerrain[] = {\n    { '.', 1, 0,  0,  98, 158,  66 },   /* Wiese   */\n    { ':', 1, 0,  0, 190, 160, 108 },   /* Weg     */\n    { 'w', 2, 1,  0,  62, 116,  50 },   /* Wald    */\n    { '~', 0, 0, 26,  50, 104, 184 },   /* Wasser  */\n    { '=', 1, 0,  0, 156, 108,  62 },   /* Bruecke */\n    { 'h', 1, 2,  0, 172, 156, 122 },   /* Dorf    */\n    { '^', 0, 0,  0, 130, 126, 118 },   /* Fels    */\n};\n#define BOARD_TERRAINS ((int)(sizeof boardTerrain / sizeof boardTerrain[0]))\n\n/* Beispielkarte: je Zeile BOARD_W Zeichen Gelaende und BOARD_W Ziffern Hoehe (0..3).\n   Nachbarn mit mehr als einer Stufe Unterschied trennt eine Klippe */\nstatic const char *boardDemoGround[BOARD_H] = {\n    \"ww..:..^^w\",\n    \"w...:.....\",\n    \"..h.:..ww.\",\n    \"....:.....\",\n    \"~~~~=~~=~~\",\n    \"....:.....\",\n    \".ww.:..h..\",\n    \"....:.....\",\n    \"..w.:...ww\",\n    \"^...:....w\",\n};\nstatic const char *boardDemoHeight[BOARD_H] = {\n    \"0000000220\",\n    \"0000000110\",\n    \"0000000110\",\n    \"0000000000\",\n    \"0000000000\",\n    \"0000000000\",\n    \"0110000000\",\n    \"0110000000\",\n    \"0000000000\",\n    \"0000000000\",\n};\n\nstatic u_char      boardGround[BOARD_H][BOARD_W];  /* Index in boardTerrain           */\nstatic signed char boardLevel[BOARD_H][BOARD_W];   /* Hoehenstufe                     */\nstatic u_char      boardMark[BOARD_H][BOARD_W];    /* BM_... Bits                     */\nstatic int  boardCurX, boardCurY;                  /* Cursor in Feldern               */\nstatic int  boardYaw, boardYawGoal;                /* Kamera: 0 = Blick nach Norden (+z) */\nstatic long boardCamX, boardCamY, boardCamZ;       /* Kamera-Ziel, gleitet zum Cursor */\n\nstatic const signed char boardDX[4] = { 0, 1, 0, -1 };   /* Norden (+z), Osten (+x), Sueden, Westen */\nstatic const signed char boardDY[4] = { -1, 0, 1, 0 };\n\n#define BOARD_VMAX (BOARD_W * BOARD_H * 4 + (BOARD_W + BOARD_H) * 4)\n#define BOARD_FMAX (BOARD_W * BOARD_H * 3 + BOARD_W + BOARD_H)\nstatic SVECTOR boardVerts[BOARD_VMAX];\nstatic PsmFace boardFaces[BOARD_FMAX];\nstatic Mesh    boardMesh;\nstatic short   boardTop[BOARD_H][BOARD_W];         /* Oberseite des Feldes in boardFaces */\nstatic u_char  boardCol[BOARD_H][BOARD_W][3];      /* ihre Grundfarbe                    */\n\nstatic int  board_inside(int x, int y) { return x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H; }\n/* Mitte eines Feldes in Weltkoordinaten (Zeile 0 hinten = +z) */\nstatic long board_wx(int x) { return (long)(x - BOARD_W / 2) * BOARD_TILE + BOARD_TILE / 2; }\nstatic long board_wz(int y) { return (long)(BOARD_H / 2 - y) * BOARD_TILE - BOARD_TILE / 2; }\nstatic long board_wy(int x, int y)\n{\n    return -(long)boardLevel[y][x] * BOARD_STEP + boardTerrain[boardGround[y][x]].drop;\n}\n\nstatic void board_vert(int i, long x, long y, long z)\n{\n    boardVerts[i].vx = (short)x;\n    boardVerts[i].vy = (short)y;\n    boardVerts[i].vz = (short)z;\n    boardVerts[i].pad = 0;\n}\n\n/* Mesh bauen: je Feld eine Oberseite, Seitenwaende dort, wo die Hoehe springt,\n   und an der Brettkante bis hinunter zur Unterkante */\nstatic void board_build(void)\n{\n    static const short light[4] = { 140, 175, 210, 190 };   /* Wand zeigt nach N, O, S, W */\n    static const u_char earth[3] = { 136, 98, 62 }, wood[3] = { 132, 86, 50 }, stone[3] = { 118, 114, 108 };\n    int x, y, d, nv = 0, nf = 0;\n\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            const BoardTerrain *t = &boardTerrain[boardGround[y][x]];\n            long x0 = board_wx(x) - BOARD_TILE / 2, x1 = x0 + BOARD_TILE;\n            long z0 = board_wz(y) - BOARD_TILE / 2, z1 = z0 + BOARD_TILE, h = board_wy(x, y);\n            int k = 256 + boardLevel[y][x] * 18 - ((x + y) & 1) * 14;   /* hoeher = heller, Schachbrett */\n            /* Ecken von oben gesehen: 0 hinten links, 1 hinten rechts, 2 vorne links, 3 vorne rechts */\n            board_vert(nv + 0, x0, h, z1);\n            board_vert(nv + 1, x1, h, z1);\n            board_vert(nv + 2, x0, h, z0);\n            board_vert(nv + 3, x1, h, z0);\n            boardCol[y][x][0] = (u_char)((t->r * k >> 8) > 255 ? 255 : t->r * k >> 8);\n            boardCol[y][x][1] = (u_char)((t->g * k >> 8) > 255 ? 255 : t->g * k >> 8);\n            boardCol[y][x][2] = (u_char)((t->b * k >> 8) > 255 ? 255 : t->b * k >> 8);\n            mesh_quad(&boardFaces[nf], nv, nv + 1, nv + 2, nv + 3, boardCol[y][x][0], boardCol[y][x][1], boardCol[y][x][2]);\n            boardTop[y][x] = (short)nf++;\n            nv += 4;\n        }\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            int a = (y * BOARD_W + x) * 4;\n            long h = board_wy(x, y);\n            for (d = 0; d < 4; d++) {\n                int nx = x + boardDX[d], ny = y + boardDY[d], edge = !board_inside(nx, ny), t0, t1, t2, t3, k;\n                const u_char *c;\n                if (!edge && board_wy(nx, ny) <= h) continue;      /* Nachbar gleich hoch oder hoeher */\n                /* obere Kante von aussen gesehen (links, rechts), darunter die Ecken des Nachbarn */\n                switch (d) {\n                case 0:  t0 = a + 1; t1 = a + 0; t2 = 3; t3 = 2; break;   /* Wand nach Norden */\n                case 1:  t0 = a + 3; t1 = a + 1; t2 = 2; t3 = 0; break;   /* nach Osten       */\n                case 2:  t0 = a + 2; t1 = a + 3; t2 = 0; t3 = 1; break;   /* nach Sueden      */\n                default: t0 = a + 0; t1 = a + 2; t2 = 1; t3 = 3; break;   /* nach Westen      */\n                }\n                if (edge) {                                         /* Brettkante: neue Ecken unten */\n                    if (nv + 2 > BOARD_VMAX) continue;\n                    board_vert(nv, boardVerts[t0].vx, BOARD_BOTTOM, boardVerts[t0].vz);\n                    board_vert(nv + 1, boardVerts[t1].vx, BOARD_BOTTOM, boardVerts[t1].vz);\n                    t2 = nv;\n                    t3 = nv + 1;\n                    nv += 2;\n                } else {\n                    t2 += (ny * BOARD_W + nx) * 4;\n                    t3 += (ny * BOARD_W + nx) * 4;\n                }\n                if (nf >= BOARD_FMAX) continue;\n                c = edge ? wood : boardTerrain[boardGround[y][x]].ch == '^' ? stone : earth;\n                k = light[d];\n                mesh_quad(&boardFaces[nf++], t0, t1, t2, t3,\n                          (u_char)(c[0] * k >> 8), (u_char)(c[1] * k >> 8), (u_char)(c[2] * k >> 8));\n            }\n        }\n    mesh_init(&boardMesh, boardVerts, nv, boardFaces, nf);\n    /* nach dem hintersten Eckpunkt sortieren: ein Feld liegt so immer hinter der Figur darauf */\n    mesh_set_sort(&boardMesh, R3D_SORT_FAR, 24);\n}\n\n/* Karte laden (Zeilen mit BOARD_W Zeichen) und das Brett bauen; height = 0: alles flach */\nstatic void board_load(const char **ground, const char **height)\n{\n    int x, y, t;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            for (t = BOARD_TERRAINS - 1; t > 0 && boardTerrain[t].ch != ground[y][x]; t--) ;\n            boardGround[y][x] = (u_char)t;                  /* unbekanntes Zeichen = Wiese */\n            boardLevel[y][x] = (signed char)(height ? height[y][x] - '0' : 0);\n            boardMark[y][x] = 0;\n        }\n    board_build();\n    boardCurX = BOARD_W / 2;\n    boardCurY = BOARD_H - 3;\n    boardCamX = board_wx(boardCurX);\n    boardCamY = board_wy(boardCurX, boardCurY);\n    boardCamZ = board_wz(boardCurY);\n}\n\nstatic void board_mark_clear(int bits)\n{\n    int x, y;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) boardMark[y][x] &= (u_char)~bits;\n}\n\n/* Steuerkreuz relativ zur Kamera (\"hoch\" fuehrt immer vom Betrachter weg), L1/R1 drehen\n   die Kamera um 90 Grad. Liefert 1, wenn sich der Cursor bewegt hat */\nstatic int board_input(void)\n{\n    static const signed char upX[4] = { 0, 1, 0, -1 }, upY[4] = { -1, 0, 1, 0 };\n    int q = ((boardYawGoal + 512) >> 10) & 3, dx = 0, dy = 0;\n    if (pad_repeat(0, PADLup))    { dx = upX[q];  dy = upY[q]; }\n    if (pad_repeat(0, PADLdown))  { dx = -upX[q]; dy = -upY[q]; }\n    if (pad_repeat(0, PADLright)) { dx = upX[(q + 1) & 3];  dy = upY[(q + 1) & 3]; }\n    if (pad_repeat(0, PADLleft))  { dx = -upX[(q + 1) & 3]; dy = -upY[(q + 1) & 3]; }\n    if (pad_pressed(0, PADL1)) boardYawGoal = (boardYawGoal + 1024) & 4095;\n    if (pad_pressed(0, PADR1)) boardYawGoal = (boardYawGoal - 1024) & 4095;\n    if ((!dx && !dy) || !board_inside(boardCurX + dx, boardCurY + dy)) return 0;\n    boardCurX += dx;\n    boardCurY += dy;\n    return 1;\n}\n\n/* Kamera schraeg von oben auf den Cursor: dist = Abstand, height = Hoehe darueber */\nstatic void board_camera(int dist, int height)\n{\n    VECTOR eye, at;\n    int diff = r3d_angle_diff(boardYawGoal, boardYaw);\n    boardYaw = (boardYaw + (diff / 5 ? diff / 5 : diff)) & 4095;\n    boardCamX += (board_wx(boardCurX) - boardCamX) / 4;\n    boardCamY += (board_wy(boardCurX, boardCurY) - boardCamY) / 4;\n    boardCamZ += (board_wz(boardCurY) - boardCamZ) / 4;\n    at.vx = boardCamX;\n    at.vy = boardCamY;\n    at.vz = boardCamZ;\n    eye.vx = boardCamX - ((isin(boardYaw) * dist) >> 12);\n    eye.vy = boardCamY - height;\n    eye.vz = boardCamZ - ((icos(boardYaw) * dist) >> 12);\n    r3d_camera_lookat(&eye, &at);\n}\n\nstatic void board_mix(int *c, int r, int g, int b, int k)\n{\n    c[0] += ((r - c[0]) * k) >> 8;\n    c[1] += ((g - c[1]) * k) >> 8;\n    c[2] += ((b - c[2]) * k) >> 8;\n}\n\n/* Oberseiten nach boardMark und Cursor einfaerben, dann das Brett zeichnen */\nstatic void board_draw(void)\n{\n    static VECTOR pos;                  /* das Brett liegt im Ursprung */\n    static SVECTOR rot;\n    int x, y, frame = gfx_frame_count(), pulse = 40 + ((isin(frame * 70) * 40) >> 12);\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            PsmFace *f = &boardFaces[boardTop[y][x]];\n            int c[3], m = boardMark[y][x];\n            c[0] = boardCol[y][x][0];\n            c[1] = boardCol[y][x][1];\n            c[2] = boardCol[y][x][2];\n            if (boardTerrain[boardGround[y][x]].ch == '~') {          /* Wasser glitzert */\n                int w = (isin(frame * 48 + x * 700 + y * 1100) * 14) >> 12;\n                c[0] += w; c[1] += w; c[2] += w;\n            }\n            if (m & BM_DANGER) board_mix(c, 255, 100, 40, 150);\n            if (m & BM_MOVE)   board_mix(c, 70, 150, 255, 120);\n            if (m & BM_ATTACK) board_mix(c, 255, 60, 50, 110);\n            if (m & BM_PATH)   board_mix(c, 210, 235, 255, 150);\n            if (x == boardCurX && y == boardCurY) board_mix(c, 255, 240, 170, 120 + pulse);\n            f->col[0].r = (u_char)(c[0] < 0 ? 0 : c[0] > 255 ? 255 : c[0]);\n            f->col[0].g = (u_char)(c[1] < 0 ? 0 : c[1] > 255 ? 255 : c[1]);\n            f->col[0].b = (u_char)(c[2] < 0 ? 0 : c[2] > 255 ? 255 : c[2]);\n        }\n    r3d_draw_mesh(&boardMesh, &pos, &rot);\n}",
+    "setup": "board_load(boardDemoGround, boardDemoHeight);\ngfx_set_clear_color(52, 40, 34);    /* der Tisch unter dem Brett */",
+    "body": [
+      "{",
+      "    /* Steuerkreuz = Cursor (relativ zur Kamera), L1/R1 = Kamera um 90 Grad drehen */",
+      "    board_input();",
+      "    board_camera(${1:900}, ${2:820});     /* Abstand und Hoehe der Kamera */",
+      "    board_draw();$0",
+      "}"
+    ]
+  },
+  {
+    "id": "tactic-reach",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Zugweite mit Dijkstra und Weg",
+    "prefix": "ps1reach",
+    "description": "Welche Felder erreicht eine Figur mit ihren Zugpunkten? reach_flood() sucht mit Dijkstra: Wald kostet mehr, bergauf einen Punkt extra, Wasser, Fels und Klippen (mehr als eine Stufe) sind gesperrt, ebenso die Felder in reachBlock. reach_path() verfolgt den Weg zu einem Feld zurück, reach_mark() und reach_mark_path() färben das Brett. Im Beispiel zeigt X die Zugweite ab dem Cursor, danach folgt der Weg dem Cursor. Baut auf ps1board auf: dessen Beispiel bleibt in der Schleife, dieses kommt dahinter.",
+    "context": "function",
+    "requires": "tactic-board",
+    "modules": [],
+    "globals": "/* Taktik: Zugweite mit Dijkstra und Weg (ps1reach) */\nstatic u_char      reachDist[BOARD_H][BOARD_W];   /* Kosten bis hierher, 255 = nicht erreichbar */\nstatic signed char reachVia[BOARD_H][BOARD_W];    /* Richtung, aus der das Feld erreicht wurde  */\nstatic u_char      reachBlock[BOARD_H][BOARD_W];  /* 1 = gesperrt (z. B. eine gegnerische Figur) */\nstatic signed char reachPathX[32], reachPathY[32];\nstatic int reachPathLen;\n\n/* Kosten fuer einen Schritt: Gelaende, bergauf +1, mehr als eine Stufe = Klippe (0 = geht nicht) */\nstatic int reach_step(int x0, int y0, int x1, int y1)\n{\n    int c = boardTerrain[boardGround[y1][x1]].cost, dl = boardLevel[y1][x1] - boardLevel[y0][x0];\n    if (!c || reachBlock[y1][x1] || dl > 1 || dl < -1) return 0;\n    return dl == 1 ? c + 1 : c;\n}\n\n/* Dijkstra: alle Felder, die von (sx, sy) mit hoechstens move Punkten erreichbar sind.\n   Auf dem kleinen Brett reicht die einfache Suche nach dem guenstigsten offenen Feld */\nstatic void reach_flood(int sx, int sy, int move)\n{\n    static u_char done[BOARD_H][BOARD_W];\n    int x, y, d;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            reachDist[y][x] = 255;\n            reachVia[y][x] = -1;\n            done[y][x] = 0;\n        }\n    reachDist[sy][sx] = 0;\n    while (1) {\n        int best = 255, bx = 0, by = 0;\n        for (y = 0; y < BOARD_H; y++)\n            for (x = 0; x < BOARD_W; x++)\n                if (!done[y][x] && reachDist[y][x] < best) { best = reachDist[y][x]; bx = x; by = y; }\n        if (best == 255) break;\n        done[by][bx] = 1;\n        for (d = 0; d < 4; d++) {\n            int nx = bx + boardDX[d], ny = by + boardDY[d], c, nd;\n            if (!board_inside(nx, ny) || done[ny][nx]) continue;\n            c = reach_step(bx, by, nx, ny);\n            nd = best + c;\n            if (!c || nd > move || nd >= reachDist[ny][nx]) continue;\n            reachDist[ny][nx] = (u_char)nd;\n            reachVia[ny][nx] = (signed char)d;\n        }\n    }\n}\n\n/* Weg vom Start zum Feld (tx, ty) nach reachPathX/Y (Eintrag 0 = Start).\n   Liefert die Laenge, 0 = nicht erreichbar */\nstatic int reach_path(int tx, int ty)\n{\n    int x = tx, y = ty, n = 0, i;\n    reachPathLen = 0;\n    if (reachDist[ty][tx] == 255) return 0;\n    while (n < 32) {\n        int d = reachVia[y][x];\n        reachPathX[n] = (signed char)x;\n        reachPathY[n] = (signed char)y;\n        n++;\n        if (d < 0) break;\n        x -= boardDX[d];\n        y -= boardDY[d];\n    }\n    for (i = 0; i < n / 2; i++) {                    /* umdrehen: vom Start zum Ziel */\n        signed char t = reachPathX[i];\n        reachPathX[i] = reachPathX[n - 1 - i];\n        reachPathX[n - 1 - i] = t;\n        t = reachPathY[i];\n        reachPathY[i] = reachPathY[n - 1 - i];\n        reachPathY[n - 1 - i] = t;\n    }\n    reachPathLen = n;\n    return n;\n}\n\n/* alle erreichbaren Felder markieren (z. B. BM_MOVE) */\nstatic void reach_mark(int bit)\n{\n    int x, y;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++)\n            if (reachDist[y][x] != 255) boardMark[y][x] |= (u_char)bit;\n}\n\n/* den Weg aus reach_path() markieren (z. B. BM_PATH) */\nstatic void reach_mark_path(int bit)\n{\n    int i;\n    for (i = 0; i < reachPathLen; i++) boardMark[(int)reachPathY[i]][(int)reachPathX[i]] |= (u_char)bit;\n}",
+    "body": [
+      "{",
+      "    /* X = Zugweite ab dem Cursor zeigen, danach zeigt der Cursor den Weg; Kreis = aufheben */",
+      "    static int reachOn = 0;",
+      "    if (pad_pressed(0, PADRdown)) {",
+      "        board_mark_clear(BM_MOVE | BM_PATH);",
+      "        reach_flood(boardCurX, boardCurY, ${1:5});    /* Zugpunkte */",
+      "        reach_mark(BM_MOVE);",
+      "        reachOn = 1;",
+      "    }",
+      "    if (pad_pressed(0, PADRright)) {",
+      "        board_mark_clear(BM_MOVE | BM_PATH);",
+      "        reachOn = 0;",
+      "    }",
+      "    if (reachOn) {",
+      "        board_mark_clear(BM_PATH);",
+      "        if (reach_path(boardCurX, boardCurY)) reach_mark_path(BM_PATH);",
+      "    }$0",
+      "}"
+    ]
+  },
+  {
+    "id": "tactic-danger",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Figuren, Angriffsfelder und Gefahrenzone",
+    "prefix": "ps1danger",
+    "description": "Figuren mit Team, Zugpunkten, Reichweite und Kampfwerten (TacUnit), als einfache Klötze auf dem Brett. tac_mark_range() markiert, wohin eine Figur ziehen und was sie danach angreifen kann: Gegner sperren den Weg, eigene Figuren lassen sich durchqueren, Fernkampf von oben reicht ein Feld weiter. tac_danger() zeigt alles, was ein Team im nächsten Zug erreicht. Im Beispiel schaltet Viereck die Gefahrenzone um, und der Cursor auf einer Figur zeigt ihre Reichweite; gerechnet wird nur, wenn sich etwas ändert. Braucht ps1board und ps1reach.",
+    "context": "function",
+    "requires": "tactic-reach",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "/* Taktik: Figuren, Angriffsfelder und Gefahrenzone (ps1danger) */\ntypedef struct {\n    char team;                          /* 0 = Spieler (blau), 1 = Gegner (rot)       */\n    char kind;                          /* Art (fuer den Waffenvorteil in ps1damage)   */\n    char x, y;                          /* Feld                                        */\n    char move;                          /* Zugpunkte (siehe boardTerrain.cost)         */\n    char rmin, rmax;                    /* Reichweite: 1-1 Nahkampf, 2-3 Fernkampf     */\n    char hp, atk, def;                  /* Lebenspunkte, Angriff, Verteidigung         */\n    char alive;\n} TacUnit;\n\n/* Beispiel, Arten: 0 Fussvolk, 1 Schuetzen, 2 Reiter, 3 Kanone */\nstatic TacUnit tacUnits[8] = {\n    { 0, 0, 3, 7, 4, 1, 1, 10, 5, 2, 1 },\n    { 0, 1, 6, 7, 4, 2, 3,  8, 4, 0, 1 },\n    { 1, 0, 3, 2, 4, 1, 1, 10, 5, 2, 1 },\n    { 1, 2, 6, 5, 5, 1, 1, 10, 6, 1, 1 },\n    { 1, 3, 8, 1, 3, 2, 3,  8, 7, 0, 1 },\n};\nstatic int tacUnitCount = 5;\nstatic int tacDirty = 1;                /* Figuren haben sich veraendert: Markierungen neu */\n\nstatic SVECTOR tacPawnVerts[16];\nstatic PsmFace tacPawnFaces[2][10];\nstatic Mesh    tacPawn[2];              /* einfache Spielfigur je Team - durch OBJ-Figuren ersetzen */\n\n/* Spielfigur als Klotz mit Kopf, Blau und Rot */\nstatic void tac_pawn_build(void)\n{\n    static const u_char col[2][3] = { { 60, 100, 220 }, { 210, 60, 50 } };\n    static const short light[5] = { 256, 210, 150, 236, 180 };    /* oben, Sueden, Norden, Osten, Westen */\n    static const u_char quad[5][4] = { { 0, 1, 2, 3 }, { 2, 3, 6, 7 }, { 1, 0, 5, 4 }, { 3, 1, 7, 5 }, { 0, 2, 4, 6 } };\n    int i, j, t, n;\n    for (i = 0; i < 16; i++) {                       /* 0..7 Koerper, 8..15 Kopf */\n        int s = i < 8 ? 26 : 16, top = i < 8 ? -56 : -84, bottom = i < 8 ? 0 : -56;\n        tacPawnVerts[i].vx = (short)((i & 1) ? s : -s);\n        tacPawnVerts[i].vz = (short)((i & 2) ? -s : s);\n        tacPawnVerts[i].vy = (short)((i & 4) ? bottom : top);\n        tacPawnVerts[i].pad = 0;\n    }\n    for (t = 0; t < 2; t++) {\n        for (n = 0, j = 0; j < 2; j++)\n            for (i = 0; i < 5; i++, n++) {\n                int k = light[i] + j * 20, o = j * 8;\n                mesh_quad(&tacPawnFaces[t][n], o + quad[i][0], o + quad[i][1], o + quad[i][2], o + quad[i][3],\n                          (u_char)(col[t][0] * k >> 8), (u_char)(col[t][1] * k >> 8), (u_char)(col[t][2] * k >> 8));\n            }\n        mesh_init(&tacPawn[t], tacPawnVerts, 16, tacPawnFaces[t], 10);\n    }\n}\n\n/* welche Figur steht auf dem Feld? -1 = keine */\nstatic int tac_unit_at(int x, int y)\n{\n    int i;\n    for (i = 0; i < tacUnitCount; i++)\n        if (tacUnits[i].alive && tacUnits[i].x == x && tacUnits[i].y == y) return i;\n    return -1;\n}\n\n/* Kann u von (ax, ay) aus das Feld (tx, ty) angreifen? Fernkampf von hoeher oben reicht 1 weiter */\nstatic int tac_in_range(const TacUnit *u, int ax, int ay, int tx, int ty)\n{\n    int d = (tx > ax ? tx - ax : ax - tx) + (ty > ay ? ty - ay : ay - ty), r = u->rmax;\n    if (r > 1 && boardLevel[ay][ax] > boardLevel[ty][tx]) r++;\n    return d >= u->rmin && d <= r;\n}\n\n/* Gegnerische Figuren sperren den Weg, eigene darf man durchqueren */\nstatic void tac_block(int team)\n{\n    int x, y, i;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) reachBlock[y][x] = 0;\n    for (i = 0; i < tacUnitCount; i++)\n        if (tacUnits[i].alive && tacUnits[i].team != team) reachBlock[(int)tacUnits[i].y][(int)tacUnits[i].x] = 1;\n}\n\n/* Darf ui auf dem Feld stehen bleiben? (erreichbar und frei; reach_flood vorher fuer ui) */\nstatic int tac_can_stop(int ui, int x, int y)\n{\n    int o = tac_unit_at(x, y);\n    return reachDist[y][x] != 255 && (o < 0 || o == ui);\n}\n\n/* Zugweite (moveBit) und alles, was die Figur nach dem Ziehen angreifen kann (attackBit) */\nstatic void tac_mark_range(int ui, int moveBit, int attackBit)\n{\n    const TacUnit *u = &tacUnits[ui];\n    int x, y, tx, ty, r = u->rmax + 1;\n    tac_block(u->team);\n    reach_flood(u->x, u->y, u->move);\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++)\n            if (tac_can_stop(ui, x, y)) boardMark[y][x] |= (u_char)moveBit;\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            if (!tac_can_stop(ui, x, y)) continue;\n            for (ty = y - r; ty <= y + r; ty++)\n                for (tx = x - r; tx <= x + r; tx++)\n                    if (board_inside(tx, ty) && !(boardMark[ty][tx] & moveBit) && tac_in_range(u, x, y, tx, ty))\n                        boardMark[ty][tx] |= (u_char)attackBit;\n        }\n}\n\n/* Gefahrenzone: alles, was ein Team im naechsten Zug erreichen oder angreifen kann */\nstatic void tac_danger(int team)\n{\n    int i;\n    board_mark_clear(BM_DANGER);\n    for (i = 0; i < tacUnitCount; i++)\n        if (tacUnits[i].alive && tacUnits[i].team == team) tac_mark_range(i, BM_DANGER, BM_DANGER);\n}\n\nstatic void tac_draw_units(void)\n{\n    static SVECTOR rot;\n    int i;\n    for (i = 0; i < tacUnitCount; i++) {\n        const TacUnit *u = &tacUnits[i];\n        VECTOR p;\n        if (!u->alive) continue;\n        p.vx = board_wx(u->x);\n        p.vy = board_wy(u->x, u->y);\n        p.vz = board_wz(u->y);\n        r3d_draw_mesh(&tacPawn[u->team & 1], &p, &rot);\n    }\n}",
+    "setup": "tac_pawn_build();",
+    "body": [
+      "{",
+      "    /* Viereck = Gefahrenzone der Gegner ein/aus. Steht der Cursor auf einer Figur, zeigt",
+      "       das Brett ihre Zugweite (blau) und was sie danach angreifen kann (rot) */",
+      "    static int tacShowDanger = 0, tacLast = -1;",
+      "    int key;",
+      "    if (pad_pressed(0, PADRleft)) tacShowDanger = !tacShowDanger;",
+      "    key = boardCurY * BOARD_W + boardCurX + tacShowDanger * 1000;",
+      "    if (key != tacLast || tacDirty) {              /* nur neu rechnen, wenn sich etwas aendert */",
+      "        int u = tac_unit_at(boardCurX, boardCurY);",
+      "        tacLast = key;",
+      "        tacDirty = 0;",
+      "        board_mark_clear(BM_MOVE | BM_ATTACK | BM_DANGER);",
+      "        if (tacShowDanger) tac_danger(${1:1});",
+      "        if (u >= 0) tac_mark_range(u, BM_MOVE, BM_ATTACK);",
+      "    }",
+      "    tac_draw_units();$0",
+      "}"
+    ]
+  },
+  {
+    "id": "tactic-hop",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Figur zieht Feld für Feld (Hüpfen)",
+    "prefix": "ps1hop",
+    "description": "Eine 3D-Figur (OBJ aus den Assets) geht den Weg aus reach_path() Feld für Feld ab: ein kleiner Sprung je Feld, auch den Hügel hinauf, dabei dreht sie sich in Laufrichtung und wirft einen Schatten. Im Beispiel zeigt X auf der Figur ihre Zugweite, der Cursor den Weg, und X auf einem blauen Feld schickt sie los. Braucht ps1board und ps1reach; ASSET_HERO in der Einrichtung durch dein Modell ersetzen.",
+    "context": "function",
+    "requires": "tactic-reach",
+    "modules": [
+      "r3d"
+    ],
+    "globals": "/* Taktik: Figur huepft den Weg entlang (ps1hop) */\n#define HOP_FRAMES 12                   /* Bilder je Feld */\n#define HOP_HEIGHT 36                   /* Sprunghoehe    */\n\ntypedef struct {\n    const Mesh *mesh;\n    int    x, y;                        /* Feld, auf dem sie steht (unterwegs: das letzte) */\n    VECTOR pos;                         /* Weltposition zum Zeichnen               */\n    int    yaw;                         /* Blickrichtung, 0 = Norden (+z)          */\n    signed char px[32], py[32];         /* Weg                                     */\n    int    len, step, t;                /* Weglaenge, aktueller Schritt, Bild darin */\n} Hopper;\n\nstatic Mesh   hopMesh;\nstatic Hopper hopper;\n\n/* auf ein Feld stellen, ohne Animation */\nstatic void hop_place(Hopper *h, int x, int y)\n{\n    h->x = x;\n    h->y = y;\n    h->len = h->step = h->t = 0;\n    h->pos.vx = board_wx(x);\n    h->pos.vy = board_wy(x, y);\n    h->pos.vz = board_wz(y);\n}\n\n/* den Weg aus reach_path() abgehen */\nstatic void hop_start(Hopper *h)\n{\n    int i;\n    for (i = 0; i < reachPathLen && i < 32; i++) {\n        h->px[i] = reachPathX[i];\n        h->py[i] = reachPathY[i];\n    }\n    h->len = i;\n    h->step = h->t = 0;\n}\n\n/* einmal pro Bild; liefert 1, solange die Figur unterwegs ist */\nstatic int hop_update(Hopper *h)\n{\n    int ax, ay, bx, by, d;\n    long f, wy;\n    if (h->step + 1 >= h->len) return 0;\n    ax = h->px[h->step];\n    ay = h->py[h->step];\n    bx = h->px[h->step + 1];\n    by = h->py[h->step + 1];\n    for (d = 0; d < 3 && (boardDX[d] != bx - ax || boardDY[d] != by - ay); d++) ;\n    h->yaw = (h->yaw + r3d_angle_diff(d * 1024, h->yaw) / 2) & 4095;   /* in Laufrichtung drehen */\n    f = (long)++h->t * 4096 / HOP_FRAMES;                                 /* 0..4096 ueber ein Feld */\n    h->pos.vx = board_wx(ax) + (((board_wx(bx) - board_wx(ax)) * f) >> 12);\n    h->pos.vz = board_wz(ay) + (((board_wz(by) - board_wz(ay)) * f) >> 12);\n    wy = board_wy(ax, ay) + (((board_wy(bx, by) - board_wy(ax, ay)) * f) >> 12);\n    h->pos.vy = wy - ((isin((int)f / 2) * HOP_HEIGHT) >> 12);          /* Bogen: Sinus 0..180 Grad */\n    if (h->t >= HOP_FRAMES) {\n        h->t = 0;\n        h->step++;\n        h->x = bx;\n        h->y = by;\n    }\n    return 1;\n}\n\nstatic void hop_draw(const Hopper *h)\n{\n    VECTOR g;\n    SVECTOR rot;\n    g.vx = h->pos.vx;\n    g.vy = board_wy(h->x, h->y);\n    g.vz = h->pos.vz;\n    r3d_shadow(&g, 40, 90);\n    rot.vx = 0;\n    rot.vy = (short)h->yaw;\n    rot.vz = 0;\n    r3d_draw_mesh(h->mesh, &h->pos, &rot);\n}",
+    "setup": "mesh_load(&hopMesh, ASSET_HERO);    /* die Figur: ein OBJ aus den Assets */\nhopper.mesh = &hopMesh;\nhop_place(&hopper, 4, 7);",
+    "body": [
+      "{",
+      "    /* X auf der Figur zeigt ihre Zugweite, X auf einem blauen Feld schickt sie los, Kreis = abbrechen */",
+      "    static int hopSel = 0;",
+      "    int moving = hop_update(&hopper);",
+      "    if (!moving && pad_pressed(0, PADRdown)) {",
+      "        if (!hopSel && boardCurX == hopper.x && boardCurY == hopper.y) {",
+      "            reach_flood(hopper.x, hopper.y, ${1:5});    /* Zugpunkte */",
+      "            board_mark_clear(BM_MOVE | BM_PATH);",
+      "            reach_mark(BM_MOVE);",
+      "            hopSel = 1;",
+      "        } else if (hopSel && reach_path(boardCurX, boardCurY)) {",
+      "            hop_start(&hopper);",
+      "            board_mark_clear(BM_MOVE | BM_PATH);",
+      "            hopSel = 0;",
+      "        }",
+      "    }",
+      "    if (pad_pressed(0, PADRright)) {",
+      "        board_mark_clear(BM_MOVE | BM_PATH);",
+      "        hopSel = 0;",
+      "    }",
+      "    if (hopSel) {",
+      "        board_mark_clear(BM_PATH);",
+      "        if (reach_path(boardCurX, boardCurY)) reach_mark_path(BM_PATH);",
+      "    }",
+      "    hop_draw(&hopper);$0",
+      "}"
+    ]
+  },
+  {
+    "id": "tactic-damage",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Schaden, Gegenschlag und Vorschau",
+    "prefix": "ps1damage",
+    "description": "Kampfregeln für TacUnit: Schaden = Angriff + Waffenvorteil (tacBonus) - Verteidigung - Deckung durch das Gelände, von oben +1, von unten -1, mindestens 1. Wer überlebt und den Angreifer erreicht, schlägt zurück. tac_damage() und tac_counter() rechnen das vorher aus, etwa für eine Vorschau „SCHADEN 5 GEGENSCHLAG 2“; tac_attack() führt den Angriff aus. Im Beispiel wählt X eine eigene Figur, der Cursor auf einem Gegner zeigt die Vorschau, und X schlägt zu. Braucht ps1danger.",
+    "context": "function",
+    "requires": "tactic-danger",
+    "modules": [
+      "gfx"
+    ],
+    "globals": "/* Taktik: Schaden, Gegenschlag und Vorschau (ps1damage) */\n/* Waffenvorteil tacBonus[Angreifer][Verteidiger] fuer TacUnit.kind (0..3) */\nstatic const signed char tacBonus[4][4] = {\n    /*             Fuss Schue Reit Kano */\n    /* Fussvolk */ {  0,   0,   3,   0 },\n    /* Schuetzen*/ {  1,   0,   0,   0 },\n    /* Reiter   */ {  0,   3,   0,   3 },\n    /* Kanone   */ {  0,   0,   0,   1 },\n};\n\n/* Schaden von a (auf ax, ay) gegen d (auf dx, dy): Angriff + Vorteil - Verteidigung -\n   Gelaende, von oben +1, von unten -1, mindestens 1 */\nstatic int tac_damage(const TacUnit *a, int ax, int ay, const TacUnit *d, int dx, int dy)\n{\n    int v = a->atk + tacBonus[a->kind & 3][d->kind & 3] - d->def - boardTerrain[boardGround[dy][dx]].def;\n    int dl = boardLevel[ay][ax] - boardLevel[dy][dx];\n    if (dl > 0) v++;\n    if (dl < 0) v--;\n    return v < 1 ? 1 : v;\n}\n\n/* Gegenschlag, wenn a von (ax, ay) aus d angreift: nur wenn d ueberlebt und a in seiner Reichweite steht */\nstatic int tac_counter(const TacUnit *a, int ax, int ay, const TacUnit *d)\n{\n    if (tac_damage(a, ax, ay, d, d->x, d->y) >= d->hp) return 0;\n    if (!tac_in_range(d, d->x, d->y, ax, ay)) return 0;\n    return tac_damage(d, d->x, d->y, a, ax, ay);\n}\n\n/* Angriff ausfuehren (a steht schon auf seinem Feld). Liefert 1, wenn d faellt */\nstatic int tac_attack(TacUnit *a, TacUnit *d)\n{\n    int c = tac_counter(a, a->x, a->y, d);\n    tacDirty = 1;\n    d->hp = (char)(d->hp - tac_damage(a, a->x, a->y, d, d->x, d->y));\n    if (d->hp <= 0) {\n        d->hp = 0;\n        d->alive = 0;\n        return 1;\n    }\n    a->hp = (char)(a->hp - c);\n    if (a->hp <= 0) {\n        a->hp = 0;\n        a->alive = 0;\n    }\n    return 0;\n}",
+    "body": [
+      "{",
+      "    /* X auf eigener Figur waehlt den Angreifer. Der Cursor auf einem Gegner in Reichweite",
+      "       zeigt Schaden und Gegenschlag, X schlaegt zu */",
+      "    static int dmgSel = ${1:1};",
+      "    int t = tac_unit_at(boardCurX, boardCurY), txt = gfx_text_open(16, 208, 288, 8);",
+      "    TacUnit *a = &tacUnits[dmgSel];",
+      "    if (t >= 0 && tacUnits[t].team == a->team) {",
+      "        if (pad_pressed(0, PADRdown)) dmgSel = t;",
+      "        FntPrint(txt, \"LP %d  ANG %d  VER %d%s\\n\", tacUnits[t].hp, tacUnits[t].atk, tacUnits[t].def,",
+      "                 t == dmgSel ? \"  GEWAEHLT\" : \"\");",
+      "    } else if (t >= 0 && a->alive && tac_in_range(a, a->x, a->y, boardCurX, boardCurY)) {",
+      "        FntPrint(txt, \"LP %d  SCHADEN %d  GEGENSCHLAG %d\\n\", tacUnits[t].hp,",
+      "                 tac_damage(a, a->x, a->y, &tacUnits[t], boardCurX, boardCurY), tac_counter(a, a->x, a->y, &tacUnits[t]));",
+      "        if (pad_pressed(0, PADRdown)) tac_attack(a, &tacUnits[t]);",
+      "    } else if (t >= 0) {",
+      "        FntPrint(txt, \"LP %d  AUSSER REICHWEITE\\n\", tacUnits[t].hp);",
+      "    }$0",
+      "}"
+    ]
+  },
+  {
+    "id": "tactic-ai",
+    "sdks": [
+      "psyq",
+      "psn00bsdk"
+    ],
+    "category": "Taktik & Spielbrett (3D)",
+    "label": "Gegner-KI: bestes Feld und Ziel",
+    "prefix": "ps1tacai",
+    "description": "Eine einfache Taktik-KI: tac_ai_plan() bewertet jedes erreichbare Feld mit jedem Ziel (Schaden, Sieg, Gegenschlag, Deckung, Höhe) und wählt das beste. Hat die Figur kein Ziel, zieht sie auf dem kürzesten Weg zum nächsten Gegner, gern in Deckung. tac_ai_turn() lässt ein ganzes Team ziehen und angreifen. Im Beispiel zieht Rot mit Dreieck. Braucht ps1damage.",
+    "context": "function",
+    "requires": "tactic-damage",
+    "modules": [],
+    "globals": "/* Taktik: Gegner-KI waehlt Feld und Ziel (ps1tacai) */\nstatic u_char aiApproach[BOARD_H][BOARD_W];  /* Weglaenge zum naechsten Gegner */\nstatic int aiDestX, aiDestY, aiTarget;\n\n/* Plan fuer Figur ui: wohin (aiDestX, aiDestY) und wen angreifen (aiTarget, -1 = keinen).\n   Jedes erreichbare Feld mit jedem Ziel bekommt Punkte: Schaden x10, +60 wenn das Ziel\n   faellt, -8 je Punkt Gegenschlag, Deckung und Hoehe zaehlen mit. Ohne Ziel zieht die\n   Figur dem naechsten Gegner auf dem kuerzesten Weg entgegen, gern in Deckung. */\nstatic void tac_ai_plan(int ui)\n{\n    TacUnit *u = &tacUnits[ui];\n    int x, y, i, best = -32000, near = -1, nd = 999;\n    aiDestX = u->x;\n    aiDestY = u->y;\n    aiTarget = -1;\n    for (i = 0; i < tacUnitCount; i++) {             /* naechster Gegner (Luftlinie) */\n        const TacUnit *t = &tacUnits[i];\n        int d = (t->x > u->x ? t->x - u->x : u->x - t->x) + (t->y > u->y ? t->y - u->y : u->y - t->y);\n        if (t->alive && t->team != u->team && d < nd) { nd = d; near = i; }\n    }\n    if (near < 0) return;\n    for (y = 0; y < BOARD_H; y++)                    /* Weglaengen zu ihm, Figuren egal */\n        for (x = 0; x < BOARD_W; x++) reachBlock[y][x] = 0;\n    reach_flood(tacUnits[near].x, tacUnits[near].y, 254);\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) aiApproach[y][x] = reachDist[y][x];\n    tac_block(u->team);                              /* eigene Zugweite */\n    reach_flood(u->x, u->y, u->move);\n    for (y = 0; y < BOARD_H; y++)\n        for (x = 0; x < BOARD_W; x++) {\n            int score;\n            if (!tac_can_stop(ui, x, y)) continue;\n            for (i = 0; i < tacUnitCount; i++) {\n                const TacUnit *t = &tacUnits[i];\n                int dmg;\n                if (!t->alive || t->team == u->team || !tac_in_range(u, x, y, t->x, t->y)) continue;\n                dmg = tac_damage(u, x, y, t, t->x, t->y);\n                score = dmg * 10 + boardTerrain[boardGround[y][x]].def * 4 + boardLevel[y][x] * 3;\n                if (dmg >= t->hp) score += 60;\n                else score -= tac_counter(u, x, y, t) * 8;\n                if (score > best) { best = score; aiDestX = x; aiDestY = y; aiTarget = i; }\n            }\n            score = -2000 - aiApproach[y][x] * 10 + boardTerrain[boardGround[y][x]].def * 3;\n            if (score > best) { best = score; aiDestX = x; aiDestY = y; aiTarget = -1; }\n        }\n}\n\n/* ganzer Zug eines Teams: jede Figur plant, zieht (sofort) und greift an */\nstatic void tac_ai_turn(int team)\n{\n    int i;\n    for (i = 0; i < tacUnitCount; i++) {\n        TacUnit *u = &tacUnits[i];\n        if (!u->alive || u->team != team) continue;\n        tac_ai_plan(i);\n        u->x = (char)aiDestX;\n        u->y = (char)aiDestY;\n        if (aiTarget >= 0) tac_attack(u, &tacUnits[aiTarget]);\n    }\n    tacDirty = 1;\n}",
+    "body": [
+      "{",
+      "    /* Dreieck = Rot zieht. Damit man die Figuren laufen sieht: tac_ai_plan(i), dann",
+      "       reach_path(aiDestX, aiDestY) und mit ps1hop abgehen, danach tac_attack() */",
+      "    if (pad_pressed(0, PADRup)) tac_ai_turn(${1:1});$0",
+      "}"
+    ]
+  }
+]

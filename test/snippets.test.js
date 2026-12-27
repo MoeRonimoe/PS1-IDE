@@ -46,16 +46,24 @@ function expand(text) {
 }
 
 // "requires": the snippet uses the globals of another one (e.g. ps1levelshot needs lvl and eye
-// from ps1level), so compile it together with that one's globals and setup
+// from ps1level), so compile it together with that one's globals and setup. The other one may
+// itself require a third (ps1tacai -> ps1damage -> ps1danger -> ps1reach -> ps1board).
 const byId = new Map(snippets.map((s) => [s.id, s]));
+function chainOf(s) {
+  const chain = [];
+  for (let c = s; c && !chain.includes(c); c = c.requires ? byId.get(c.requires) : null) chain.unshift(c);
+  return chain;
+}
 function globalsOf(s) {
-  const req = s.requires ? byId.get(s.requires) : null;
-  return (req && req.globals ? expand(req.globals) + '\n' : '') + (s.globals ? expand(s.globals) + '\n' : '');
+  return chainOf(s).map((c) => (c.globals ? expand(c.globals) + '\n' : '')).join('');
 }
 function setupOf(s) {
-  const req = s.requires ? byId.get(s.requires) : null;
-  return [req && req.setup, s.setup].filter(Boolean).map(expand).join('\n');
+  return chainOf(s).map((c) => c.setup).filter(Boolean).map(expand).join('\n');
 }
+
+test('Snippets: "requires" nennt vorhandene Snippets', () => {
+  for (const s of snippets) if (s.requires) assert.ok(byId.has(s.requires), `${s.id} braucht unbekanntes ${s.requires}`);
+});
 
 const PRELUDE = `#include <sys/types.h>
 #include <libgte.h>
