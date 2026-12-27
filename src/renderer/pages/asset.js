@@ -37,7 +37,7 @@ function usageCode(a) {
       : '';
     return `static GfxTexture ${a.id}Tex;\ngfx_load_tim(ASSET_${M}, &${a.id}Tex);      /* einmal laden */\ngfx_sprite(&${a.id}Tex, 100, 80, 2);        /* jeden Frame zeichnen */${icon}`;
   }
-  if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit CdSearchFile(DISC_${M}) laden, dann gfx_load_tim() */`;
+  if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit disc_load(DISC_${M}, buf, sizeof buf) laden (ps1lib disc.h), dann gfx_load_tim() */`;
   if (a.type === 'vag') return `static SoundSample ${a.id}Snd;\nsound_init();                                       /* einmal */\nsound_load_vag((u_char *)ASSET_${M}, &${a.id}Snd);  /* einmal */\nsound_play(&${a.id}Snd, 0, 0x3fff);                  /* abspielen */`;
   if (a.type === 'xa') return `static const XaTrack ${a.id}Track = XATRACK_${M};   /* ps1lib/music.h */\nmusic_init();                     /* einmal */\nmusic_play(&${a.id}Track, 1);     /* 1 = endlos wiederholen */\nmusic_update();                   /* jeden Frame */`;
   if (a.type === 'mesh' && a.embed) {
@@ -90,6 +90,7 @@ function render(el, id) {
     }
   }, 400);
 
+  const discCount = Math.max(1, Math.floor(Number(state.project && state.project.config.disc && state.project.config.disc.count) || 1));
   const set = (path, value) => {
     if (path.startsWith('options.')) a.options[path.slice(8)] = value;
     else a[path] = value;
@@ -239,6 +240,11 @@ function render(el, id) {
               checkbox(Boolean(a.disc) || discOnly, 'Als Datei auf die CD', (v) => set('disc', v))),
             field('Dateiname auf der CD', h('input', { class: 'ui-input', value: a.discName, maxlength: 12, onchange: (e) => set('discName', e.target.value.toUpperCase()) }), '8.3-Format, z. B. INTRO.STR')),
           discOnly ? h('small', { class: 'muted' }, `${(types[a.type] || {}).label}: wird immer von der CD gestreamt.`) : null,
+          discCount > 1 && (a.disc || discOnly)
+            ? h('div', { class: 'grid2' },
+              field('Auf CD', select(a.discNumber || 0, [[0, 'Auf jeder CD'], ...Array.from({ length: discCount }, (_, i) => [i + 1, `Nur auf CD ${i + 1}`])], (v) => set('discNumber', Number(v))),
+                `Das Projekt hat ${discCount} CDs (Projekteinstellungen). Im Code: DISC_${macroName(a.id)}_CD.`))
+            : null,
           h('h3', null, 'Konvertierung'),
           typeFields,
           status,

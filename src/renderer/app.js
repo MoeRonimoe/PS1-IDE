@@ -156,9 +156,41 @@ function renderToolbar() {
       btn('play', 'Starten', 'Bauen & im Emulator starten (F5)', () => build({ run: true }), { cls: 'primary', disabled: !has || state.building }),
       btn('bug', 'Debuggen', 'Bauen & mit Debugger starten: Haltepunkte, Einzelschritte, Variablen (F6)', () => debugStart(), { disabled: !has || state.building || debug.state !== 'off' }),
       btn('disc', null, 'Nur EXE starten, ohne CD-Image (Strg+F5)', () => build({ run: true, mode: 'exe' }), { disabled: !has || state.building }),
-      btn('stop', null, debug.state !== 'off' ? 'Debuggen beenden (Umschalt+F5)' : 'Emulator beenden (Umschalt+F5)', () => stopEmu(), { disabled: !state.emuRunning && debug.state === 'off', cls: state.emuRunning ? 'danger' : '' })),
+      btn('stop', null, debug.state !== 'off' ? 'Debuggen beenden (Umschalt+F5)' : 'Emulator beenden (Umschalt+F5)', () => stopEmu(), { disabled: !state.emuRunning && debug.state === 'off', cls: state.emuRunning ? 'danger' : '' }),
+      discSelect()),
     debugToolbar(btn) || '',
   );
+}
+
+/** Projects with several discs: which disc is in the emulator; choosing another one swaps it. */
+function discCount() {
+  const d = state.project && state.project.config.disc;
+  return Math.max(1, Math.floor(Number(d && d.count) || 1));
+}
+
+function discSelect() {
+  const n = discCount();
+  if (n < 2) return '';
+  const running = state.emuRunning && state.emuDisc > 0;
+  return h('select', {
+    class: 'tb-select',
+    title: running ? 'CD im Emulator wechseln (wie Deckel auf, andere CD rein, Deckel zu)' : 'CD wechseln: geht, sobald das Spiel im Emulator läuft',
+    disabled: !running,
+    onchange: (e) => swapDisc(Number(e.target.value)),
+  }, Array.from({ length: n }, (_, i) => h('option', { value: i + 1, selected: (state.emuDisc || 1) === i + 1 }, `CD ${i + 1}`)));
+}
+
+async function swapDisc(n) {
+  if (!state.emuRunning) {
+    toast('CD wechseln geht nur, während das Spiel im Emulator läuft.', 'info');
+    return;
+  }
+  try {
+    await api('emu:swapDisc', n);
+  } catch (err) {
+    toast(`CD wechseln: ${errorMessage(err)}`, 'error', 7000);
+    renderChrome();
+  }
 }
 
 function renderStatus() {
@@ -177,7 +209,7 @@ function renderStatus() {
   }
   if (debug.state === 'stopped') left.append(h('span', { class: 'sb-item debug', onclick: () => showPanel('debug') }, icon('pause', 12), 'Debugger: angehalten'));
   else if (debug.state !== 'off') left.append(h('span', { class: 'sb-item debug', onclick: () => showPanel('debug') }, icon('bug', 12), debug.state === 'starting' ? 'Debugger startet …' : 'Debugger: läuft'));
-  else if (state.emuRunning) left.append(h('span', { class: 'sb-item emu' }, icon('play', 12), 'Emulator läuft'));
+  else if (state.emuRunning) left.append(h('span', { class: 'sb-item emu' }, icon('play', 12), state.emuDisc > 0 ? `Emulator läuft (CD ${state.emuDisc})` : 'Emulator läuft'));
   if (updateInfo.available) {
     left.append(h('span', { class: 'sb-item update', title: 'Neue Version der IDE – Details anzeigen', onclick: () => runCommand('checkUpdates') }, icon('refresh', 13), 'Update verfügbar'));
   }
@@ -553,6 +585,8 @@ async function runCommand(name, arg) {
       return build({ run: true, mode: 'exe' });
     case 'stop':
       return stopEmu();
+    case 'swapDisc':
+      return swapDisc(arg);
     case 'cancelBuild':
       return api('build:cancel');
     case 'setConfig':
@@ -682,8 +716,9 @@ async function boot() {
   bus.on('debugState', () => renderChrome());
   bus.on('showPanel', (tab) => showPanel(tab));
   bus.on('emuLog', (t) => emuLog(t));
-  onMain('emu:state', ({ running, code }) => {
+  onMain('emu:state', ({ running, code, disc }) => {
     state.emuRunning = running;
+    state.emuDisc = running ? disc || state.emuDisc || 0 : 0;
     if (!running && code !== undefined && code !== null) emuLog(`Emulator beendet (Code ${code}).\n`);
     renderChrome();
   });

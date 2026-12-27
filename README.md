@@ -11,7 +11,8 @@ einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI
 (eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen),
 Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level),
 Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card),
-Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten).
+Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten),
+Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
 Snippets mit dem Präfix `pn`, Vervollständigung aus den PSn00bSDK-Headern). Die Hilfsbibliothek ps1lib läuft
@@ -129,6 +130,31 @@ SCHWER. `node tools/gen-assets/rhythm-songs.js <Vorlagen-Ordner>` erzeugt Musik 
 derselben Partitur, deshalb liegt jede Note auf einem Ton; mit `--check` zeigt es nur, wie viele Noten
 jede Schwierigkeit hat. Den Versatz zwischen Bild und Ton (Fernseher, Anlage) stellt man im Titelmenü
 ein oder lässt ihn messen: Zu einer Klick-Spur drückt man zwölfmal im Takt.
+
+## Spiele auf mehreren CDs
+
+In den Projekteinstellungen steht unter „CD-Image“ die **Anzahl CDs** (1 bis 4). Bei mehr als einer CD baut
+die IDE für jede CD ein eigenes Image (`<name>_cd1.bin/.cue`, `<name>_cd2.bin/.cue` …) und eine Liste
+`<name>.m3u` für Emulatoren, die selbst wechseln können. Das Programm und `SYSTEM.CNF` kommen auf jede CD,
+deshalb startet das Spiel von jeder. Bei jedem Asset auf der CD wählst du **Auf CD**: „Auf jeder CD“ oder
+„Nur auf CD n“. Jede CD bekommt den Volume-Namen `<VOLUME>_n`; `assets.h` enthält dazu `DISC_COUNT`,
+`DISC_VOLUME` und zu jeder Datei `DISC_<NAME>_CD`. Sinkt die Anzahl CDs, kommen Dateien für eine CD, die es
+nicht mehr gibt, mit einer Warnung auf die letzte CD.
+
+Im Spiel erkennt ps1lib (`disc.h`) die eingelegte CD am Volume-Namen: `disc_number(DISC_VOLUME)` beim Start,
+`disc_poll(DISC_VOLUME)` einmal pro Bild auf einem Wechsel-Bildschirm (wartet nie und meldet auch
+`DISC_OPEN` und `DISC_OTHER`). Nach dem Wechsel liest ps1lib das Verzeichnis der CD neu, `disc_load`,
+`music_play` und `video_play` finden dann die Dateien der neuen CD (`CdSearchFile` allein sieht noch die
+alte). Vor `disc_poll` und `disc_load` die Musik mit `music_stop()` anhalten, denn das Laufwerk kann nur
+streamen oder lesen. Fertige Bausteine: die Snippets `ps1discswap` („Bitte CD 2 einlegen“), `ps1discboot`
+und `ps1discload`, und die Vorlage „Spiel auf zwei CDs (Bildergeschichte)“.
+
+Während das Spiel im Emulator läuft, wechselst du die CD über **Build › CD wechseln** oder die CD-Auswahl in
+der Werkzeugleiste. Die IDE startet PCSX-Redux dafür mit seinem GDB-Server (wie beim Debuggen) und legt die
+CD mit dessen Befehl `mountcd` ein. Der GDB-Server nimmt Verbindungen auf allen Netzwerkanschlüssen an. Fragt
+die Windows-Firewall beim ersten Start nach PCSX-Redux, wähle „Abbrechen“: Die IDE verbindet sich über
+`127.0.0.1`, das sperrt die Firewall nicht, andere Rechner im Netz bleiben aber draußen. PCSX-Redux meldet dem
+Spiel beim Wechsel keinen offenen Deckel, das Spiel sieht direkt die neue CD.
 
 ## Debuggen
 

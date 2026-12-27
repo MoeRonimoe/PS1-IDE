@@ -1,0 +1,246 @@
+{
+  "disc": {
+    "count": 2
+  },
+  "assets": [
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "cd",
+      "type": "tim",
+      "source": "assets/cd.png",
+      "embed": true,
+      "disc": false,
+      "discName": "CD.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "cover",
+      "type": "tim",
+      "source": "assets/cover.png",
+      "embed": false,
+      "disc": true,
+      "discName": "COVER.TIM",
+      "discNumber": 0,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 256,
+        "clutX": 768,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page1",
+      "type": "tim",
+      "source": "assets/page1.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE1.TIM",
+      "discNumber": 1,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page2",
+      "type": "tim",
+      "source": "assets/page2.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE2.TIM",
+      "discNumber": 1,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 448,
+        "y": 0,
+        "clutX": 256,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page3",
+      "type": "tim",
+      "source": "assets/page3.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE3.TIM",
+      "discNumber": 1,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 576,
+        "y": 0,
+        "clutX": 512,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page4",
+      "type": "tim",
+      "source": "assets/page4.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE4.TIM",
+      "discNumber": 2,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 320,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page5",
+      "type": "tim",
+      "source": "assets/page5.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE5.TIM",
+      "discNumber": 2,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 448,
+        "y": 0,
+        "clutX": 256,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "page6",
+      "type": "tim",
+      "source": "assets/page6.png",
+      "embed": false,
+      "disc": true,
+      "discName": "PAGE6.TIM",
+      "discNumber": 2,
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "x": 576,
+        "y": 0,
+        "clutX": 512,
+        "clutY": 480,
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true
+      }
+    },
+    {
+      "id": "blatt",
+      "type": "vag",
+      "source": "assets/blatt.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BLATT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "donner",
+      "type": "vag",
+      "source": "assets/donner.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DONNER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "titel",
+      "type": "xa",
+      "source": "assets/titel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TITEL.XA",
+      "discNumber": 0,
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "kapitel1",
+      "type": "xa",
+      "source": "assets/kapitel1.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "KAPITEL1.XA",
+      "discNumber": 1,
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "kapitel2",
+      "type": "xa",
+      "source": "assets/kapitel2.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "KAPITEL2.XA",
+      "discNumber": 2,
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

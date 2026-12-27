@@ -17,6 +17,7 @@
 #include "gfx.h"
 #include "pad.h"
 #include "music.h"
+#include "disc.h"
 #include "video.h"
 #ifdef PSN00BSDK
 #include <psxcd.h>
@@ -190,7 +191,7 @@ int video_play(const VideoFile *v, int skipButtons)
 
     music_init();                 /* CD-Ton an den Soundchip (nur beim ersten Mal) */
     music_stop();                 /* das Laufwerk wird fuer das Video gebraucht    */
-    if (!CdSearchFile(&fp, (char *)v->file)) return VIDEO_NOT_FOUND;
+    if (!disc_find(v->file, &fp)) return VIDEO_NOT_FOUND;
 
     /* zwei Anzeigepuffer wie bei gfx: oben (0,0) und unten (0,240), beide schwarz */
     for (i = 0; i < 2; i++) {

@@ -9,7 +9,7 @@ const { Settings, defaultDataDir } = require('./settings');
 const { Toolchain } = require('./toolchain');
 const { Builder } = require('./builder');
 const { Runner } = require('./runner');
-const { Debugger } = require('./debugger');
+const { Debugger, freePort } = require('./debugger');
 const projectLib = require('./project');
 const blenderLib = require('./blender');
 const assetsLib = require('./assets');
@@ -153,6 +153,7 @@ async function saveConfig(config) {
   p.config = projectLib.withDefaults(config);
   await projectLib.saveProject(p);
   updateTitle();
+  buildMenu();   // e.g. the number of discs (CD wechseln)
   return projectInfo();
 }
 
@@ -551,17 +552,28 @@ const handlers = {
     const mode = opts.mode || p.config.run.mode || 'iso';
     if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
     if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
+    // several discs: the emulator's GDB server takes the "CD wechseln" command (runner.swapDisc)
+    const multi = mode === 'iso' && out.discs.length > 1;
     const r = runner.start({
       mode,
       cue: out.cue,
       exe: out.exe,
       projectDir: p.dir,
       gdb: Boolean(opts.gdb),
+      discs: multi ? out.discs : null,
+      swapPort: multi ? await freePort() : 0,
       onOutput: (t) => send('emu:output', t),
       onExit: (code) => send('emu:state', { running: false, code }),
     });
-    send('emu:state', { running: true });
-    return { ...r, biosMissing: !r.bios };
+    send('emu:state', { running: true, disc: multi ? 1 : 0 });
+    return { ...r, biosMissing: !r.bios, discs: multi ? out.discs.length : 1 };
+  },
+  // put disc n into the running emulator (multi-disc projects)
+  'emu:swapDisc': async (n) => {
+    await runner.swapDisc(Number(n));
+    send('emu:output', `CD ${n} eingelegt.\n`);
+    send('emu:state', { running: true, disc: Number(n) });
+    return Number(n);
   },
   'emu:stop': async () => {
     if (debugSession.active) await debugSession.stop();
@@ -578,10 +590,11 @@ const handlers = {
     if (!fs.existsSync(out.elf)) throw new Error('Keine ELF-Datei vorhanden. Bitte zuerst bauen.');
     if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
     if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
-    send('emu:state', { running: true });
+    send('emu:state', { running: true, disc: mode === 'iso' && out.discs.length > 1 ? 1 : 0 });
     try {
       const r = await debugSession.start({
         projectDir: p.dir, elf: out.elf, cue: out.cue, exe: out.exe, mode,
+        discs: mode === 'iso' && out.discs.length > 1 ? out.discs : null,
         breakpoints: opts.breakpoints || {},
         onEmuOutput: (t) => send('emu:output', t),
       });
@@ -659,6 +672,7 @@ function action(name, arg) {
 function buildMenu() {
   const recent = (settings.get('recentProjects') || []).slice(0, 8);
   const hasProject = Boolean(current);
+  const discCount = hasProject ? builder.outputs(current).discs.length : 1;
   const template = [
     {
       label: '&Datei',
@@ -706,6 +720,11 @@ function buildMenu() {
         { label: 'Bauen && Starten', accelerator: 'F5', enabled: hasProject, click: action('buildRun') },
         { label: 'Nur EXE starten (ohne CD, mit PCdrv)', accelerator: 'CmdOrCtrl+F5', enabled: hasProject, click: action('buildRunExe') },
         { label: 'Emulator beenden', accelerator: 'Shift+F5', click: action('stop') },
+        {
+          label: 'CD wechseln',
+          enabled: discCount > 1,
+          submenu: Array.from({ length: Math.max(1, discCount) }, (_, i) => ({ label: `CD ${i + 1} einlegen`, click: action('swapDisc', i + 1) })),
+        },
         { label: 'Build abbrechen', accelerator: 'CmdOrCtrl+Pause', click: action('cancelBuild') },
         { type: 'separator' },
         { label: 'Bauen && Debuggen', accelerator: 'F6', enabled: hasProject, click: action('debugStart') },

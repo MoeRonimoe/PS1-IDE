@@ -1,0 +1,17 @@
+{
+  "name": "Spiel auf zwei CDs (Bildergeschichte)",
+  "description": "LEUCHTFEUER: Eine Bildergeschichte über eine Leuchtturmwärterin, einen Sturm und ein kleines Boot, aufgeteilt auf zwei CDs. Kapitel 1 liegt auf CD 1, Kapitel 2 auf CD 2, Titelbild und Titelmusik auf beiden. Zeigt, wie ein Spiel auf mehreren CDs gebaut wird: Projekteinstellung „Anzahl CDs“, Assets mit „Auf CD“, ein Bildschirm „Bitte CD 2 einlegen“, der die CD am Namen erkennt (disc_poll), und der Start von CD 2 direkt bei Kapitel 2 (disc_number). Bilder werden mit disc_load von der CD geladen, jedes Kapitel hat eigene Musik (XA). Lichtkegel des Leuchtturms, Sterne, Regen, Blitz und Donner, Glitzern auf dem Wasser und Möwen als Effekte über den Bildern. Im Emulator der IDE wechselst du die CD über Build › CD wechseln. Bilder und Musik sind mit Skripten erzeugt. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik, CD).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 16,
+  "modules": [
+    "gfx",
+    "pad",
+    "menu",
+    "sound",
+    "music",
+    "disc"
+  ]
+}

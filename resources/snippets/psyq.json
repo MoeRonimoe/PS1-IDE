@@ -331,6 +331,75 @@
     "setup": "CdInit();   /* einmal beim Start, nach ResetGraph/gfx_init */"
   },
   {
+    "id": "disc-load",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "CD",
+    "label": "Datei von CD laden (ps1lib, auch nach CD-Wechsel)",
+    "prefix": "ps1discload",
+    "description": "Lädt eine Datei von der CD in einen Puffer, z. B. DISC_LEVEL1 aus assets.h (Asset mit „Auf die CD“). Findet die Datei auch nach einem CD-Wechsel. Fügt das Modul ps1lib/disc hinzu.",
+    "context": "function",
+    "modules": ["disc"],
+    "globals": "static u_long ${1:levelData}[DISC_BUFFER_WORDS(${2:65536})];   /* Platz fuer ${2:65536} Bytes, auf ganze Sektoren aufgerundet */",
+    "setup": "disc_init();   /* einmal beim Start (music_init macht das auch) */",
+    "body": [
+      "{",
+      "    long size = disc_load(DISC_${3:LEVEL1}, ${1:levelData}, sizeof ${1:levelData});   /* Name aus assets.h */",
+      "    if (size < 0) FntPrint(gfx_text_debug(), \"LOAD ERROR %d\\n\", (int)size);   /* DISC_NOT_FOUND, DISC_TOO_BIG, DISC_ERROR */",
+      "    $0",
+      "}"
+    ]
+  },
+  {
+    "id": "disc-swap",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "CD",
+    "label": "CD wechseln („Bitte CD 2 einlegen“)",
+    "prefix": "ps1discswap",
+    "description": "Wartet, bis die gewünschte CD im Laufwerk liegt, und zeigt solange einen Hinweis. Für Spiele auf mehreren CDs (Projekteinstellung „Anzahl CDs“). Vorher music_stop() aufrufen. Im Emulator der IDE wechselst du die CD über Build › CD wechseln oder die CD-Auswahl in der Werkzeugleiste. Fügt das Modul ps1lib/disc hinzu.",
+    "context": "file",
+    "modules": ["disc"],
+    "body": [
+      "/* Wartet, bis CD want im Laufwerk liegt, und zeigt solange einen Hinweis. Vorher music_stop()",
+      " * aufrufen: das Laufwerk wird gebraucht. Danach kommen alle Dateien (disc_load, music_play,",
+      " * video_play) von der neuen CD. DISC_VOLUME steht in assets.h. */",
+      "static void ${1:wait_for_disc}(int want)",
+      "{",
+      "    int d;",
+      "",
+      "    while ((d = disc_poll(DISC_VOLUME)) != want) {     /* schaut zweimal pro Sekunde nach */",
+      "        FntPrint(gfx_text_debug(), \"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\");   /* etwa Bildmitte */",
+      "        if (d == DISC_OPEN)",
+      "            FntPrint(gfx_text_debug(), \"    INSERT DISC %d\\n\\n    AND CLOSE THE LID\\n\", want);",
+      "        else if (d == DISC_OTHER)",
+      "            FntPrint(gfx_text_debug(), \"    WRONG DISC\\n\\n    PLEASE INSERT DISC %d\\n\", want);",
+      "        else",
+      "            FntPrint(gfx_text_debug(), \"    PLEASE INSERT DISC %d\\n\", want);",
+      "        $0",
+      "        gfx_frame_end();",
+      "    }",
+      "}"
+    ]
+  },
+  {
+    "id": "disc-boot",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "CD",
+    "label": "Mit welcher CD gestartet?",
+    "prefix": "ps1discboot",
+    "description": "Fragt beim Start, welche CD im Laufwerk liegt (wartet auf die Antwort), z. B. um mit CD 2 gleich beim zweiten Kapitel zu beginnen. Fügt das Modul ps1lib/disc hinzu.",
+    "context": "function",
+    "modules": ["disc"],
+    "body": [
+      "switch (disc_number(DISC_VOLUME)) {   /* DISC_VOLUME aus assets.h */",
+      "case ${1:2}:       /* mit CD ${1:2} gestartet */",
+      "    $0",
+      "    break;",
+      "default:      /* CD 1 (keine oder eine fremde CD: wie CD 1) */",
+      "    break;",
+      "}"
+    ]
+  },
+  {
     "id": "vag-play",
     "sdks": ["psyq", "psn00bsdk"],
     "category": "Audio",

@@ -28,6 +28,9 @@ const ASSETS_H = [
     `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm|lvl)$/, '').toUpperCase()} _binary_${n}_start`),
   '#define XATRACK_MUSIC { "\\\\MUSIC.XA;1", 1, 0, 1840 }',
   '#define VIDEO_INTRO { "\\\\INTRO.STR;1", 320, 240, 100 }',
+  '#define DISC_LEVEL1 "\\\\LEVEL1.BIN;1"',
+  '#define DISC_COUNT 2',
+  '#define DISC_VOLUME "MYGAME"',
   '#endif',
   '',
 ].join('\n');
@@ -72,6 +75,7 @@ const PRELUDE = `#include <sys/types.h>
 #include "ps1lib/card.h"
 #include "ps1lib/pano.h"
 #include "ps1lib/level.h"
+#include "ps1lib/disc.h"
 #include "assets.h"
 typedef struct { char FileName[32]; int Xres; int Yres; int NumFrames; } STRFILE;
 extern int PlayStr(int xres, int yres, int xpos, int ypos, STRFILE *str);
@@ -170,7 +174,7 @@ for (const s of snippets.filter((x) => x.sdk === 'psyq')) {
 }
 
 // ps1lib snippets marked for both SDKs: also compile them against PSn00bSDK (ps1lib/sdk.h maps the names)
-const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card', 'pano', 'level']
+const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card', 'pano', 'level', 'disc']
   .map((m) => `#include "ps1lib/${m}.h"`).join('\n') + '\n#include "assets.h"\n';
 for (const s of snippets.filter((x) => x.sdk === 'psyq' && (x.sdks || []).includes('psn00bsdk'))) {
   const skip = !gcc.found || !psn00b.found ? 'gcc oder PSn00bSDK nicht installiert' : false;

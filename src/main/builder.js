@@ -83,6 +83,23 @@ function quoteRsp(arg) {
   return '"' + toPosix(arg).replace(/"/g, '\\"') + '"';
 }
 
+/**
+ * The project's discs: count (1 = an ordinary single disc) and the volume name. With several
+ * discs, disc n gets the volume "<base>_n" (ps1lib disc_poll reads it to tell the discs apart).
+ */
+const MAX_DISCS = 9;
+function discLayout(cfg) {
+  const disc = (cfg && cfg.disc) || {};
+  const count = Math.max(1, Math.min(MAX_DISCS, Math.floor(Number(disc.count) || 1)));
+  const full = (disc.volume || 'PS1GAME').toUpperCase().slice(0, 32);
+  return { count, base: count > 1 ? full.slice(0, 30) : full, volume: (n) => (count > 1 ? `${full.slice(0, 30)}_${n}` : full) };
+}
+
+/** Which disc a file goes on: 0 = every disc, n = only disc n. */
+function discOf(item) {
+  return Math.max(0, Math.floor(Number(item && item.discNumber) || 0));
+}
+
 function xmlEscape(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -102,6 +119,13 @@ class Builder {
   outputs(project, buildConfig = 'debug') {
     const base = cIdent(project.config.name).toLowerCase() || 'game';
     const outDir = path.join(project.dir, 'build', buildConfig);
+    const { count } = discLayout(project.config);
+    // several discs: <name>_cd1.bin/.cue, <name>_cd2.bin/.cue, ... and a playlist <name>.m3u
+    const discs = [];
+    for (let n = 1; n <= count; n++) {
+      const file = count > 1 ? `${base}_cd${n}` : base;
+      discs.push({ n, bin: path.join(outDir, file + '.bin'), cue: path.join(outDir, file + '.cue') });
+    }
     return {
       outDir,
       objDir: path.join(outDir, 'obj'),
@@ -109,8 +133,10 @@ class Builder {
       elf: path.join(outDir, base + '.elf'),
       exe: path.join(outDir, base + '.ps-exe'),
       map: path.join(outDir, base + '.map'),
-      bin: path.join(outDir, base + '.bin'),
-      cue: path.join(outDir, base + '.cue'),
+      bin: discs[0].bin,
+      cue: discs[0].cue,
+      discs,
+      m3u: count > 1 ? path.join(outDir, base + '.m3u') : null,
       discDir: path.join(outDir, 'disc'),
     };
   }
@@ -162,7 +188,7 @@ class Builder {
         tools: { psxavenc: optional.psxavenc.found ? optional.psxavenc.path : null },
       });
     }
-    const header = assets.generateHeader(assetResults);
+    const header = assets.generateHeader(assetResults, discLayout(cfg));
     const headerFile = path.join(out.genDir, 'assets.h');
     let oldHeader = null;
     try {
@@ -370,13 +396,15 @@ class Builder {
       if (!optional.mkpsxiso.found) {
         log('Hinweis: mkpsxiso fehlt, es wird nur die EXE gebaut (kein CD-Image).\n');
       } else {
-        await this._buildDisc(project, out, assetResults, optional.mkpsxiso.path, runOpts, log);
-        stats.discSize = (await fsp.stat(out.bin)).size;
+        await this._buildDisc(project, out, assetResults, optional.mkpsxiso.path, runOpts, log, report);
+        stats.discSize = 0;
+        for (const d of out.discs) stats.discSize += (await fsp.stat(d.bin)).size;
       }
     }
 
     stats.ms = Date.now() - started;
-    log(`\nFertig in ${(stats.ms / 1000).toFixed(1)} s → ${path.relative(project.dir, stats.discSize ? out.cue : out.exe)}\n`);
+    const more = stats.discSize && out.discs.length > 1 ? ` (und ${out.discs.length - 1} weitere CD${out.discs.length > 2 ? 's' : ''}, Liste: ${path.basename(out.m3u)})` : '';
+    log(`\nFertig in ${(stats.ms / 1000).toFixed(1)} s → ${path.relative(project.dir, stats.discSize ? out.cue : out.exe)}${more}\n`);
     return { ok: true, outputs: out, diagnostics, stats };
   }
 
@@ -399,56 +427,74 @@ class Builder {
     return false;
   }
 
-  async _buildDisc(project, out, assetResults, mkpsxiso, runOpts, log) {
+  async _buildDisc(project, out, assetResults, mkpsxiso, runOpts, log, report = () => {}) {
     const cfg = project.config;
     const disc = cfg.disc;
+    const layout = discLayout(cfg);
     await ensureDir(out.discDir);
     const exeName = (disc.exe || 'MAIN.EXE').toUpperCase();
     const cnf = path.join(out.discDir, 'SYSTEM.CNF');
     await fsp.writeFile(cnf, `BOOT=cdrom:\\${exeName};1\r\nTCB=4\r\nEVENT=10\r\nSTACK=801FFFF0\r\n`);
 
-    const files = [
-      { name: 'SYSTEM.CNF', type: 'data', source: cnf },
-      { name: exeName, type: 'data', source: out.exe },
+    // every file with the disc it belongs on (0 = all); SYSTEM.CNF and the EXE are on every disc,
+    // so the game starts from any of them
+    const all = [
+      { name: 'SYSTEM.CNF', type: 'data', source: cnf, on: 0 },
+      { name: exeName, type: 'data', source: out.exe, on: 0 },
     ];
     for (const { asset, file } of assetResults) {
       const t = assets.TYPES[asset.type];
       if (!(asset.disc || t.discOnly)) continue;
-      files.push({ name: asset.discName, type: asset.type === 'xa' ? 'xa' : asset.type === 'str' ? 'str' : 'data', source: file });
+      all.push({ name: asset.discName, type: asset.type === 'xa' ? 'xa' : asset.type === 'str' ? 'str' : 'data', source: file, on: discOf(asset), id: asset.id });
     }
     for (const f of disc.files || []) {
-      files.push({ name: f.name, type: f.type || 'data', source: path.resolve(project.dir, f.source) });
+      all.push({ name: f.name, type: f.type || 'data', source: path.resolve(project.dir, f.source), on: discOf(f), id: f.name });
     }
-    const seen = new Set();
-    for (const f of files) {
-      const key = f.name.toUpperCase();
-      if (seen.has(key)) throw new Error(`Dateiname doppelt auf der CD: ${f.name}`);
-      seen.add(key);
+    // a file for a disc the project no longer has goes on the last one (so a game on two discs
+    // still builds as one disc, e.g. for a quick test)
+    for (const f of all) {
+      if (f.on > layout.count) {
+        const message = `„${f.id}“ soll auf CD ${f.on}, das Projekt hat aber ${layout.count === 1 ? 'nur eine CD' : `nur ${layout.count} CDs`} (Projekteinstellungen › Anzahl CDs). Die Datei kommt auf CD ${layout.count}.`;
+        log(`Warnung: ${message}\n`);
+        report([{ file: path.join(project.dir, 'ps1project.json'), line: 1, column: 1, severity: 'warning', message }]);
+        f.on = layout.count === 1 ? 0 : layout.count;
+      }
     }
 
-    const vol = (disc.volume || 'PS1GAME').toUpperCase().slice(0, 32);
-    const lic = disc.licenseFile ? `        <license file="${xmlEscape(path.resolve(project.dir, disc.licenseFile))}"/>\n` : '';
-    const xml =
-      `<?xml version="1.0" encoding="UTF-8"?>\n` +
-      `<!-- generated by PS1 IDE -->\n` +
-      `<iso_project image_name="${xmlEscape(out.bin)}" cue_sheet="${xmlEscape(out.cue)}">\n` +
-      `    <track type="data">\n` +
-      `        <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="${xmlEscape(vol)}" volume_set="${xmlEscape(vol)}"\n` +
-      `            publisher="${xmlEscape((disc.publisher || '').toUpperCase())}" data_preparer="PS1IDE" copyright="${xmlEscape((disc.copyright || '').toUpperCase())}"/>\n` +
-      lic +
-      `        <directory_tree>\n` +
-      files.map((f) => `            <file name="${xmlEscape(f.name)}" type="${f.type}" source="${xmlEscape(f.source)}"/>\n`).join('') +
-      `            <dummy sectors="1024"/>\n` +
-      `        </directory_tree>\n` +
-      `    </track>\n` +
-      `</iso_project>\n`;
-    const xmlFile = path.join(out.discDir, 'disc.xml');
-    await fsp.writeFile(xmlFile, xml);
-    log(`CD-Image (${files.length} Dateien) …\n`);
-    const res = await run(mkpsxiso, ['-y', '-q', '-o', out.bin, '-c', out.cue, xmlFile], { ...runOpts, cwd: out.discDir });
-    const text = (res.stdout + res.stderr).trim();
-    if (text) log(indent(text) + '\n');
-    if (res.code !== 0) throw new Error(`mkpsxiso ist fehlgeschlagen (Code ${res.code}).`);
+    for (const d of out.discs) {
+      const files = all.filter((f) => !f.on || f.on === d.n);
+      const seen = new Set();
+      for (const f of files) {
+        const key = f.name.toUpperCase();
+        if (seen.has(key)) throw new Error(`Dateiname doppelt auf der CD: ${f.name}`);
+        seen.add(key);
+      }
+      const vol = layout.volume(d.n);
+      const lic = disc.licenseFile ? `        <license file="${xmlEscape(path.resolve(project.dir, disc.licenseFile))}"/>\n` : '';
+      const xml =
+        `<?xml version="1.0" encoding="UTF-8"?>\n` +
+        `<!-- generated by PS1 IDE -->\n` +
+        `<iso_project image_name="${xmlEscape(d.bin)}" cue_sheet="${xmlEscape(d.cue)}">\n` +
+        `    <track type="data">\n` +
+        `        <identifiers system="PLAYSTATION" application="PLAYSTATION" volume="${xmlEscape(vol)}" volume_set="${xmlEscape(layout.base)}"\n` +
+        `            publisher="${xmlEscape((disc.publisher || '').toUpperCase())}" data_preparer="PS1IDE" copyright="${xmlEscape((disc.copyright || '').toUpperCase())}"/>\n` +
+        lic +
+        `        <directory_tree>\n` +
+        files.map((f) => `            <file name="${xmlEscape(f.name)}" type="${f.type}" source="${xmlEscape(f.source)}"/>\n`).join('') +
+        `            <dummy sectors="1024"/>\n` +
+        `        </directory_tree>\n` +
+        `    </track>\n` +
+        `</iso_project>\n`;
+      const xmlFile = path.join(out.discDir, out.discs.length > 1 ? `disc${d.n}.xml` : 'disc.xml');
+      await fsp.writeFile(xmlFile, xml);
+      log(out.discs.length > 1 ? `CD ${d.n} von ${out.discs.length} (${files.length} Dateien, Volume ${vol}) …\n` : `CD-Image (${files.length} Dateien) …\n`);
+      const res = await run(mkpsxiso, ['-y', '-q', '-o', d.bin, '-c', d.cue, xmlFile], { ...runOpts, cwd: out.discDir });
+      const text = (res.stdout + res.stderr).trim();
+      if (text) log(indent(text) + '\n');
+      if (res.code !== 0) throw new Error(`mkpsxiso ist fehlgeschlagen (Code ${res.code}).`);
+    }
+    // playlist for emulators that switch discs themselves (DuckStation, Beetle PSX, ...)
+    if (out.m3u) await fsp.writeFile(out.m3u, out.discs.map((d) => path.basename(d.cue)).join('\r\n') + '\r\n');
   }
 
   async clean(project) {
@@ -463,4 +509,4 @@ function indent(text) {
     .join('\n');
 }
 
-module.exports = { Builder, parseDiagnostics, parseDepFile };
+module.exports = { Builder, parseDiagnostics, parseDepFile, discLayout, MAX_DISCS };

@@ -41,6 +41,27 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - ps1lib `music`: Neue Funktion `music_time()` – die Zeit im laufenden XA-Stück in Millisekunden,
   passend zu der Stelle, die das CD-Laufwerk gerade liest. Damit bleiben Noten, Zwischensequenzen oder
   Effekte genau im Takt der Musik, auch wenn die CD langsam anläuft oder ein Bild ruckelt.
+- **Spiele auf mehreren CDs**: In den Projekteinstellungen gibt es jetzt „Anzahl CDs“ (1 bis 4). Die IDE
+  baut dann ein CD-Image pro CD und eine Wiedergabeliste (.m3u), bei jedem Asset auf der CD wählst du „Auf
+  jeder CD“ oder „Nur auf CD n“. Jede CD bekommt einen eigenen Volume-Namen, `assets.h` enthält `DISC_COUNT`,
+  `DISC_VOLUME` und zu jeder Datei die CD, auf der sie liegt.
+- **CD wechseln im Emulator**: Während ein Spiel mit mehreren CDs läuft, legt „Build › CD wechseln“ (oder die
+  CD-Auswahl in der Werkzeugleiste) eine andere CD ein. Die Statusleiste zeigt, welche CD im Emulator liegt.
+- ps1lib `disc`: `disc_poll()` erkennt jedes Bild, welche CD im Laufwerk liegt, ohne zu warten (auch Deckel
+  offen und fremde CDs), `disc_number()` fragt das beim Start. `disc_find()` sucht Dateien wie
+  `CdSearchFile`, liest nach einem CD-Wechsel aber das neue Verzeichnis. `music_play`, `video_play` und
+  `disc_load` suchen ihre Dateien jetzt damit (das Modul `music` bringt deshalb `disc` mit; „ps1lib
+  aktualisieren“ ergänzt es in bestehenden Projekten).
+- Snippets **CD**: „Bitte CD 2 einlegen“ mit `disc_poll` (`ps1discswap`), mit welcher CD gestartet wurde
+  (`ps1discboot`) und Datei mit ps1lib laden, auch nach einem Wechsel (`ps1discload`). Mit PSYQ oder
+  PSn00bSDK.
+- Neue Vorlage **Spiel auf zwei CDs (Bildergeschichte)** „Leuchtfeuer“: Mira hütet den alten Leuchtturm, und
+  in einer stürmischen Nacht zeigt ihr Licht einem kleinen Boot den Weg an den Felsen vorbei. Kapitel 1 liegt
+  auf CD 1, Kapitel 2 auf CD 2, Titelbild und Titelmusik auf beiden. Am Ende von Kapitel 1 bittet das Spiel um
+  CD 2 und erkennt sie selbst, wer mit CD 2 startet, landet gleich bei Kapitel 2. Sieben Bilder, die von der
+  CD geladen werden, drei Musikstücke, Lichtkegel des Leuchtturms, funkelnde Sterne, Regen, Blitz und Donner,
+  Glitzern auf dem Wasser und Möwen als Effekte über den Bildern. Bilder und Musik sind mit Skripten in
+  `tools/gen-assets` erzeugt. Mit PSYQ oder PSn00bSDK.
 - Snippets **Jump'n'Run (2D)**: Laufen und Springen mit Schwerkraft und Kachel-Kollision (`ps1jump`, mit
   Beispielkarte, Brettern zum Durchfallen, Coyote Time und Sprungpuffer), Kamera mit Vorausschau,
   Parallax-Hintergrund in Ebenen, bewegte Plattform, die mitnimmt, Gegner zum Plattmachen, Lichtschein

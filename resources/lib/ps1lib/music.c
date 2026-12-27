@@ -11,6 +11,7 @@
  */
 #include "sound.h"
 #include "music.h"
+#include "disc.h"
 #ifdef PSN00BSDK
 #include <psxcd.h>
 #include <psxspu.h>
@@ -101,7 +102,7 @@ void music_init(void)
     if (s_ready) return;   /* nur einmal noetig (video_play ruft es auch auf) */
     s_ready = 1;
     sound_init();   /* Soundchip vorbereiten (falls noch nicht geschehen) */
-    CdInit();
+    disc_init();    /* CdInit, nur einmal (disc.c) */
     /* Achtung: die Kommentare in libcd.h vertauschen val2 und val3. Tatsaechlich gilt:
      * val0 = links->links, val1 = links->rechts, val2 = rechts->rechts, val3 = rechts->links */
     atv.val0 = 0x80;   /* 0x80 = 100 % */
@@ -120,7 +121,7 @@ int music_play(const XaTrack *t, int loop)
 
     s_state = STATE_STOPPED;
     CdControlB(CdlPause, 0, 0);
-    if (!CdSearchFile(&fp, (char *)t->file)) return -1;
+    if (!disc_find(t->file, &fp)) return -1;   /* merkt auch einen CD-Wechsel (disc.h) */
 
     s_start = CdPosToInt(&fp.pos);
     s_lastMs = 0;

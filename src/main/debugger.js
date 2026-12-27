@@ -89,7 +89,7 @@ class Debugger extends EventEmitter {
    * Start the emulator paused, connect gdb, set the breakpoints and run.
    * breakpoints: { 'src/main.c': [12, 40], ... } (project-relative, 1-based lines)
    */
-  async start({ projectDir, elf, cue, exe, mode, breakpoints, onEmuOutput }) {
+  async start({ projectDir, elf, cue, exe, mode, discs, breakpoints, onEmuOutput }) {
     if (this.active) await this.stop();
     const gdbPath = this.toolchain.require(['gdb']).gdb;
     this.projectDir = projectDir;
@@ -101,7 +101,7 @@ class Debugger extends EventEmitter {
     try {
       const port = await freePort();
       const r = this.runner.start({
-        mode, cue, exe, projectDir, gdb: true, gdbPort: port,
+        mode, cue, exe, projectDir, discs, gdb: true, gdbPort: port,
         onOutput: onEmuOutput,
         onExit: () => this.end('Emulator beendet.'),
       });
