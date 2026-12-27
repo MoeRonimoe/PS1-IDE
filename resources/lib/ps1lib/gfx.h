@@ -75,6 +75,10 @@ int      gfx_text_debug(void);
 /* TIM aus dem Speicher (z. B. ASSET_PLAYER aus assets.h) in den VRAM laden */
 int      gfx_load_tim(u_long *tim, GfxTexture *tex);
 
+/* Pixeldaten in den VRAM kopieren und warten, bis sie dort sind. Wie LoadImage + DrawSync,
+   aber mit PSn00bSDK auch fuer jede Bildgroesse sicher (siehe gfx.c). */
+void     gfx_load_image(RECT *rect, u_long *data);
+
 /* Zeichnen */
 void     gfx_rect(int x, int y, int w, int h, u_char r, u_char g, u_char b, int z);
 void     gfx_rect_alpha(int x, int y, int w, int h, u_char r, u_char g, u_char b, int z);

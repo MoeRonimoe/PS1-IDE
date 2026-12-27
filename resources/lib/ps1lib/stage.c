@@ -77,15 +77,14 @@ static void upload_tim(const u_long *p)
     s_clut = 0;
     if (flags & 8) {
         rc = (RECT *)(q + 1);
-        LoadImage(rc, (u_long *)(q + 3));
+        gfx_load_image(rc, (u_long *)(q + 3));
         s_clut = getClut(rc->x, rc->y);
         q += q[0] / 4;
     }
     rc = (RECT *)(q + 1);
-    LoadImage(rc, (u_long *)(q + 3));
+    gfx_load_image(rc, (u_long *)(q + 3));
     s_imgX = rc->x;
     s_imgY = rc->y;
-    DrawSync(0);
     s_hasImage = 1;
 }
 

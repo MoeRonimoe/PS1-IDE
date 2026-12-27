@@ -1,0 +1,19 @@
+{
+  "name": "Rundenstrategie (3D)",
+  "description": "ZINNFELD: Blau gegen Rot auf einem Spielbrett mit bemalten 3D-Figuren. Fußvolk, Schützen, Reiter, Kanonen und Feldherr ziehen Zug um Zug über Wiesen, Wälder, Hügel, Dörfer und Brücken. Das Brett entsteht zur Laufzeit als Mesh aus Text-Karten mit Höhenstufen; Zugweite per Dijkstra, Schaden mit Gelände, Höhe und Waffenvorteil, Gegenschlag und Vorschau, Gegner-KI mit Wachen, drehbare Kamera, Gefahrenzone, drei Schlachten mit Fortschritt auf der Memory Card. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 17,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

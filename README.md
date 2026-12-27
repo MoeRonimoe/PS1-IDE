@@ -12,6 +12,7 @@ einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI
 Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem Löser geprüfte Level),
 Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card),
 Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten),
+Rundenstrategie (bemalte 3D-Figuren auf einem Spielbrett mit Höhenstufen, Zug um Zug gegen eine KI),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -155,6 +156,21 @@ CD mit dessen Befehl `mountcd` ein. Der GDB-Server nimmt Verbindungen auf allen 
 die Windows-Firewall beim ersten Start nach PCSX-Redux, wähle „Abbrechen“: Die IDE verbindet sich über
 `127.0.0.1`, das sperrt die Firewall nicht, andere Rechner im Netz bleiben aber draußen. PCSX-Redux meldet dem
 Spiel beim Wechsel keinen offenen Deckel, das Spiel sieht direkt die neue CD.
+
+## Rundenstrategie: Karten und Regeln
+
+Die Vorlage „Rundenstrategie (3D)“ baut das Spielbrett beim Laden einer Schlacht aus zwei Text-Karten pro
+Schlacht (oben in `src/main.c`, Tabelle `maps`): eine für das Gelände (`.` Wiese, `:` Weg, `w` Wald,
+`~` Wasser, `=` Brücke, `h` Dorf, `^` Fels) und eine mit der Höhe jedes Feldes (Ziffern 0 bis 3).
+Daraus entsteht mit `mesh_init` und `mesh_quad` ein Mesh mit Oberseiten und Seitenwänden, wo die Höhe
+springt. Liegen zwei Nachbarn mehr als eine Stufe auseinander, trennt sie eine Klippe. Zugweite,
+Angriffsfelder, Weg und Cursor färben nur die Oberseiten um. Zu jeder Schlacht gehört eine Liste der
+Figuren mit Mannschaft, Art, Feld und einem Wachen-Kennzeichen: Wachen bleiben stehen, bis Blau in ihre
+Nähe kommt. Die Regeln stehen in drei Tabellen daneben: `terrain` (Verteidigung und Zugkosten zu Fuß,
+zu Pferd und auf Rädern), `kinds` (Lebenspunkte, Angriff, Verteidigung, Zugweite und Reichweite) und
+`bonus` (Waffenvorteil). Die Figuren und die Deko kommen aus `tools/gen-assets/models.js`
+(`fussvolk_b`, `reiter_r`, `tanne`, `haus` …). Logo, Ziffern und Rauch erzeugt
+`tools/gen-assets/strategy-art.js`, Musik und Geräusche `tools/gen-assets/strategy-sound.js`.
 
 ## Debuggen
 

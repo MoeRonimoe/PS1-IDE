@@ -1,0 +1,18 @@
+# haus materials
+newmtl wall
+Kd 0.930 0.880 0.760
+
+newmtl wall2
+Kd 0.840 0.780 0.660
+
+newmtl roof
+Kd 0.700 0.240 0.140
+
+newmtl roof2
+Kd 0.560 0.180 0.100
+
+newmtl door
+Kd 0.360 0.220 0.120
+
+newmtl stone
+Kd 0.550 0.530 0.500

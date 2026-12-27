@@ -1,0 +1,39 @@
+# schuetzen_b materials
+newmtl coat
+Kd 0.160 0.300 0.740
+
+newmtl coat2
+Kd 0.125 0.234 0.577
+
+newmtl dark
+Kd 0.090 0.150 0.400
+
+newmtl light
+Kd 0.620 0.760 0.980
+
+newmtl base
+Kd 0.103 0.172 0.460
+
+newmtl rim
+Kd 0.620 0.760 0.980
+
+newmtl skin
+Kd 0.930 0.740 0.580
+
+newmtl pants
+Kd 0.900 0.880 0.800
+
+newmtl boot
+Kd 0.130 0.110 0.100
+
+newmtl metal
+Kd 0.720 0.740 0.780
+
+newmtl wood
+Kd 0.500 0.330 0.170
+
+newmtl gold
+Kd 0.920 0.740 0.220
+
+newmtl hat
+Kd 0.200 0.170 0.150

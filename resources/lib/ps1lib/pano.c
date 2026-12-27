@@ -46,14 +46,13 @@ int pano_init(Pano *p, u_long *tim, int bands, int horizonRow)
     p->clut = 0;
     if (tim[1] & 8) {                                   /* Farbtabelle */
         rc = (RECT *)(q + 1);
-        LoadImage(rc, (u_long *)(q + 3));
+        gfx_load_image(rc, (u_long *)(q + 3));
         p->clut = getClut(rc->x, rc->y);
         clut = (const u_short *)(q + 3);
         q += q[0] / 4;
     }
     rc = (RECT *)(q + 1);
-    LoadImage(rc, (u_long *)(q + 3));
-    DrawSync(0);
+    gfx_load_image(rc, (u_long *)(q + 3));
 
     tpw = p->mode == 0 ? 4 : p->mode == 1 ? 2 : 1;      /* Texel pro Halbwort */
     texels = rc->w * tpw;

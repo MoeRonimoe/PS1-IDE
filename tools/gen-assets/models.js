@@ -1138,6 +1138,213 @@ function boat() {
 }
 
 // ------------------------------------------------------------------------------------------
+// toy figures of the strategy template ZINNFELD: painted figures on a base, ~1 m tall
+// (scale 100, a board tile is 1.28 m). Two teams; the base and the coat show the team.
+// ------------------------------------------------------------------------------------------
+
+const TOY_TEAMS = {
+  b: { coat: [0.16, 0.3, 0.74], dark: [0.09, 0.15, 0.4], light: [0.62, 0.76, 0.98] },
+  r: { coat: [0.78, 0.14, 0.1], dark: [0.42, 0.08, 0.06], light: [0.98, 0.66, 0.48] },
+};
+
+function toyObj(name, team) {
+  const t = TOY_TEAMS[team];
+  return new Obj(name)
+    .material('coat', t.coat).material('coat2', dim(t.coat, 0.78)).material('dark', t.dark).material('light', t.light)
+    .material('base', dim(t.dark, 1.15)).material('rim', t.light)
+    .material('skin', [0.93, 0.74, 0.58]).material('pants', [0.9, 0.88, 0.8]).material('boot', [0.13, 0.11, 0.1])
+    .material('metal', [0.72, 0.74, 0.78]).material('wood', [0.5, 0.33, 0.17]).material('gold', [0.92, 0.74, 0.22])
+    .material('hat', [0.2, 0.17, 0.15]);
+}
+
+/** Box without the bottom (never seen from above). */
+function blk(o, c, s, mat, opts) {
+  const m = typeof mat === 'string' ? { top: mat, front: mat, back: mat, left: mat, right: mat } : mat;
+  box(o, c, s, m, opts);
+}
+
+/** Round base: sides in the rim colour, top in the base colour (n sides, no bottom). */
+function toyBase(o, r = 0.34, h = 0.06, n = 8) {
+  const ring = (y) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const lo = ring(0);
+  const hi = ring(h);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([lo[i], lo[j], hi[j], hi[i]], { inside: [0, h / 2, 0], mat: 'rim' });
+  }
+  o.poly(hi, { inside: [0, 0, 0], mat: 'base' });
+}
+
+/** Legs, belt, coat, arms (hanging) and head of a standing figure. Shoulders at y 0.68. */
+function toyBody(o, { arms = true, coatLong = false } = {}) {
+  if (coatLong) {
+    for (const x of [-0.07, 0.07]) blk(o, [x, 0.06 + 0.09, 0], [0.11, 0.18, 0.13], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+    blk(o, [0, 0.24 + 0.08, 0], [0.32, 0.16, 0.2], { front: 'coat', back: 'coat', left: 'coat', right: 'coat' }, { taper: [0.94, 0.9] });
+  } else {
+    for (const x of [-0.07, 0.07]) {
+      blk(o, [x, 0.06 + 0.05, 0], [0.11, 0.1, 0.13], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+      blk(o, [x, 0.16 + 0.1, 0], [0.11, 0.2, 0.13], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' });
+    }
+  }
+  blk(o, [0, 0.36 + 0.03, 0], [0.3, 0.06, 0.18], { front: 'dark', back: 'dark', left: 'dark', right: 'dark' });
+  blk(o, [0, 0.42 + 0.13, 0], [0.3, 0.26, 0.18], 'coat', { taper: [1.04, 1] });
+  if (arms) for (const x of [-0.2, 0.2]) blk(o, [x, 0.42 + 0.13, 0], [0.09, 0.26, 0.11], { top: 'coat2', front: 'coat2', back: 'coat2', left: 'coat2', right: 'coat2' });
+  blk(o, [0, 0.68 + 0.08, 0], [0.16, 0.16, 0.16], 'skin');
+}
+
+/** Fussvolk: helmet, pike, shield. */
+function toyFoot(team) {
+  const o = toyObj('fussvolk_' + team, team);
+  toyBase(o);
+  toyBody(o);
+  box(o, [0, 0.86, 0], [0.22, 0.04, 0.26], { top: 'metal', bottom: 'metal', front: 'metal', back: 'metal', left: 'metal', right: 'metal' });
+  blk(o, [0, 0.91, 0], [0.14, 0.06, 0.16], 'metal', { taper: [0.5, 0.7] });
+  blk(o, [0.28, 0.06 + 0.55, -0.02], [0.035, 1.1, 0.035], 'wood');
+  cone(o, [0.28, 1.16, -0.02], 0.045, 0.14, 4, 'metal', null);
+  box(o, [-0.27, 0.52, -0.02], [0.04, 0.28, 0.22], { top: 'wood', front: 'wood', back: 'wood', left: 'light', right: 'wood' });
+  return o;
+}
+
+/** Schuetzen: felt hat with a feather, crossbow held in front, quiver. */
+function toyShooter(team) {
+  const o = toyObj('schuetzen_' + team, team);
+  toyBase(o);
+  toyBody(o, { arms: false });
+  limb(o, [-0.19, 0.66, 0], [-0.07, 0.55, -0.2], 0.09, 0.1, { side: 'coat2', b: 'skin' });
+  limb(o, [0.19, 0.66, 0], [0.07, 0.55, -0.2], 0.09, 0.1, { side: 'coat2', b: 'skin' });
+  blk(o, [0, 0.57, -0.24], [0.05, 0.05, 0.36], 'wood');
+  box(o, [0, 0.58, -0.4], [0.42, 0.03, 0.03], 'metal');
+  blk(o, [0.11, 0.6, 0.13], [0.08, 0.24, 0.07], 'wood');
+  box(o, [0, 0.855, 0], [0.3, 0.03, 0.3], 'hat');
+  blk(o, [0, 0.9, 0], [0.15, 0.08, 0.15], 'hat', { taper: [0.85, 0.85] });
+  blk(o, [0.07, 0.98, 0.05], [0.025, 0.14, 0.05], 'light', { shiftTop: [0.02, 0.04] });
+  return o;
+}
+
+/** Feldherr: long coat, cape, epaulettes, hat with plume and the banner of the army. */
+function toyGeneral(team) {
+  const o = toyObj('feldherr_' + team, team);
+  toyBase(o, 0.36);
+  toyBody(o, { coatLong: true });
+  box(o, [0, 0.52, 0.11], [0.32, 0.4, 0.03], { front: 'dark', back: 'dark', left: 'dark', right: 'dark', top: 'dark' });
+  for (const x of [-0.19, 0.19]) box(o, [x, 0.695, 0], [0.11, 0.03, 0.13], { top: 'gold', front: 'gold', back: 'gold', left: 'gold', right: 'gold' });
+  box(o, [0, 0.875, 0], [0.32, 0.05, 0.15], { top: 'hat', bottom: 'hat', front: 'gold', back: 'hat', left: 'hat', right: 'hat' }, { taper: [0.8, 0.6] });
+  blk(o, [0, 0.95, 0], [0.04, 0.12, 0.1], 'light', { shiftTop: [0, 0.03] });
+  blk(o, [0.29, 0.06 + 0.64, 0], [0.03, 1.28, 0.03], 'wood');
+  cone(o, [0.29, 1.34, 0], 0.04, 0.09, 4, 'gold', null);
+  // the banner points sideways (+x): seen from the front and back, as the camera mostly looks
+  box(o, [0.47, 1.2, 0], [0.34, 0.13, 0.02], 'coat');
+  box(o, [0.47, 1.07, 0], [0.34, 0.13, 0.02], 'light');
+  return o;
+}
+
+/** Reiter: horse with a caparison in the team colour, rider with helmet and lance. */
+function toyRider(team) {
+  const o = toyObj('reiter_' + team, team).material('horse', [0.46, 0.3, 0.17]).material('mane', [0.16, 0.11, 0.08]);
+  blk(o, [0, 0.03, -0.04], [0.42, 0.06, 0.8], { top: 'base', front: 'rim', back: 'rim', left: 'rim', right: 'rim' });
+  for (const x of [-0.08, 0.08]) for (const z of [-0.22, 0.22]) blk(o, [x, 0.06 + 0.13, z], [0.07, 0.26, 0.07], { front: 'horse', back: 'horse', left: 'horse', right: 'horse' });
+  blk(o, [0, 0.32 + 0.07, 0], [0.24, 0.14, 0.62], { front: 'horse', back: 'horse', left: 'horse', right: 'horse' });
+  blk(o, [0, 0.46 + 0.07, 0], [0.27, 0.14, 0.64], { top: 'coat', front: 'horse', back: 'coat', left: 'coat', right: 'coat' });
+  limb(o, [0, 0.52, -0.25], [0, 0.76, -0.38], 0.12, 0.15, { side: 'horse' });
+  blk(o, [0, 0.74 + 0.06, -0.46], [0.11, 0.12, 0.24], { top: 'horse', front: 'mane', back: 'horse', left: 'horse', right: 'horse' }, { taper: [1, 0.85] });
+  blk(o, [0, 0.86, -0.36], [0.04, 0.06, 0.08], 'mane');
+  limb(o, [0, 0.52, 0.32], [0, 0.32, 0.42], 0.06, 0.05, { side: 'mane', b: 'mane' });
+  for (const x of [-0.16, 0.16]) blk(o, [x, 0.42 + 0.11, -0.02], [0.07, 0.22, 0.12], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' });
+  blk(o, [0, 0.6 + 0.12, 0.02], [0.26, 0.24, 0.16], 'coat');
+  limb(o, [0.17, 0.82, 0.02], [0.2, 0.7, -0.12], 0.08, 0.09, { side: 'coat2', b: 'skin' });
+  limb(o, [-0.17, 0.82, 0.02], [-0.1, 0.66, -0.15], 0.08, 0.09, { side: 'coat2', b: 'skin' });
+  blk(o, [0, 0.84 + 0.07, 0.02], [0.14, 0.14, 0.14], 'skin');
+  box(o, [0, 0.995, 0.02], [0.17, 0.05, 0.18], 'metal');
+  blk(o, [0, 1.03, 0.02], [0.03, 0.06, 0.16], 'light');
+  limb(o, [0.22, 0.6, 0.18], [0.22, 1.2, -0.42], 0.035, 0.035, { side: 'wood', b: 'metal' });
+  box(o, [0.29, 1.1, -0.3], [0.13, 0.08, 0.015], 'light');
+  return o;
+}
+
+/** Kanone: bronze barrel on a carriage with two wheels, team pennant at the back. */
+function toyCannon(team) {
+  const o = toyObj('kanone_' + team, team).material('bronze', [0.66, 0.5, 0.24]).material('wood2', [0.36, 0.23, 0.12]);
+  blk(o, [0, 0.03, 0.0], [0.48, 0.06, 0.62], { top: 'base', front: 'rim', back: 'rim', left: 'rim', right: 'rim' });
+  for (const x of [-0.08, 0.08]) blk(o, [x, 0.12 + 0.08, 0.02], [0.04, 0.16, 0.42], 'wood');
+  limb(o, [0, 0.2, 0.15], [0, 0.09, 0.38], 0.1, 0.06, { side: 'wood', b: 'wood' });
+  box(o, [0, 0.2, -0.04], [0.38, 0.04, 0.04], 'metal');
+  for (const x of [-0.21, 0.21]) cylinder(o, [x, 0.21, -0.04], 0.15, 0.04, 8, 'x', 'wood', 'wood2');
+  cylinder(o, [0, 0.31, -0.1], 0.05, 0.6, 8, 'z', 'bronze', 'bronze', 0.075);
+  box(o, [0, 0.31, -0.39], [0.13, 0.13, 0.03], 'bronze');
+  blk(o, [-0.18, 0.06 + 0.3, 0.3], [0.02, 0.6, 0.02], 'wood');
+  box(o, [-0.26, 0.58, 0.3], [0.16, 0.12, 0.015], 'coat');
+  return o;
+}
+
+function toyFir() {
+  const o = new Obj('tanne').material('trunk', [0.42, 0.28, 0.15]).material('needle', [0.13, 0.4, 0.2]).material('needle2', [0.17, 0.48, 0.24]);
+  blk(o, [0, 0.07, 0], [0.07, 0.14, 0.07], 'trunk');
+  cone(o, [0, 0.12, 0], 0.24, 0.34, 6, 'needle', null);
+  cone(o, [0, 0.34, 0], 0.17, 0.32, 6, 'needle2', null);
+  return o;
+}
+
+function toyTree() {
+  const o = new Obj('laubbaum').material('trunk', [0.45, 0.3, 0.16]).material('leaf', [0.3, 0.56, 0.2]).material('leaf2', [0.22, 0.46, 0.16]);
+  blk(o, [0, 0.14, 0], [0.07, 0.28, 0.07], 'trunk');
+  cone(o, [0, 0.4, 0], 0.25, 0.26, 6, 'leaf', null);
+  cone(o, [0, 0.4, 0], 0.25, -0.18, 6, 'leaf2', null);
+  return o;
+}
+
+/** House of the villages: walls with a door (cut out, no decal), saddle roof, chimney. */
+function toyHouse() {
+  const o = new Obj('haus').material('wall', [0.93, 0.88, 0.76]).material('wall2', [0.84, 0.78, 0.66]).material('roof', [0.7, 0.24, 0.14])
+    .material('roof2', [0.56, 0.18, 0.1]).material('door', [0.36, 0.22, 0.12]).material('stone', [0.55, 0.53, 0.5]);
+  const W = 0.27; const D = 0.22; const H = 0.36;
+  const c = [0, H / 2, 0];
+  blk(o, c, [W * 2, H, D * 2], { back: 'wall2', left: 'wall', right: 'wall2' });
+  // front wall (-z) in pieces around the door
+  const F = (x0, y0, x1, y1, mat) => o.poly([[x0, y0, -D], [x1, y0, -D], [x1, y1, -D], [x0, y1, -D]], { inside: c, mat });
+  F(-W, 0, 0.02, H, 'wall');
+  F(0.02, 0.17, 0.14, H, 'wall');
+  F(0.02, 0, 0.14, 0.17, 'door');
+  F(0.14, 0, W, H, 'wall');
+  // saddle roof with the ridge along x
+  const r = (x, y, z) => [x, y, z];
+  const eave = H; const ridge = H + 0.24; const ov = 0.05;
+  const rc = [0, H + 0.08, 0];
+  o.poly([r(-W - ov, eave, -D - ov), r(W + ov, eave, -D - ov), r(W + ov, ridge, 0), r(-W - ov, ridge, 0)], { inside: rc, mat: 'roof' });
+  o.poly([r(-W - ov, eave, D + ov), r(W + ov, eave, D + ov), r(W + ov, ridge, 0), r(-W - ov, ridge, 0)], { inside: rc, mat: 'roof2' });
+  o.poly([r(-W, eave, -D), r(-W, eave, D), r(-W, ridge, 0)], { inside: rc, mat: 'wall' });
+  o.poly([r(W, eave, -D), r(W, eave, D), r(W, ridge, 0)], { inside: rc, mat: 'wall2' });
+  blk(o, [-0.14, H + 0.2, 0.08], [0.07, 0.16, 0.07], 'stone');
+  return o;
+}
+
+function toyRock() {
+  const o = new Obj('fels').material('stone', [0.56, 0.54, 0.5]).material('stone2', [0.44, 0.42, 0.4]);
+  blk(o, [0, 0.13, 0], [0.5, 0.26, 0.44], { top: 'stone', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' }, { taper: [0.55, 0.6], shiftTop: [0.04, -0.03] });
+  blk(o, [0.26, 0.08, 0.16], [0.22, 0.16, 0.2], { top: 'stone', front: 'stone2', back: 'stone2', left: 'stone', right: 'stone2' }, { taper: [0.6, 0.6] });
+  return o;
+}
+
+/** Railings of a bridge (along z, a tile is 1.28 long). */
+function toyBridge() {
+  const o = new Obj('bruecke').material('wood', [0.45, 0.28, 0.14]).material('wood2', [0.34, 0.2, 0.1]);
+  for (const x of [-0.56, 0.56]) {
+    box(o, [x, 0.16, 0], [0.05, 0.04, 1.28], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood', right: 'wood' });
+    for (const z of [-0.56, 0, 0.56]) blk(o, [x, 0.07, z], [0.06, 0.14, 0.06], 'wood2');
+  }
+  return o;
+}
+
+/** Cursor: a golden pyramid pointing down. */
+function toyPointer() {
+  const o = new Obj('zeiger').material('gold', [1, 0.82, 0.25]).material('gold2', [0.8, 0.55, 0.1]);
+  cone(o, [0, 0.3, 0], 0.13, -0.26, 4, 'gold', 'gold2');
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -1274,6 +1481,23 @@ const MODELS = {
   kisten: () => shellCrates(false),
   kisten_wrack: () => shellCrates(true),
   boot: boat,
+  // ZINNFELD (strategy): figures in blue (_b) and red (_r), scenery
+  fussvolk_b: () => toyFoot('b'),
+  fussvolk_r: () => toyFoot('r'),
+  schuetzen_b: () => toyShooter('b'),
+  schuetzen_r: () => toyShooter('r'),
+  reiter_b: () => toyRider('b'),
+  reiter_r: () => toyRider('r'),
+  kanone_b: () => toyCannon('b'),
+  kanone_r: () => toyCannon('r'),
+  feldherr_b: () => toyGeneral('b'),
+  feldherr_r: () => toyGeneral('r'),
+  tanne: toyFir,
+  laubbaum: toyTree,
+  haus: toyHouse,
+  fels: toyRock,
+  bruecke: toyBridge,
+  zeiger: toyPointer,
 };
 
 const outDir = process.argv[2];

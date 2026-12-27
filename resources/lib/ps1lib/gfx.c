@@ -196,6 +196,87 @@ void gfx_frame_end(void)
     s_frame++;
 }
 
+#ifdef PSN00BSDK
+/*
+ * LoadImage von PSn00bSDK schickt ab 32 Pixeln nur ganze DMA-Bloecke zu 16 Woertern und
+ * rundet dafuer auf: bis zu 15 Woerter HINTER den Bilddaten gehen mit an die GPU, die sie
+ * als Befehle ausfuehrt (dabei geht z. B. die folgende Farbtabelle verloren - das Bild
+ * bleibt unsichtbar). Darum: moeglichst viele ganze Zeilen direkt laden (Wortzahl durch 16
+ * teilbar), den Rest ueber einen kleinen Puffer, hinter dem nur Nullen (GP0-NOPs) stehen.
+ * Ungerade Pixelzahlen kann PSn00bSDK gar nicht senden: dann eine Zeile bzw. Spalte
+ * doppelt laden.
+ */
+#define GFX_TAIL_PIX 1024
+static u_long s_tail[GFX_TAIL_PIX / 2 + 16];
+
+static void load_tail(int x, int y, int w, int h, const u_short *src, int stride)
+{
+    RECT rc;
+    u_short *d = (u_short *)s_tail;
+    int i, j, words = (w * h) / 2;              /* w * h ist hier immer gerade */
+
+    for (j = 0; j < h; j++, src += stride)
+        for (i = 0; i < w; i++) *d++ = src[i];
+    for (i = words; i < words + 16; i++) s_tail[i] = 0;
+    setRECT(&rc, x, y, w, h);
+    LoadImage(&rc, s_tail);
+    DrawSync(0);
+}
+
+void gfx_load_image(RECT *r, u_long *data)
+{
+    const u_short *src = (const u_short *)data;
+    int w = r->w, h = r->h, n = w * h, g, y, k, kmax;
+    RECT rc;
+
+    if (w <= 0 || h <= 0) return;
+    if (!(n & 1) && (n < 32 || !(n & 31))) {    /* passt genau in die DMA-Bloecke */
+        LoadImage(r, data);
+        DrawSync(0);
+        return;
+    }
+    if (n == 1 || ((w & 1) && w > GFX_TAIL_PIX / 2)) {  /* exotisch: wie bisher */
+        LoadImage(r, data);
+        DrawSync(0);
+        return;
+    }
+
+    for (g = 1; (w * g) & 31; g <<= 1) ;        /* je g Zeilen ergeben ganze Bloecke */
+    y = h - h % g;
+    if (y) {
+        setRECT(&rc, r->x, r->y, w, y);
+        LoadImage(&rc, data);
+        DrawSync(0);
+    }
+
+    kmax = GFX_TAIL_PIX / w;
+    if (w & 1) kmax &= ~1;
+    for (; y < h; y += k) {
+        k = h - y;
+        if (k > kmax) k = kmax;
+        if (w & k & 1) {                        /* ungerade Pixelzahl im letzten Stueck */
+            if (y > 0) {
+                load_tail(r->x, r->y + y - 1, w, k + 1, src + (y - 1) * w, w);
+            } else if (h > 1) {
+                load_tail(r->x, r->y, w, h - 1, src, w);
+                load_tail(r->x, r->y + h - 2, w, 2, src + (h - 2) * w, w);
+            } else {
+                load_tail(r->x, r->y, w - 1, 1, src, w);
+                load_tail(r->x + w - 2, r->y, 2, 1, src + w - 2, w);
+            }
+            break;
+        }
+        load_tail(r->x, r->y + y, w, k, src + y * w, w);
+    }
+}
+#else
+void gfx_load_image(RECT *r, u_long *data)
+{
+    LoadImage(r, data);
+    DrawSync(0);
+}
+#endif
+
 int gfx_load_tim(u_long *tim, GfxTexture *tex)
 {
     TIM_IMAGE img;
@@ -210,12 +291,9 @@ int gfx_load_tim(u_long *tim, GfxTexture *tex)
     ReadTIM(&img);
 #endif
 
-    LoadImage(img.prect, img.paddr);
-    DrawSync(0);
-    if (img.mode & 8) {                          /* hat eine Farbtabelle (CLUT) */
-        LoadImage(img.crect, img.caddr);
-        DrawSync(0);
-    }
+    gfx_load_image(img.prect, (u_long *)img.paddr);
+    if (img.mode & 8)                            /* hat eine Farbtabelle (CLUT) */
+        gfx_load_image(img.crect, (u_long *)img.caddr);
 
     tex->mode  = img.mode & 3;
     tex->tpage = getTPage(tex->mode, 0, img.prect->x, img.prect->y);

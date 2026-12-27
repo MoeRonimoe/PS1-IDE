@@ -71,6 +71,20 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Flood-Fill und Dreier-Reihen) mit Nachleuchten, Steine fallen nach und Nachschub von oben,
   Lichtstrahl mit Spiegeln, Strahlteilern und Zielen (additiv gezeichnet), Kisten schieben mit Gleiten
   und Levelauswahl mit Freischalten, Bestwerten und Memory Card. Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Rundenstrategie (3D)** „Zinnfeld“: Blau gegen Rot auf einem Spielbrett, mit bemalten
+  Figuren aus Zinn. Fußvolk, Schützen, Reiter, Kanonen und der Feldherr ziehen Zug um Zug über Wiesen,
+  Wälder, Hügel, Dörfer und Brücken. Drei Schlachten („Am Mühlbach“, „Rabenhöhen“, „Feste Grauwall“) als
+  Text-Karten mit Höhenstufen. Das Brett entsteht zur Laufzeit als Mesh. Zugweite per Dijkstra mit
+  Geländekosten, bergauf teurer, Klippen unpassierbar. Schaden aus Angriff, Verteidigung, Gelände, Höhe
+  und Waffenvorteil, mit Vorschau samt Gegenschlag. Schützen schießen Bolzen, Kanonen Kugeln mit Rauch.
+  Im Dorf heilen Figuren. Gegner-KI, die jedes erreichbare Feld bewertet, mit Wachen. Kamera in
+  90-Grad-Schritten drehbar und zoombar, Gefahrenzone von Rot ein- und ausblendbar. Fortschritt und
+  Rekorde auf der Memory Card, zwei Musikstücke und eigene Geräusche. Mit PSYQ oder PSn00bSDK.
+- ps1lib `gfx`: Neue Funktion `gfx_load_image()`. Mit PSn00bSDK schickt `LoadImage` bei manchen
+  Bildgrößen Bytes hinter den Pixeldaten an die Grafikkarte, und die führt sie als Befehle aus. Oft
+  blieb dann eine Textur unsichtbar, weil ihre Farbtabelle verloren ging. `gfx_load_tim` und die Module
+  `pano` und `stage` laden jetzt damit, das gilt für jede Bildgröße („ps1lib aktualisieren“ bringt es in
+  bestehende Projekte). Der Snippet `pntex` lädt ebenso sicher.
 
 ## 0.4.0 – 10.12.2026
 

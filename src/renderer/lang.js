@@ -25,6 +25,7 @@ const PS1LIB = [
   ['gfx_frame_count', 'int', 'void', 'Anzahl der bisher gezeichneten Frames.', 'ps1lib/gfx.h'],
   ['gfx_text_open', 'int', 'int x, int y, int w, int h', 'Eigenen Textbereich öffnen; Rückgabe = Stream-ID für FntPrint(id, …).', 'ps1lib/gfx.h'],
   ['gfx_load_tim', 'int', 'u_long *tim, GfxTexture *tex', 'TIM aus dem Speicher (z. B. ASSET_PLAYER) in den VRAM laden.', 'ps1lib/gfx.h'],
+  ['gfx_load_image', 'void', 'RECT *rect, u_long *data', 'Pixeldaten in den VRAM kopieren und warten (wie LoadImage + DrawSync). Mit PSn00bSDK für jede Bildgröße sicher: LoadImage schickt dort sonst bei manchen Größen Bytes hinter den Daten mit.', 'ps1lib/gfx.h'],
   ['gfx_rect', 'void', 'int x, int y, int w, int h, u_char r, u_char g, u_char b, int z', 'Einfarbiges Rechteck. z: 0 = vorne.', 'ps1lib/gfx.h'],
   ['gfx_rect_alpha', 'void', 'int x, int y, int w, int h, u_char r, u_char g, u_char b, int z', 'Halbtransparentes Rechteck (50 %).', 'ps1lib/gfx.h'],
   ['gfx_sprite', 'void', 'const GfxTexture *t, int x, int y, int z', 'Textur 1:1 als Sprite zeichnen.', 'ps1lib/gfx.h'],
