@@ -150,6 +150,19 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Wasser kostet einen Strafschlag, nach sieben Schlägen ist Schluss. Zählkarte, Siegerehrung, Rekorde je
   Bahn und für die Runde auf der Memory Card, drei Musikstücke und eigene Geräusche. Mit PSYQ oder
   PSn00bSDK.
+- Snippets **Minigolf (3D)**: eine Bahn aus einer Text-Karte mit Banden, Sand, Wasser, Pfosten, Mauern und
+  schrägen Banden in den Ecken und einer Höhe je Kachelecke, daraus ein Mesh in Stücken mit Licht aus der
+  Neigung, dazu die Ballphysik in Festkomma (Hangabtrieb, Rollreibung, Sand, Abprall, Abheben an Kanten,
+  Landen mit Schatten, Strafschlag im Wasser, Loch mit Sog und Rand), ein Ball aus 80 Dreiecken, der
+  sichtbar rollt, und der Ablauf mit Zielen, Rollen, Einlochen (ASS!, BIRDIE!, PAR …) und Schlaglimit
+  (`ps1golf`). Darauf bauen Zielen mit Pfeilspitzen, pendelndem Kraftbalken mit Marke des letzten Schlags
+  und einem Putter, der ausholt (`ps1golfaim`), eine Ballkamera, die über der Bahn bleibt, mit Überblick,
+  Flug vom Loch zum Abschlag und Kreis um das Loch (`ps1golfcam`), Kreisel und eine Windmühle mit Tunnel,
+  deren Flügel ihn immer wieder versperren und die durchsichtig wird, wenn sie die Sicht versperrt
+  (`ps1golfobst`), eine Zählkarte für bis zu vier Spieler mit Endstand und geteilten Plätzen
+  (`ps1golfcard`) und eine Vorschau, wohin der Ball rollen würde, gerechnet mit der echten Physik
+  (`ps1golfpreview`), auf. Ohne eigene Grafik, mit PSYQ oder PSn00bSDK.
+
 
 
 ## 0.4.0 – 10.12.2026

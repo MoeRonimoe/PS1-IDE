@@ -250,6 +250,18 @@ ergänzt das Skript selbst. Bewegliche Hindernisse (Kreisel, Windmühlenflügel,
 `muehle`, `fluegel`, `kreisel`, `ente`, `schlaeger`, `parkbaum` …), Logo und Schriftzüge aus
 `tools/gen-assets/golf-art.js`, Musik und Geräusche aus `tools/gen-assets/golf-sound.js`.
 
+Für ein eigenes Minigolf gibt es die Snippets der Kategorie „Minigolf (3D)“: `ps1golf` baut eine Bahn aus
+einer Text-Karte mit einer Höhe je Kachelecke, dazu die ganze Ballphysik (Hänge, Sand, Banden, Pfosten,
+Schanzen, Wasser, Loch mit Rand), einen rollenden Ball und den Ablauf mit Zielen, Schlag und Einlochen;
+zwei Beispielbahnen sind dabei. Darauf bauen Zielen mit Pfeilen, pendelndem Kraftbalken und Putter
+(`ps1golfaim`), eine Ballkamera mit Überblick, Flug über die Bahn und Kreis um das Loch (`ps1golfcam`),
+Kreisel und eine Windmühle mit Tunnel, die durchsichtig wird, wenn sie die Sicht versperrt
+(`ps1golfobst`), eine Zählkarte für bis zu vier Spieler mit Endstand (`ps1golfcard`) und eine Vorschau
+der Ballbahn mit der echten Physik (`ps1golfpreview`) auf. Die Snippets hängen sich über Haken
+(`golfCamHook`, `golfCollideHook`, `golfStepHook`, `golfDoneHook`) an die Grundlage; die IDE fügt sie beim
+Einfügen selbst mit ein.
+
+
 
 ## Debuggen
 
