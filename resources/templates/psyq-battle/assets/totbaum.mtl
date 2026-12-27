@@ -1,0 +1,6 @@
+# totbaum materials
+newmtl bark
+Kd 0.340 0.300 0.280
+
+newmtl bark2
+Kd 0.250 0.220 0.210

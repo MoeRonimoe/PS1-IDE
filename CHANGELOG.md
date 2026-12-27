@@ -86,6 +86,16 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   entlang (`ps1hop`), Schaden mit Gelände, Höhe und Waffenvorteil samt Gegenschlag und Vorschau
   (`ps1damage`) und eine Gegner-KI, die jedes erreichbare Feld bewertet (`ps1tacai`). Mit PSYQ oder
   PSn00bSDK.
+- Neue Vorlage **Rundenkampf-RPG (3D)** „Mondklinge“: Der Schattenritter hat die Mondklinge aus dem
+  Tempel geraubt. Runa (Kriegerin), Elio (Magier) und Ilva (Heilerin) folgen ihm in sechs Kämpfen vom
+  Waldrand über Dornenhain, Nebelmoor, Frostpass und Steinbrücke bis zum Mondtempel. Zugreihenfolge nach
+  Tempo mit einer Leiste, die die nächsten acht Züge vorausrechnet, auch für den Befehl, auf dem der
+  Cursor gerade steht. Kampfmenü mit Angriff, Techniken oder Zaubern, Gegenständen und Abwehr, Zielwahl
+  einzeln oder für alle. Feuer, Frost und Blitz mit Schwächen und Resistenzen, Gift, Schlaf und Schutz.
+  Erfahrung und Stufenaufstieg mit neuen Fähigkeiten, Lager zum Rasten und Speichern auf der Memory Card.
+  Helden und Endgegner sind Figuren mit Bones und Posen, Zauber leuchten als additive Effekte, Blitze,
+  Schadenszahlen als Sprites, eine Kamera, die zum Geschehen fährt. Vier Musikstücke und eigene
+  Geräusche. Mit PSYQ oder PSn00bSDK.
 - ps1lib `gfx`: Neue Funktion `gfx_load_image()`. Mit PSn00bSDK schickt `LoadImage` bei manchen
   Bildgrößen Bytes hinter den Pixeldaten an die Grafikkarte, und die führt sie als Befehle aus. Oft
   blieb dann eine Textur unsichtbar, weil ihre Farbtabelle verloren ging. `gfx_load_tim` und die Module

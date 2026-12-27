@@ -1,0 +1,20 @@
+{
+  "name": "Rundenkampf-RPG (3D)",
+  "description": "MONDKLINGE: Runa, Elio und Ilva folgen dem Schattenritter in sechs Kämpfen vom Waldrand bis zum Mondtempel. Zugreihenfolge nach Tempo mit Vorschau-Leiste, Kampfmenü mit Techniken, Zaubern und Gegenständen, Elemente mit Schwächen und Resistenzen, Gift, Schlaf und Schutz, Erfahrung und Stufenaufstieg mit neuen Fähigkeiten, Lager zum Rasten und Speichern auf der Memory Card. Helden und Endgegner sind Figuren mit Bones und Posen, Zauber leuchten als additive Effekte, die Kamera fährt zum Geschehen. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 18,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

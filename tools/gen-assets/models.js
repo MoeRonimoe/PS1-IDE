@@ -1345,6 +1345,507 @@ function toyPointer() {
 }
 
 // ------------------------------------------------------------------------------------------
+// MONDKLINGE (RPG battles): the three heroes, the shadow knight and the stone guardian have the
+// 11 bones of the fighter skeleton (hips, torso, head, upper/lower arms, thighs, shins) and are
+// posed in the C code; the other monsters and the scenery are rigid meshes.
+// Built at k = 1 (a figure ~1.75 m tall) and scaled at the end. o.pivots = joints for the C code.
+// ------------------------------------------------------------------------------------------
+
+/** Joints of a humanoid (OBJ units, y up). The bone groups must come in this order. */
+function rpgJoints(over = {}) {
+  return Object.assign({ hip: 0.86, waist: 0.96, shoulder: 1.34, neck: 1.42, elbow: 1.08, knee: 0.46, sx: 0.21, lx: 0.095 }, over);
+}
+
+/** SkelBone pivots in converted units (x, -y, -z, scale 100) in bone order. */
+function rpgPivots(J, k) {
+  const r = (v) => Math.sign(v) * Math.round(Math.abs(v) * k * 100);
+  const P = (x, y) => `{${r(x)}, ${-r(y)}, 0}`;
+  return [P(0, J.hip), P(0, J.waist), P(0, J.neck), P(-J.sx, J.shoulder), P(-J.sx, J.elbow), P(J.sx, J.shoulder), P(J.sx, J.elbow),
+    P(-J.lx, J.hip), P(-J.lx, J.knee), P(J.lx, J.hip), P(J.lx, J.knee)].join(', ');
+}
+
+/** Builds the 11 bone groups in order; parts[bone](o, s) adds the geometry (s = -1 left, +1 right). */
+function rpgFigure(o, J, k, parts) {
+  const order = [['hips', 0], ['torso', 0], ['head', 0], ['uarm_l', -1], ['larm_l', -1], ['uarm_r', 1], ['larm_r', 1],
+    ['thigh_l', -1], ['shin_l', -1], ['thigh_r', 1], ['shin_r', 1]];
+  for (const [name, s] of order) {
+    o.scope = name;
+    o.group(name);
+    const fn = parts[name] || parts[name.replace(/_[lr]$/, '')];
+    if (fn) fn(o, s);
+  }
+  o.v = o.v.map((p) => p.map((x) => x * k));
+  o.pivots = rpgPivots(J, k);
+  return o;
+}
+
+/** Double pyramid (crystal, orb) around c: n sides, radius r, tips up/down. */
+function bipyr(o, c, r, up, down, n, matA, matB = matA) {
+  const top = [c[0], c[1] + up, c[2]];
+  const bot = [c[0], c[1] - down, c[2]];
+  const mid = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r];
+  });
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([mid[i], mid[j], top], { inside: c, mat: i % 2 ? matA : matB });
+    if (down > 0) o.poly([mid[j], mid[i], bot], { inside: c, mat: i % 2 ? matB : matA });
+  }
+}
+
+/** Hexagonal crystal from base along dir (unit), with a pointed tip. */
+function prism(o, base, dir, r, len, tip, n, mat, mat2) {
+  let s = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  s = unit(sub(s, mul(dir, dot(s, dir))));
+  const f = cross(dir, s);
+  const ring = (c) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return add(c, add(mul(s, Math.cos(a) * r), mul(f, Math.sin(a) * r)));
+  });
+  const end = add(base, mul(dir, len));
+  const A = ring(base);
+  const B = ring(end);
+  const apex = add(end, mul(dir, tip));
+  const mid = add(base, mul(dir, len / 2));
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([A[i], A[j], B[j], B[i]], { inside: mid, mat: i % 2 ? mat : mat2 });
+    o.poly([B[i], B[j], apex], { inside: mid, mat: i % 2 ? mat2 : mat });
+  }
+}
+
+const eyes = (o, y, z, dx, size, mat) => {
+  for (const s of [-1, 1]) box(o, [s * dx, y, z], [size[0], size[1], 0.01], { front: mat });
+};
+
+/** Runa, the warrior: steel breastplate over a blue tunic, round shield, sword (along -z). */
+function rpgRuna() {
+  const o = new Obj('runa')
+    .material('skin', [0.95, 0.74, 0.6]).material('skin2', [0.8, 0.58, 0.46]).material('hair', [0.74, 0.3, 0.1]).material('hair2', [0.56, 0.21, 0.07])
+    .material('eye', [0.1, 0.07, 0.06]).material('steel', [0.74, 0.77, 0.82]).material('steel2', [0.52, 0.55, 0.62])
+    .material('tunic', [0.2, 0.38, 0.76]).material('tunic2', [0.13, 0.26, 0.55]).material('leather', [0.48, 0.3, 0.15])
+    .material('boot', [0.32, 0.19, 0.1]).material('pants', [0.32, 0.25, 0.2]).material('gold', [0.94, 0.76, 0.26])
+    .material('shield', [0.66, 0.17, 0.12]).material('shield2', [0.5, 0.12, 0.09]).material('blade', [0.88, 0.92, 0.98]);
+  const J = rpgJoints();
+  return rpgFigure(o, J, 0.97, {
+    hips: () => {
+      box(o, [0, 0.9, 0], [0.3, 0.1, 0.2], 'leather');
+      box(o, [0, 0.9, -0.104], [0.06, 0.05, 0.01], { front: 'gold' });
+      box(o, [0, 0.78, 0], [0.33, 0.16, 0.23], { front: 'tunic2', back: 'tunic2', left: 'tunic', right: 'tunic', bottom: 'tunic2' }, { taper: [0.88, 0.88] });
+    },
+    torso: () => {
+      box(o, [0, 1.0, 0], [0.27, 0.1, 0.19], 'tunic');
+      box(o, [0, 1.19, 0], [0.32, 0.3, 0.21], { front: 'steel', back: 'steel2', left: 'steel2', right: 'steel', top: 'steel', bottom: 'steel2' }, { taper: [1.1, 1] });
+      box(o, [0, 1.38, 0], [0.09, 0.07, 0.09], 'skin');
+    },
+    head: () => {
+      box(o, [0, 1.54, 0], [0.2, 0.24, 0.22], { front: 'skin', left: 'skin2', right: 'skin', back: 'hair', top: 'hair', bottom: 'skin2' });
+      box(o, [0, 1.67, 0.01], [0.22, 0.05, 0.24], 'hair');
+      box(o, [0, 1.53, 0.1], [0.22, 0.26, 0.06], 'hair2');
+      box(o, [0, 1.635, -0.112], [0.2, 0.04, 0.01], { front: 'hair' });
+      box(o, [0, 1.33, 0.14], [0.07, 0.24, 0.06], 'hair', { taper: [1.3, 1.3] });
+      box(o, [0, 1.2, 0.14], [0.05, 0.03, 0.05], 'gold');
+      eyes(o, 1.555, -0.111, 0.05, [0.035, 0.03], 'eye');
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.215, 1.33, 0], [0.13, 0.09, 0.16], 'steel', { taper: [0.8, 0.8] });
+      box(o, [s * 0.21, 1.2, 0], [0.09, 0.2, 0.1], 'tunic');
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.21, 0.96, 0], [0.085, 0.22, 0.095], 'leather');
+      box(o, [s * 0.21, 0.81, 0], [0.075, 0.08, 0.085], 'skin');
+      if (s < 0) {
+        cylinder(o, [-0.285, 0.96, 0], 0.19, 0.035, 8, 'x', 'shield2', 'shield');
+        box(o, [-0.31, 0.96, 0], [0.03, 0.07, 0.07], 'gold');
+      } else {
+        box(o, [0.21, 0.81, 0.02], [0.03, 0.03, 0.14], 'leather');
+        box(o, [0.21, 0.81, 0.1], [0.04, 0.04, 0.04], 'gold');
+        box(o, [0.21, 0.81, -0.065], [0.03, 0.15, 0.03], 'gold');
+        limb(o, [0.21, 0.81, -0.08], [0.21, 0.81, -0.7], 0.055, 0.016, 'blade', { side: [0, 1, 0], taper: 0.35 });
+      }
+    },
+    thigh: (o, s) => box(o, [s * 0.095, 0.66, 0], [0.12, 0.38, 0.14], 'pants'),
+    shin: (o, s) => {
+      box(o, [s * 0.095, 0.26, 0], [0.115, 0.38, 0.135], 'boot');
+      box(o, [s * 0.095, 0.43, 0], [0.13, 0.05, 0.15], 'leather');
+      box(o, [s * 0.095, 0.04, -0.04], [0.11, 0.08, 0.21], 'boot');
+    },
+  });
+}
+
+/** Sleeves of the robes: upper part, wide cuff, hand. */
+function robeArm(o, s, robe, trim) {
+  return {
+    uarm: () => box(o, [s * 0.21, 1.2, 0], [0.1, 0.24, 0.11], robe),
+    larm: () => {
+      limb(o, [s * 0.21, 1.08, 0], [s * 0.21, 0.87, 0], 0.1, 0.11, robe, { taper: 1.35 });
+      box(o, [s * 0.21, 0.865, 0], [0.145, 0.03, 0.155], trim);
+      box(o, [s * 0.21, 0.8, 0], [0.07, 0.07, 0.08], 'skin');
+    },
+  };
+}
+
+/** Elio, the mage: blue robe with gold trim, pointed hat, staff with a glowing orb (right hand). */
+function rpgElio() {
+  const o = new Obj('elio')
+    .material('skin', [0.94, 0.75, 0.6]).material('skin2', [0.8, 0.6, 0.47]).material('hair', [0.26, 0.17, 0.1]).material('eye', [0.08, 0.06, 0.08])
+    .material('robe', [0.24, 0.26, 0.64]).material('robe2', [0.16, 0.17, 0.46]).material('trim', [0.92, 0.74, 0.24]).material('sash', [0.66, 0.18, 0.2])
+    .material('boot', [0.3, 0.21, 0.14]).material('pants', [0.22, 0.2, 0.24]).material('wood', [0.45, 0.29, 0.14])
+    .material('orb', [0.6, 0.92, 1]).material('orb2', [0.32, 0.62, 0.96]);
+  const J = rpgJoints();
+  return rpgFigure(o, J, 1.0, {
+    hips: () => {
+      box(o, [0, 0.66, 0], [0.34, 0.42, 0.25], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', bottom: 'robe2' }, { taper: [0.82, 0.84] });
+      box(o, [0, 0.47, 0], [0.36, 0.05, 0.265], 'trim');
+      box(o, [0, 0.9, 0], [0.29, 0.07, 0.21], 'sash');
+    },
+    torso: () => {
+      box(o, [0, 1.15, 0], [0.3, 0.36, 0.21], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', top: 'robe' }, { taper: [1.08, 1] });
+      box(o, [0, 1.19, -0.106], [0.05, 0.3, 0.01], { front: 'trim' });
+      box(o, [0, 1.37, 0], [0.09, 0.08, 0.09], 'skin');
+    },
+    head: () => {
+      box(o, [0, 1.54, 0], [0.19, 0.23, 0.21], { front: 'skin', left: 'skin2', right: 'skin', back: 'hair', bottom: 'skin2' });
+      box(o, [0, 1.6, 0.03], [0.21, 0.1, 0.2], { back: 'hair', left: 'hair', right: 'hair' });
+      eyes(o, 1.55, -0.106, 0.048, [0.034, 0.03], 'eye');
+      cylinder(o, [0, 1.665, 0], 0.24, 0.025, 8, 'y', 'robe2', 'robe');
+      cylinder(o, [0, 1.7, 0], 0.135, 0.045, 6, 'y', 'trim', null);
+      cone(o, [0, 1.678, 0], 0.13, 0.38, 6, 'robe', null);
+    },
+    uarm_r: () => box(o, [0.21, 1.2, 0], [0.1, 0.24, 0.11], 'robe'),
+    larm_r: () => {
+      robeArm(o, 1, 'robe', 'trim').larm();
+      // the staff points forward like a sword: upright as soon as the forearm is raised
+      box(o, [0.21, 0.8, -0.2], [0.035, 0.035, 1.3], 'wood');
+      for (const dx of [-0.045, 0.045]) box(o, [0.21 + dx, 0.8, -0.8], [0.02, 0.02, 0.1], 'trim');
+      bipyr(o, [0.21, 0.8, -0.87], 0.065, 0.08, 0.07, 6, 'orb', 'orb2');
+    },
+    uarm_l: () => box(o, [-0.21, 1.2, 0], [0.1, 0.24, 0.11], 'robe'),
+    larm_l: () => robeArm(o, -1, 'robe', 'trim').larm(),
+    thigh: (o, s) => box(o, [s * 0.09, 0.66, 0], [0.11, 0.38, 0.13], 'pants'),
+    shin: (o, s) => {
+      box(o, [s * 0.09, 0.27, 0], [0.105, 0.38, 0.125], 'boot');
+      box(o, [s * 0.09, 0.04, -0.04], [0.1, 0.08, 0.2], 'boot');
+    },
+  });
+}
+
+/** Ilva, the healer: long white robe with green trim, silver circlet, staff with a green crystal. */
+function rpgIlva() {
+  const o = new Obj('ilva')
+    .material('skin', [0.96, 0.78, 0.66]).material('skin2', [0.82, 0.63, 0.52]).material('hair', [0.95, 0.84, 0.55]).material('hair2', [0.82, 0.68, 0.4])
+    .material('eye', [0.1, 0.16, 0.1]).material('robe', [0.94, 0.92, 0.85]).material('robe2', [0.8, 0.78, 0.7])
+    .material('green', [0.28, 0.62, 0.38]).material('green2', [0.18, 0.46, 0.27]).material('silver', [0.82, 0.84, 0.9])
+    .material('gem', [0.45, 1, 0.6]).material('gem2', [0.22, 0.78, 0.42]).material('wood', [0.62, 0.46, 0.28]).material('boot', [0.58, 0.44, 0.3]);
+  const J = rpgJoints();
+  return rpgFigure(o, J, 0.95, {
+    hips: () => {
+      box(o, [0, 0.56, 0], [0.34, 0.62, 0.26], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', bottom: 'robe2' }, { taper: [0.8, 0.8] });
+      box(o, [0, 0.27, 0], [0.355, 0.05, 0.275], 'green');
+      box(o, [0, 0.9, 0], [0.28, 0.06, 0.2], 'green');
+    },
+    torso: () => {
+      box(o, [0, 1.15, 0], [0.29, 0.36, 0.2], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', top: 'robe' }, { taper: [1.06, 1] });
+      for (const x of [-0.07, 0.07]) box(o, [x, 1.17, -0.101], [0.04, 0.32, 0.01], { front: 'green' });
+      box(o, [0, 1.37, 0], [0.085, 0.08, 0.085], 'skin');
+    },
+    head: () => {
+      box(o, [0, 1.54, 0], [0.19, 0.23, 0.21], { front: 'skin', left: 'skin2', right: 'skin', back: 'hair', top: 'hair', bottom: 'skin2' });
+      box(o, [0, 1.665, 0.01], [0.21, 0.04, 0.23], 'hair');
+      box(o, [0, 1.46, 0.09], [0.23, 0.38, 0.07], 'hair2', { taper: [1, 1] });
+      for (const s of [-1, 1]) box(o, [s * 0.107, 1.5, -0.03], [0.03, 0.26, 0.12], 'hair');
+      box(o, [0, 1.625, -0.109], [0.19, 0.025, 0.01], { front: 'silver' });
+      box(o, [0, 1.625, -0.115], [0.04, 0.04, 0.01], { front: 'gem' });
+      eyes(o, 1.55, -0.106, 0.047, [0.034, 0.03], 'eye');
+    },
+    uarm_l: () => box(o, [-0.21, 1.2, 0], [0.1, 0.24, 0.11], 'robe'),
+    larm_l: () => robeArm(o, -1, 'robe', 'green').larm(),
+    uarm_r: () => box(o, [0.21, 1.2, 0], [0.1, 0.24, 0.11], 'robe'),
+    larm_r: () => {
+      robeArm(o, 1, 'robe', 'green').larm();
+      box(o, [0.21, 0.8, -0.2], [0.03, 0.03, 1.32], 'wood');
+      box(o, [0.21, 0.8, -0.84], [0.13, 0.03, 0.025], 'silver');
+      for (const dx of [-0.065, 0.065]) box(o, [0.21 + dx, 0.8, -0.89], [0.025, 0.03, 0.1], 'silver');
+      limb(o, [0.21, 0.8, -0.85], [0.21, 0.8, -1.0], 0.07, 0.07, 'gem', { side: [0, 1, 0], taper: 0.1 });
+      limb(o, [0.21, 0.8, -0.85], [0.21, 0.8, -0.8], 0.07, 0.07, 'gem2', { side: [0, 1, 0], taper: 0.3 });
+    },
+    thigh: (o, s) => box(o, [s * 0.09, 0.66, 0], [0.11, 0.38, 0.13], 'robe2'),
+    shin: (o, s) => {
+      box(o, [s * 0.09, 0.27, 0], [0.1, 0.38, 0.12], 'boot');
+      box(o, [s * 0.09, 0.04, -0.04], [0.1, 0.08, 0.19], 'boot');
+    },
+  });
+}
+
+/** The shadow knight (end boss): dark armour, horned helmet with a glowing slit, cape, the moon blade. */
+function rpgKnight() {
+  const o = new Obj('ritter')
+    .material('armor', [0.24, 0.22, 0.3]).material('armor2', [0.15, 0.14, 0.2]).material('trim', [0.5, 0.26, 0.66])
+    .material('cape', [0.34, 0.08, 0.34]).material('cape2', [0.22, 0.05, 0.24]).material('glow', [0.62, 0.95, 1])
+    .material('blade', [0.76, 0.88, 1]).material('blade2', [0.52, 0.68, 0.96]);
+  const J = rpgJoints({ sx: 0.22 });
+  return rpgFigure(o, J, 1.22, {
+    hips: () => {
+      box(o, [0, 0.9, 0], [0.31, 0.1, 0.22], 'trim');
+      box(o, [0, 0.77, 0], [0.35, 0.18, 0.25], 'armor2', { taper: [0.88, 0.88] });
+    },
+    torso: () => {
+      box(o, [0, 1.0, 0], [0.28, 0.1, 0.2], 'armor2');
+      box(o, [0, 1.19, 0], [0.36, 0.32, 0.24], { front: 'armor', back: 'armor2', left: 'armor2', right: 'armor', top: 'armor', bottom: 'armor2' }, { taper: [1.18, 1.05] });
+      box(o, [0, 1.2, -0.122], [0.08, 0.12, 0.01], { front: 'trim' });
+      box(o, [0, 0.99, 0.15], [0.42, 0.74, 0.035], { back: 'cape', front: 'cape2', left: 'cape2', right: 'cape2', bottom: 'cape2' }, { taper: [0.82, 1] });
+      box(o, [0, 1.38, 0], [0.1, 0.07, 0.1], 'armor2');
+    },
+    head: () => {
+      box(o, [0, 1.55, 0], [0.22, 0.26, 0.24], { front: 'armor', left: 'armor2', right: 'armor', back: 'armor2', top: 'armor', bottom: 'armor2' }, { taper: [0.9, 0.95] });
+      box(o, [0, 1.56, -0.121], [0.15, 0.03, 0.01], { front: 'glow' });
+      box(o, [0, 1.69, 0], [0.04, 0.05, 0.22], 'trim');
+      for (const s of [-1, 1]) limb(o, [s * 0.1, 1.62, 0], [s * 0.24, 1.8, 0.05], 0.05, 0.05, 'armor2', { taper: 0.25 });
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.23, 1.33, 0], [0.17, 0.12, 0.2], 'armor', { taper: [0.75, 0.8] });
+      box(o, [s * 0.22, 1.2, 0], [0.1, 0.22, 0.11], 'armor2');
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.22, 0.95, 0], [0.105, 0.24, 0.115], 'armor');
+      box(o, [s * 0.22, 0.81, 0], [0.085, 0.09, 0.095], 'armor2');
+      if (s > 0) {
+        box(o, [0.22, 0.81, 0.03], [0.035, 0.035, 0.16], 'armor2');
+        box(o, [0.22, 0.81, -0.07], [0.035, 0.2, 0.04], 'trim');
+        limb(o, [0.22, 0.81, -0.09], [0.22, 0.81, -0.92], 0.08, 0.02, 'blade', { side: [0, 1, 0], taper: 0.35 });
+        box(o, [0.22, 0.81, -0.3], [0.024, 0.02, 0.36], 'blade2');
+      }
+    },
+    thigh: (o, s) => box(o, [s * 0.1, 0.66, 0], [0.13, 0.38, 0.15], 'armor2'),
+    shin: (o, s) => {
+      box(o, [s * 0.1, 0.27, 0], [0.13, 0.38, 0.15], 'armor');
+      box(o, [s * 0.1, 0.44, -0.02], [0.14, 0.07, 0.15], 'trim');
+      box(o, [s * 0.1, 0.04, -0.04], [0.12, 0.08, 0.22], 'armor2');
+    },
+  });
+}
+
+/** The stone guardian: a mossy golem with glowing eyes and a rune on the chest. */
+function rpgGolem() {
+  const o = new Obj('waechter')
+    .material('stone', [0.6, 0.58, 0.53]).material('stone2', [0.47, 0.45, 0.42]).material('stone3', [0.37, 0.35, 0.33])
+    .material('moss', [0.34, 0.52, 0.24]).material('glow', [1, 0.86, 0.36]).material('rune', [0.42, 0.78, 1]);
+  const J = rpgJoints({ hip: 0.9, waist: 1.02, shoulder: 1.56, neck: 1.7, elbow: 1.24, knee: 0.52, sx: 0.44, lx: 0.18 });
+  return rpgFigure(o, J, 1.0, {
+    hips: () => box(o, [0, 0.95, 0], [0.5, 0.24, 0.36], 'stone2'),
+    torso: () => {
+      box(o, [0, 1.07, 0], [0.5, 0.14, 0.36], 'stone3');
+      box(o, [0, 1.36, 0], [0.76, 0.6, 0.48], { front: 'stone', back: 'stone2', left: 'stone2', right: 'stone', top: 'moss', bottom: 'stone3' }, { taper: [1.12, 1.05] });
+      box(o, [0, 1.38, -0.246], [0.12, 0.22, 0.01], { front: 'rune' });
+    },
+    head: () => {
+      box(o, [0, 1.8, -0.05], [0.26, 0.22, 0.26], { front: 'stone2', left: 'stone3', right: 'stone2', back: 'stone3', top: 'moss', bottom: 'stone3' });
+      eyes(o, 1.81, -0.181, 0.06, [0.06, 0.035], 'glow');
+      box(o, [0, 1.86, -0.17], [0.26, 0.05, 0.04], 'stone3');
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.45, 1.58, 0], [0.28, 0.26, 0.3], { front: 'stone', back: 'stone2', left: 'stone2', right: 'stone', top: 'moss', bottom: 'stone3' });
+      box(o, [s * 0.45, 1.36, 0], [0.2, 0.26, 0.22], 'stone2');
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.46, 1.07, 0], [0.24, 0.34, 0.26], 'stone', { taper: [0.85, 0.85] });
+      box(o, [s * 0.46, 0.83, -0.02], [0.3, 0.2, 0.3], 'stone2');
+    },
+    thigh: (o, s) => box(o, [s * 0.18, 0.71, 0], [0.24, 0.34, 0.26], 'stone2'),
+    shin: (o, s) => {
+      box(o, [s * 0.18, 0.31, 0], [0.28, 0.42, 0.3], 'stone');
+      box(o, [s * 0.18, 0.05, -0.05], [0.3, 0.1, 0.38], 'stone3');
+    },
+  });
+}
+
+/** Moosling: a round moss creature with big eyes and a sprout on top (origin at the bottom). */
+function rpgMoosling() {
+  const o = new Obj('moosling')
+    .material('moss', [0.38, 0.64, 0.25]).material('moss2', [0.27, 0.49, 0.18]).material('moss3', [0.52, 0.76, 0.32])
+    .material('eye', [0.08, 0.07, 0.06]).material('shine', [0.96, 0.96, 0.9]).material('leaf', [0.58, 0.84, 0.3]).material('stem', [0.42, 0.3, 0.15]);
+  const n = 8;
+  const rings = [[0, 0.24], [0.1, 0.31], [0.24, 0.31], [0.37, 0.24], [0.46, 0.12]];
+  const R = rings.map(([y, r]) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  }));
+  const c = [0, 0.24, 0];
+  for (let k = 0; k + 1 < R.length; k++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      o.poly([R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]], { inside: c, mat: k === 0 ? 'moss2' : k === 3 ? 'moss3' : i % 2 ? 'moss' : 'moss3' });
+    }
+  }
+  const top = [0, 0.5, 0];
+  for (let i = 0; i < n; i++) o.poly([R[4][i], R[4][(i + 1) % n], top], { inside: c, mat: 'moss3' });
+  o.poly(R[0], { inside: c, mat: 'moss2' });
+  eyes(o, 0.29, -0.292, 0.095, [0.07, 0.09], 'eye');
+  eyes(o, 0.31, -0.298, 0.08, [0.025, 0.025], 'shine');
+  box(o, [0, 0.55, 0], [0.025, 0.1, 0.025], 'stem');
+  for (const s of [-1, 1]) {
+    const q = [[0, 0.6, 0], [s * 0.1, 0.66, -0.03], [s * 0.17, 0.62, 0], [s * 0.08, 0.58, 0.03]];
+    o.poly(q, { mat: 'leaf' });
+    o.poly(q.slice().reverse(), { mat: 'leaf' });
+  }
+  return o;
+}
+
+/** Thorn beetle: domed shell with a light stripe, horn, six legs. Front towards -z. */
+function rpgBeetle() {
+  const o = new Obj('kaefer')
+    .material('shell', [0.46, 0.13, 0.09]).material('shell2', [0.33, 0.09, 0.07]).material('shell3', [0.78, 0.5, 0.2])
+    .material('body', [0.16, 0.1, 0.08]).material('horn', [0.9, 0.84, 0.66]).material('eye', [1, 0.84, 0.2]);
+  const base = 0.16;
+  const st = [[0.46, 0.08, 0.07], [0.32, 0.29, 0.28], [0.06, 0.35, 0.34], [-0.2, 0.3, 0.28], [-0.33, 0.17, 0.13]];
+  const angles = [0, 40, 70, 110, 140, 180].map((d) => (d * Math.PI) / 180);
+  const P = st.map(([z, rx, ry]) => angles.map((a) => [Math.cos(a) * rx, base + Math.sin(a) * ry, z]));
+  const c = [0, base + 0.1, 0.05];
+  for (let k = 0; k + 1 < P.length; k++) {
+    for (let i = 0; i + 1 < angles.length; i++) {
+      const mat = i === 2 ? 'shell3' : i === 1 || i === 3 ? 'shell' : 'shell2';
+      o.poly([P[k][i], P[k][i + 1], P[k + 1][i + 1], P[k + 1][i]], { inside: c, mat });
+    }
+  }
+  o.poly(P[0], { inside: c, mat: 'shell2' });
+  o.poly(P[P.length - 1], { inside: c, mat: 'body' });
+  o.poly([[-0.33, base, 0.42], [0.33, base, 0.42], [0.33, base, -0.32], [-0.33, base, -0.32]], { inside: c, mat: 'body' });
+  box(o, [0, 0.22, -0.43], [0.22, 0.16, 0.16], 'body', { taper: [0.85, 0.9] });
+  limb(o, [0, 0.27, -0.48], [0, 0.48, -0.66], 0.06, 0.06, 'horn', { taper: 0.15 });
+  eyes(o, 0.25, -0.511, 0.07, [0.04, 0.035], 'eye');
+  for (const s of [-1, 1]) {
+    for (const z of [-0.22, 0.04, 0.28]) {
+      limb(o, [s * 0.26, base + 0.02, z], [s * 0.44, base + 0.1, z - 0.02], 0.04, 0.04, 'body');
+      limb(o, [s * 0.44, base + 0.1, z - 0.02], [s * 0.5, 0, z + 0.03], 0.035, 0.035, 'body', { taper: 0.6 });
+    }
+  }
+  for (const [z, h] of [[-0.1, 0.12], [0.12, 0.1]]) cone(o, [0, base + 0.33, z], 0.04, h, 4, 'horn', null);
+  return o;
+}
+
+/** Will-o'-the-wisp core (the glow comes from billboards in the game). Origin = centre. */
+function rpgWisp() {
+  const o = new Obj('irrlicht').material('core', [0.86, 1, 0.7]).material('core2', [0.6, 0.92, 0.52]).material('tail', [0.4, 0.78, 0.5]);
+  bipyr(o, [0, 0, 0], 0.11, 0.14, 0.12, 6, 'core', 'core2');
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    limb(o, [Math.cos(a) * 0.05, -0.08, Math.sin(a) * 0.05], [Math.cos(a) * 0.09, -0.3, Math.sin(a) * 0.09], 0.04, 0.04, 'tail', { taper: 0.1 });
+  }
+  return o;
+}
+
+/** Frost wolf: white-blue fur, ice spikes along the back, glowing eyes. Front towards -z. */
+function rpgWolf() {
+  const o = new Obj('wolf')
+    .material('fur', [0.84, 0.9, 0.97]).material('fur2', [0.66, 0.74, 0.86]).material('fur3', [0.5, 0.58, 0.72])
+    .material('nose', [0.12, 0.13, 0.18]).material('eye', [0.4, 0.9, 1]).material('ice', [0.6, 0.86, 1]);
+  box(o, [0, 0.62, 0.08], [0.32, 0.3, 0.74], { top: 'fur', front: 'fur', back: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur3' }, { taper: [0.9, 0.95] });
+  box(o, [0, 0.62, -0.3], [0.38, 0.38, 0.26], { top: 'fur', front: 'fur', back: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur3' });
+  box(o, [0, 0.8, -0.5], [0.22, 0.2, 0.24], { top: 'fur', front: 'fur', back: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur3' });
+  box(o, [0, 0.75, -0.69], [0.12, 0.1, 0.16], { top: 'fur', front: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur3' }, { taper: [0.85, 1] });
+  box(o, [0, 0.77, -0.776], [0.05, 0.04, 0.01], { front: 'nose' });
+  eyes(o, 0.84, -0.621, 0.065, [0.045, 0.03], 'eye');
+  for (const s of [-1, 1]) limb(o, [s * 0.07, 0.88, -0.47], [s * 0.09, 1.02, -0.44], 0.07, 0.04, 'fur2', { taper: 0.2 });
+  for (const s of [-1, 1]) {
+    for (const z of [-0.3, 0.34]) {
+      limb(o, [s * 0.12, 0.56, z], [s * 0.12, 0.29, z + 0.03], 0.1, 0.11, 'fur2', { over: 0.02 });
+      limb(o, [s * 0.12, 0.29, z + 0.03], [s * 0.12, 0.03, z - 0.02], 0.08, 0.09, 'fur3', { over: 0.02 });
+      box(o, [s * 0.12, 0.03, z - 0.05], [0.1, 0.06, 0.13], 'fur3');
+    }
+  }
+  limb(o, [0, 0.7, 0.42], [0, 0.82, 0.74], 0.1, 0.1, 'fur2', { taper: 0.35 });
+  for (const [z, h] of [[-0.22, 0.16], [0.0, 0.13], [0.2, 0.1]]) cone(o, [0, 0.76, z], 0.05, h, 4, 'ice', null);
+  return o;
+}
+
+/** Broken stone column with a fallen piece. */
+function rpgColumn() {
+  const o = new Obj('saeule').material('stone', [0.74, 0.72, 0.66]).material('stone2', [0.6, 0.58, 0.53]).material('stone3', [0.5, 0.48, 0.45]);
+  box(o, [0, 0.1, 0], [0.8, 0.2, 0.8], { top: 'stone', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' });
+  const n = 8;
+  const lo = [];
+  const hi = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    lo.push([Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3]);
+    hi.push([Math.cos(a) * 0.29, 1.7 + 0.25 * hash3(i, 7), Math.sin(a) * 0.29]);
+  }
+  const c = [0, 1, 0];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([lo[i], lo[j], hi[j], hi[i]], { inside: c, mat: i % 2 ? 'stone' : 'stone2' });
+    o.poly([hi[i], hi[j], [0, 1.82, 0]], { inside: [0, 1.5, 0], mat: 'stone3' });
+  }
+  box(o, [0.62, 0.17, 0.35], [0.5, 0.34, 0.5], { top: 'stone', front: 'stone2', back: 'stone3', left: 'stone3', right: 'stone2' }, { taper: [0.9, 0.85] });
+  return o;
+}
+function hash3(i, s) {
+  const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Cluster of moon crystals. */
+function rpgCrystal() {
+  const o = new Obj('kristall').material('cry', [0.58, 0.68, 1]).material('cry2', [0.36, 0.44, 0.86]).material('rock', [0.36, 0.34, 0.4]);
+  box(o, [0, 0.08, 0], [0.7, 0.16, 0.6], 'rock', { taper: [0.7, 0.7] });
+  prism(o, [0, 0.1, 0], [0, 1, 0], 0.16, 1.0, 0.3, 6, 'cry', 'cry2');
+  prism(o, [0.15, 0.1, 0.08], unit([0.5, 1, 0.2]), 0.11, 0.6, 0.2, 6, 'cry2', 'cry');
+  prism(o, [-0.16, 0.1, -0.05], unit([-0.6, 1, -0.3]), 0.1, 0.45, 0.18, 6, 'cry', 'cry2');
+  return o;
+}
+
+/** Dead tree of the moor. */
+function rpgDeadTree() {
+  const o = new Obj('totbaum').material('bark', [0.34, 0.3, 0.28]).material('bark2', [0.25, 0.22, 0.21]);
+  limb(o, [0, 0, 0], [0.05, 1.7, 0], 0.26, 0.26, { side: 'bark', b: 'bark2' }, { taper: 0.45 });
+  limb(o, [0.03, 1.0, 0], [0.62, 1.62, 0.1], 0.1, 0.1, { side: 'bark2', b: 'bark2' }, { taper: 0.3 });
+  limb(o, [0.04, 1.35, 0], [-0.5, 2.0, -0.12], 0.09, 0.09, { side: 'bark', b: 'bark2' }, { taper: 0.3 });
+  limb(o, [0.05, 1.6, 0], [0.18, 2.25, 0.25], 0.07, 0.07, { side: 'bark2', b: 'bark2' }, { taper: 0.3 });
+  limb(o, [0.4, 1.42, 0.06], [0.55, 1.95, -0.1], 0.05, 0.05, { side: 'bark', b: 'bark2' }, { taper: 0.3 });
+  return o;
+}
+
+/** Thorn bush: dark green clumps with red thorns. */
+function rpgBush() {
+  const o = new Obj('busch').material('leaf', [0.2, 0.4, 0.18]).material('leaf2', [0.14, 0.3, 0.13]).material('thorn', [0.72, 0.2, 0.22]);
+  for (const [x, z, r, h] of [[0, 0, 0.42, 0.55], [0.32, 0.18, 0.3, 0.4], [-0.3, 0.12, 0.28, 0.36]]) {
+    cone(o, [x, 0, z], r, h, 6, 'leaf', null);
+    cone(o, [x, h * 0.55, z], r * 0.7, h * 0.7, 5, 'leaf2', null);
+  }
+  for (const [x, y, z, dx, dz] of [[0.25, 0.3, -0.25, 0.15, -0.12], [-0.3, 0.25, -0.15, -0.15, -0.1], [0.05, 0.5, -0.2, 0, -0.18], [0.4, 0.2, 0.3, 0.16, 0.1]]) {
+    limb(o, [x, y, z], [x + dx, y + 0.06, z + dz], 0.03, 0.03, 'thorn', { taper: 0.1 });
+  }
+  return o;
+}
+
+/** Camp fire: a ring of stones and three logs. */
+function rpgCampfire() {
+  const o = new Obj('lagerfeuer').material('stone', [0.55, 0.53, 0.5]).material('stone2', [0.42, 0.4, 0.38]).material('wood', [0.45, 0.28, 0.14]).material('ember', [1, 0.5, 0.15]);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    box(o, [Math.cos(a) * 0.36, 0.06, Math.sin(a) * 0.36], [0.16, 0.12, 0.14], { top: 'stone', front: 'stone2', back: 'stone2', left: 'stone', right: 'stone' }, { taper: [0.7, 0.7] });
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.4;
+    limb(o, [Math.cos(a) * 0.3, 0.04, Math.sin(a) * 0.3], [Math.cos(a) * -0.05, 0.26, Math.sin(a) * -0.05], 0.07, 0.07, { side: 'wood', a: 'ember' });
+  }
+  box(o, [0, 0.03, 0], [0.24, 0.04, 0.24], { top: 'ember' });
+  return o;
+}
+
+/** Snowy fir of the frost pass (like the toy fir, with white tips). */
+function rpgSnowFir() {
+  const o = new Obj('schneetanne').material('trunk', [0.4, 0.27, 0.15]).material('needle', [0.15, 0.36, 0.26]).material('snow', [0.92, 0.95, 1]);
+  blk(o, [0, 0.07, 0], [0.07, 0.14, 0.07], 'trunk');
+  cone(o, [0, 0.12, 0], 0.24, 0.34, 6, 'needle', null);
+  cone(o, [0, 0.3, 0], 0.15, 0.14, 6, 'snow', null);
+  cone(o, [0, 0.34, 0], 0.17, 0.32, 6, 'needle', null);
+  cone(o, [0, 0.54, 0], 0.08, 0.12, 6, 'snow', null);
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -1498,6 +1999,22 @@ const MODELS = {
   fels: toyRock,
   bruecke: toyBridge,
   zeiger: toyPointer,
+  // MONDKLINGE (RPG battles): heroes and monsters (runa ... waechter with bones), scenery
+  runa: rpgRuna,
+  elio: rpgElio,
+  ilva: rpgIlva,
+  ritter: rpgKnight,
+  waechter: rpgGolem,
+  moosling: rpgMoosling,
+  kaefer: rpgBeetle,
+  irrlicht: rpgWisp,
+  wolf: rpgWolf,
+  saeule: rpgColumn,
+  kristall: rpgCrystal,
+  totbaum: rpgDeadTree,
+  busch: rpgBush,
+  lagerfeuer: rpgCampfire,
+  schneetanne: rpgSnowFir,
 };
 
 const outDir = process.argv[2];
@@ -1516,6 +2033,7 @@ for (const [name, make] of Object.entries(MODELS)) {
     fs.writeFileSync(path.join(outDir, o.name + '.obj'), text);
     fs.writeFileSync(path.join(outDir, mtl + '.mtl'), o.mtlText());
     console.log(path.join(outDir, o.name + '.obj'));
+    if (o.pivots) console.log('  SkelBone pivots: ' + o.pivots);
   }
 }
 for (const [name, make] of Object.entries(TEXTURES)) {

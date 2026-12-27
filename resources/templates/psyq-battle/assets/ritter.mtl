@@ -1,0 +1,24 @@
+# ritter materials
+newmtl armor
+Kd 0.240 0.220 0.300
+
+newmtl armor2
+Kd 0.150 0.140 0.200
+
+newmtl trim
+Kd 0.500 0.260 0.660
+
+newmtl cape
+Kd 0.340 0.080 0.340
+
+newmtl cape2
+Kd 0.220 0.050 0.240
+
+newmtl glow
+Kd 0.620 0.950 1.000
+
+newmtl blade
+Kd 0.760 0.880 1.000
+
+newmtl blade2
+Kd 0.520 0.680 0.960

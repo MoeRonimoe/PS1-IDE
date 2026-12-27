@@ -1,0 +1,18 @@
+# kaefer materials
+newmtl shell
+Kd 0.460 0.130 0.090
+
+newmtl shell2
+Kd 0.330 0.090 0.070
+
+newmtl shell3
+Kd 0.780 0.500 0.200
+
+newmtl body
+Kd 0.160 0.100 0.080
+
+newmtl horn
+Kd 0.900 0.840 0.660
+
+newmtl eye
+Kd 1.000 0.840 0.200

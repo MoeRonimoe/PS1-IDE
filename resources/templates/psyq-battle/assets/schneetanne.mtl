@@ -1,0 +1,9 @@
+# schneetanne materials
+newmtl trunk
+Kd 0.400 0.270 0.150
+
+newmtl needle
+Kd 0.150 0.360 0.260
+
+newmtl snow
+Kd 0.920 0.950 1.000

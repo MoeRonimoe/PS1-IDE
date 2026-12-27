@@ -1,0 +1,18 @@
+# waechter materials
+newmtl stone
+Kd 0.600 0.580 0.530
+
+newmtl stone2
+Kd 0.470 0.450 0.420
+
+newmtl stone3
+Kd 0.370 0.350 0.330
+
+newmtl moss
+Kd 0.340 0.520 0.240
+
+newmtl glow
+Kd 1.000 0.860 0.360
+
+newmtl rune
+Kd 0.420 0.780 1.000

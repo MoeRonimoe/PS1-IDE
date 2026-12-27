@@ -1,0 +1,39 @@
+# elio materials
+newmtl skin
+Kd 0.940 0.750 0.600
+
+newmtl skin2
+Kd 0.800 0.600 0.470
+
+newmtl hair
+Kd 0.260 0.170 0.100
+
+newmtl eye
+Kd 0.080 0.060 0.080
+
+newmtl robe
+Kd 0.240 0.260 0.640
+
+newmtl robe2
+Kd 0.160 0.170 0.460
+
+newmtl trim
+Kd 0.920 0.740 0.240
+
+newmtl sash
+Kd 0.660 0.180 0.200
+
+newmtl boot
+Kd 0.300 0.210 0.140
+
+newmtl pants
+Kd 0.220 0.200 0.240
+
+newmtl wood
+Kd 0.450 0.290 0.140
+
+newmtl orb
+Kd 0.600 0.920 1.000
+
+newmtl orb2
+Kd 0.320 0.620 0.960

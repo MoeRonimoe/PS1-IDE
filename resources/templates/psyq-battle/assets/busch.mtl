@@ -1,0 +1,9 @@
+# busch materials
+newmtl leaf
+Kd 0.200 0.400 0.180
+
+newmtl leaf2
+Kd 0.140 0.300 0.130
+
+newmtl thorn
+Kd 0.720 0.200 0.220

@@ -1,0 +1,9 @@
+# tanne materials
+newmtl trunk
+Kd 0.420 0.280 0.150
+
+newmtl needle
+Kd 0.130 0.400 0.200
+
+newmtl needle2
+Kd 0.170 0.480 0.240

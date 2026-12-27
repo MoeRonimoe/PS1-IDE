@@ -1,0 +1,48 @@
+# runa materials
+newmtl skin
+Kd 0.950 0.740 0.600
+
+newmtl skin2
+Kd 0.800 0.580 0.460
+
+newmtl hair
+Kd 0.740 0.300 0.100
+
+newmtl hair2
+Kd 0.560 0.210 0.070
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl steel
+Kd 0.740 0.770 0.820
+
+newmtl steel2
+Kd 0.520 0.550 0.620
+
+newmtl tunic
+Kd 0.200 0.380 0.760
+
+newmtl tunic2
+Kd 0.130 0.260 0.550
+
+newmtl leather
+Kd 0.480 0.300 0.150
+
+newmtl boot
+Kd 0.320 0.190 0.100
+
+newmtl pants
+Kd 0.320 0.250 0.200
+
+newmtl gold
+Kd 0.940 0.760 0.260
+
+newmtl shield
+Kd 0.660 0.170 0.120
+
+newmtl shield2
+Kd 0.500 0.120 0.090
+
+newmtl blade
+Kd 0.880 0.920 0.980

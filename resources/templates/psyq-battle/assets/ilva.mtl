@@ -1,0 +1,42 @@
+# ilva materials
+newmtl skin
+Kd 0.960 0.780 0.660
+
+newmtl skin2
+Kd 0.820 0.630 0.520
+
+newmtl hair
+Kd 0.950 0.840 0.550
+
+newmtl hair2
+Kd 0.820 0.680 0.400
+
+newmtl eye
+Kd 0.100 0.160 0.100
+
+newmtl robe
+Kd 0.940 0.920 0.850
+
+newmtl robe2
+Kd 0.800 0.780 0.700
+
+newmtl green
+Kd 0.280 0.620 0.380
+
+newmtl green2
+Kd 0.180 0.460 0.270
+
+newmtl silver
+Kd 0.820 0.840 0.900
+
+newmtl gem
+Kd 0.450 1.000 0.600
+
+newmtl gem2
+Kd 0.220 0.780 0.420
+
+newmtl wood
+Kd 0.620 0.460 0.280
+
+newmtl boot
+Kd 0.580 0.440 0.300

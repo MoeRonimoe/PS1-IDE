@@ -1,0 +1,6 @@
+# zeiger materials
+newmtl gold
+Kd 1.000 0.820 0.250
+
+newmtl gold2
+Kd 0.800 0.550 0.100

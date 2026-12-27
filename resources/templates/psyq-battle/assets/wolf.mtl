@@ -1,0 +1,18 @@
+# wolf materials
+newmtl fur
+Kd 0.840 0.900 0.970
+
+newmtl fur2
+Kd 0.660 0.740 0.860
+
+newmtl fur3
+Kd 0.500 0.580 0.720
+
+newmtl nose
+Kd 0.120 0.130 0.180
+
+newmtl eye
+Kd 0.400 0.900 1.000
+
+newmtl ice
+Kd 0.600 0.860 1.000

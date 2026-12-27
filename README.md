@@ -13,6 +13,7 @@ Puzzle (Lichtstrahlen mit Spiegeln, Teilern und Prismen lenken, zwölf von einem
 Shoot'em-up (senkrecht scrollend, drei Stufen mit Bossen, Kugelmuster, Bestenliste auf der Memory Card),
 Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je drei Schwierigkeiten),
 Rundenstrategie (bemalte 3D-Figuren auf einem Spielbrett mit Höhenstufen, Zug um Zug gegen eine KI),
+Rundenkampf-RPG (eine Gruppe aus drei Helden gegen Monster, Zugreihenfolge nach Tempo, Zauber und Stufenaufstieg),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -178,6 +179,23 @@ einer Kamera, die sich in 90-Grad-Schritten dreht. Darauf bauen die Zugweite mit
 (`ps1reach`), Figuren mit Angriffsfeldern und Gefahrenzone (`ps1danger`), eine Figur, die den Weg Feld für
 Feld abhüpft (`ps1hop`), Schaden mit Gegenschlag und Vorschau (`ps1damage`) und eine Gegner-KI (`ps1tacai`)
 auf.
+
+## Rundenkampf-RPG: Werte und Kämpfe
+
+Die Vorlage „Rundenkampf-RPG (3D)“ hält alle Regeln in Tabellen oben in `src/main.c`: `skills` (Techniken,
+Zauber, Gegenstände und die Angriffe der Monster mit Art, Ziel, Element, Stärke, MP-Kosten, Stufe und
+Wartezeit), `heroDefs` (Werte der Helden auf Stufe 1 und ihr Zuwachs je Stufe), `xpNext` (Erfahrung bis
+zur nächsten Stufe), `monDefs` (Werte, Schwächen und Resistenzen, Spezialangriffe mit Wahrscheinlichkeit)
+und `stages` (die sechs Kämpfe mit Monstern, Himmel, Boden, Deko und Beute). Wer dran ist, entscheidet die
+Wartezeit: Jede Figur wartet nach ihrem Zug `1200 × Wartezeit-Prozent / 100 / Tempo`, die kleinste Wartezeit
+ist als Nächstes dran. Die Leiste oben rechnet das für die nächsten acht Züge voraus, und beim Wählen eines
+Befehls zeigt ein Pfeil, wann der Held danach wieder dran ist. Helden, Steinwächter und Schattenritter sind
+Figuren mit elf Bones. Ihre Posen stehen als Tabelle in Grad in `poses` und werden weich überblendet. Die
+kleinen Monster sind feste Meshes, die per Matrix gestaucht und geneigt werden. Die Figuren und die Deko kommen
+aus `tools/gen-assets/models.js` (`runa`, `elio`, `ilva`, `ritter`, `waechter`, `moosling`, `kaefer`,
+`irrlicht`, `wolf` …), das beim Erzeugen auch die Gelenkpunkte für die `SkelBone`-Tabellen ausgibt.
+Logo, Effekte, Schadenszahlen und Porträts erzeugt `tools/gen-assets/battle-art.js`, Musik und Geräusche
+`tools/gen-assets/battle-sound.js`.
 
 ## Debuggen
 

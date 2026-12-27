@@ -1,0 +1,9 @@
+# kristall materials
+newmtl cry
+Kd 0.580 0.680 1.000
+
+newmtl cry2
+Kd 0.360 0.440 0.860
+
+newmtl rock
+Kd 0.360 0.340 0.400
