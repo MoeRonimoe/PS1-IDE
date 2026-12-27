@@ -1,0 +1,9 @@
+# laterne materials
+newmtl iron
+Kd 0.160 0.260 0.200
+
+newmtl glass
+Kd 1.000 0.920 0.600
+
+newmtl roof
+Kd 0.120 0.200 0.160

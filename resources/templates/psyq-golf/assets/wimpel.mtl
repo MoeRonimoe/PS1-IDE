@@ -1,0 +1,12 @@
+# wimpel_04 materials
+newmtl pole
+Kd 0.940 0.940 0.920
+
+newmtl band
+Kd 0.850 0.140 0.100
+
+newmtl a
+Kd 0.950 0.180 0.120
+
+newmtl b
+Kd 1.000 0.840 0.140

@@ -1,0 +1,9 @@
+# pfosten materials
+newmtl red
+Kd 0.860 0.120 0.100
+
+newmtl white
+Kd 0.960 0.960 0.920
+
+newmtl rubber
+Kd 0.140 0.140 0.150

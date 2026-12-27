@@ -1,0 +1,19 @@
+{
+  "name": "Minigolf (3D)",
+  "description": "SOMMERBAHN: neun Bahnen im Stadtpark für bis zu vier Spieler - ein Knick mit schräger Bande, ein Hügel, ein Teich mit schmaler Brücke, die Windmühle, deren Flügel den Tunnel immer wieder versperren, ein Trichter, eine Schlange mit Pfosten, eine Schanze über das Wasser und zwei Kreisel vor dem oberen Grün. Die Bahnen sind Text-Karten mit einer Höhe je Kachelecke; das Spiel baut daraus ein Mesh in Stücken. Ballphysik in Festkomma mit Hangabtrieb, Rollreibung, Sand, Abprall an Banden und Pfosten, Sprüngen und einem Loch, das zu schnelle Bälle über den Rand springen lässt. Zielen mit Linie, Kraftbalken, Kamera hinter dem Ball, Überblick und Flug über die Bahn, Zählkarte, Rekorde auf der Memory Card, Musik und Sounds. Nutzt ps1lib (Grafik, Controller, 3D, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 20,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

@@ -1,0 +1,9 @@
+# parktanne materials
+newmtl trunk
+Kd 0.400 0.270 0.150
+
+newmtl needle
+Kd 0.120 0.380 0.200
+
+newmtl needle2
+Kd 0.160 0.460 0.240

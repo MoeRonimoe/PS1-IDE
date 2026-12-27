@@ -1,0 +1,12 @@
+# fluegel materials
+newmtl spar
+Kd 0.420 0.260 0.140
+
+newmtl sail
+Kd 0.960 0.940 0.870
+
+newmtl sail2
+Kd 0.820 0.200 0.150
+
+newmtl hub
+Kd 0.300 0.200 0.120

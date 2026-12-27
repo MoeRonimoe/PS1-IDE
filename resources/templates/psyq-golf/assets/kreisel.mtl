@@ -1,0 +1,12 @@
+# kreisel materials
+newmtl post
+Kd 0.960 0.800 0.150
+
+newmtl cap
+Kd 0.850 0.150 0.100
+
+newmtl a
+Kd 0.900 0.150 0.120
+
+newmtl b
+Kd 0.960 0.960 0.920

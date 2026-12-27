@@ -136,6 +136,21 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Deckel, Fund über dem Kopf und einem Text, der sich Zeichen für Zeichen schreibt (`ps1advchest`), auf.
   Dazu eine Karte der besuchten Räume in der Pause (`ps1advmap`). Ohne eigene Grafik, mit PSYQ oder
   PSn00bSDK.
+- Neue Vorlage **Minigolf (3D)** „Sommerbahn“: neun Bahnen im Stadtpark für bis zu vier Spieler, die
+  reihum spielen. Ein Knick mit schräger Bande, ein Hügel, ein Teich mit schmaler Holzbrücke und einer
+  Ente, die Windmühle, deren Flügel den Tunnel immer wieder versperren, ein Trichter, eine Schlange mit
+  Pfosten, eine Schanze über das Wasser und zwei Kreisel vor dem oberen Grün. Die Bahnen sind Text-Karten
+  mit einer Höhe je Kachelecke (`src/holes.h`, erzeugt von `tools/gen-assets/golf-holes.js`); das Spiel baut
+  daraus beim Laden ein Mesh in Stücken mit eingebackenem Licht. Ballphysik in Festkomma: Hangabtrieb,
+  Rollreibung, Sand, Abprall an geraden und schrägen Banden, federnde Pfosten, Abheben an Kanten und Landen,
+  ein Loch, das zu schnelle Bälle über den Rand springen lässt. Der Ball ist ein Ikosaeder, dessen Licht
+  jedes Bild aus den gedrehten Normalen neu gerechnet wird, damit er sichtbar rollt. Zielen mit
+  Pfeilspitzen auf dem Boden, Kraftbalken mit Marke des letzten Schlags, Kamera hinter dem Ball, Überblick,
+  Flug über die Bahn und Kreis um das Loch; die Windmühle wird durchscheinend, wenn sie die Sicht versperrt.
+  Wasser kostet einen Strafschlag, nach sieben Schlägen ist Schluss. Zählkarte, Siegerehrung, Rekorde je
+  Bahn und für die Runde auf der Memory Card, drei Musikstücke und eigene Geräusche. Mit PSYQ oder
+  PSn00bSDK.
+
 
 ## 0.4.0 – 10.12.2026
 

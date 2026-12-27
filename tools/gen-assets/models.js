@@ -2290,6 +2290,215 @@ function advTendril() {
 }
 
 // ------------------------------------------------------------------------------------------
+// SOMMERBAHN (mini golf): flag, windmill and sails, spinner, bumper post, duck, putter and the
+// park round the course. Built at scale 100 like the others: a tile of the course is 0.32,
+// the ball 0.2 across, the rails 0.22 high.
+// ------------------------------------------------------------------------------------------
+
+/** four-sided pyramid over the rectangle sx x sz centred at c (y up) */
+function pyramid(o, c, sx, sz, h, mat, mat2 = mat) {
+  const [x, y, z] = c;
+  const apex = [x, y + h, z];
+  const p = [[x - sx / 2, y, z - sz / 2], [x + sx / 2, y, z - sz / 2], [x + sx / 2, y, z + sz / 2], [x - sx / 2, y, z + sz / 2]];
+  const inside = [x, y + h * 0.3, z];
+  for (let i = 0; i < 4; i++) o.poly([p[i], p[(i + 1) % 4], apex], { inside, mat: i % 2 ? mat2 : mat });
+}
+
+/** a round lump of leaves: a cone up and a flatter one down */
+function blob(o, c, r, up, down, n, mat, mat2) {
+  cone(o, c, r, up, n, mat, null);
+  cone(o, c, r, -down, n, mat2, null);
+}
+
+function golfFlag(f, frames) {
+  const o = new Obj(`wimpel_${String(f + 1).padStart(2, '0')}`)
+    .material('pole', [0.94, 0.94, 0.92]).material('band', [0.85, 0.14, 0.1])
+    .material('a', [0.95, 0.18, 0.12]).material('b', [1, 0.84, 0.14]);
+  o.mtlName = 'wimpel';
+  for (let i = 0; i < 4; i++) cylinder(o, [0, 0.15 + i * 0.3, 0], 0.022, 0.3, 4, 'y', i % 2 ? 'band' : 'pole', null);
+  cone(o, [0, 1.2, 0], 0.04, 0.05, 4, 'b', null);
+  // the pennant: four strips that narrow to a point and wave
+  const L = 0.5;
+  const H = 0.3;
+  const cols = 4;
+  const phase = (f / frames) * Math.PI * 2;
+  const P = (i, top) => {
+    const x = (i / cols) * L;
+    const w = Math.sin(x * 8 - phase) * 0.07 * (x / L + 0.15);
+    const half = (H / 2) * (1 - i / cols);
+    return [0.02 + x, 1.03 + (top ? half : -half), w];
+  };
+  for (let i = 0; i < cols; i++) {
+    const q = i < cols - 1 ? [P(i, false), P(i + 1, false), P(i + 1, true), P(i, true)] : [P(i, false), P(i + 1, false), P(i, true)];
+    const mat = i === 2 ? 'b' : 'a';
+    o.poly(q, { mat });
+    o.poly(q.slice().reverse(), { mat });
+  }
+  return o;
+}
+
+/** the house of the windmill: two blocks with a tunnel between (0.96 wide), a tower on top; front = -z */
+function golfMill() {
+  const o = new Obj('muehle')
+    .material('wall', [0.94, 0.89, 0.76]).material('wall2', [0.84, 0.78, 0.65]).material('dark', [0.22, 0.18, 0.15])
+    .material('roof', [0.74, 0.23, 0.14]).material('roof2', [0.6, 0.17, 0.11]).material('wood', [0.46, 0.29, 0.15])
+    .material('win', [0.32, 0.5, 0.66]);
+  box(o, [-0.8, 0.5, 0], [0.64, 1.0, 1.28], { top: 'wall2', front: 'wall', back: 'wall', left: 'wall2', right: 'dark' });
+  box(o, [0.8, 0.5, 0], [0.64, 1.0, 1.28], { top: 'wall2', front: 'wall', back: 'wall', left: 'dark', right: 'wall2' });
+  box(o, [0, 0.725, 0], [0.96, 0.55, 1.28], { bottom: 'dark', front: 'wall', back: 'wall', top: 'wall2' });
+  // wooden frames round both ends of the tunnel
+  for (const z of [-0.655, 0.655]) {
+    box(o, [-0.5, 0.25, z], [0.06, 0.5, 0.03], 'wood');
+    box(o, [0.5, 0.25, z], [0.06, 0.5, 0.03], 'wood');
+    box(o, [0, 0.48, z], [1.06, 0.06, 0.03], 'wood');
+  }
+  // saddle roofs on the blocks (ridge along z)
+  for (const x of [-0.8, 0.8]) box(o, [x, 1.14, 0], [0.72, 0.28, 1.34], { top: 'roof', front: 'wall2', back: 'wall2', left: 'roof', right: 'roof2' }, { taper: [0.04, 1] });
+  // the tower, flush with the front, and its roof
+  box(o, [0, 1.45, -0.22], [1.0, 0.9, 0.84], { front: 'wall', back: 'wall', left: 'wall2', right: 'wall2' }, { taper: [0.8, 1] });
+  pyramid(o, [0, 1.9, -0.22], 0.96, 0.98, 0.5, 'roof', 'roof2');
+  // windows, the bearing of the sails
+  box(o, [-0.8, 0.62, -0.65], [0.26, 0.24, 0.02], 'win');
+  box(o, [0.8, 0.62, -0.65], [0.26, 0.24, 0.02], 'win');
+  box(o, [0, 1.72, -0.65], [0.18, 0.14, 0.02], 'win');
+  box(o, [0, 1.4, -0.66], [0.16, 0.16, 0.04], 'wood');
+  return o;
+}
+
+/** four sails in the x-y plane, blade 0 points up; the hub cap points to +z (the game draws the
+ *  sails without turning, +z becomes south, towards the tee) */
+function golfSails() {
+  const o = new Obj('fluegel').material('spar', [0.42, 0.26, 0.14]).material('sail', [0.96, 0.94, 0.87]).material('sail2', [0.82, 0.2, 0.15]).material('hub', [0.3, 0.2, 0.12]);
+  cylinder(o, [0, 0, 0.06], 0.08, 0.08, 6, 'z', 'hub');
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    const d = [Math.sin(a), Math.cos(a), 0];
+    const s = [Math.cos(a), -Math.sin(a), 0];
+    limb(o, [d[0] * 0.05, d[1] * 0.05, 0.025], [d[0] * 1.3, d[1] * 1.3, 0.025], 0.04, 0.05, 'spar', { side: [0, 0, 1] });
+    for (let i = 0; i < 4; i++) {
+      const r0 = 0.26 + i * 0.26;
+      const r1 = r0 + 0.26;
+      const P = (r, w) => [d[0] * r + s[0] * w, d[1] * r + s[1] * w, 0];
+      const q = [P(r0, -0.15), P(r1, -0.15), P(r1, 0.15), P(r0, 0.15)];
+      const mat = i % 2 ? 'sail2' : 'sail';
+      o.poly(q, { mat });
+      o.poly(q.slice().reverse(), { mat });
+    }
+  }
+  return o;
+}
+
+/** spinner: a striped bar along z (half length 0.64, 0.12 thick) round a post */
+function golfSpinner() {
+  const o = new Obj('kreisel').material('post', [0.96, 0.8, 0.15]).material('cap', [0.85, 0.15, 0.1]).material('a', [0.9, 0.15, 0.12]).material('b', [0.96, 0.96, 0.92]);
+  cylinder(o, [0, 0.26, 0], 0.09, 0.16, 8, 'y', 'post', null);
+  cone(o, [0, 0.34, 0], 0.1, 0.06, 8, 'cap', null);
+  for (let i = 0; i < 8; i++) {
+    const m = i % 2 ? 'a' : 'b';
+    box(o, [0, 0.12, -0.64 + i * 0.16 + 0.08], [0.12, 0.12, 0.16], { top: m, left: m, right: m, front: i === 0 ? m : null, back: i === 7 ? m : null });
+  }
+  return o;
+}
+
+/** bumper post (radius 0.09) with a rubber ring at the height of the ball */
+function golfPost() {
+  const o = new Obj('pfosten').material('red', [0.86, 0.12, 0.1]).material('white', [0.96, 0.96, 0.92]).material('rubber', [0.14, 0.14, 0.15]);
+  cylinder(o, [0, 0.055, 0], 0.1, 0.11, 8, 'y', 'rubber', 'rubber');
+  cylinder(o, [0, 0.165, 0], 0.09, 0.11, 8, 'y', 'white', null);
+  cylinder(o, [0, 0.27, 0], 0.09, 0.1, 8, 'y', 'red', 'red');
+  return o;
+}
+
+/** a duck that swims in the pond; front = -z */
+function golfDuck() {
+  const o = new Obj('ente').material('body', [0.97, 0.86, 0.22]).material('body2', [0.86, 0.72, 0.13]).material('beak', [0.96, 0.5, 0.1]).material('eye', [0.05, 0.05, 0.06]);
+  box(o, [0, 0.07, 0.02], [0.2, 0.14, 0.34], { top: 'body', front: 'body2', back: 'body2', left: 'body2', right: 'body2' }, { taper: [0.75, 0.8] });
+  box(o, [0, 0.16, 0.17], [0.1, 0.06, 0.08], { top: 'body', back: 'body2', left: 'body2', right: 'body2' }, { taper: [0.5, 0.5], shiftTop: [0, 0.03] });
+  box(o, [0, 0.215, -0.1], [0.12, 0.13, 0.12], { top: 'body', front: 'body', back: 'body2', left: 'body2', right: 'body2' });
+  box(o, [0, 0.2, -0.185], [0.07, 0.035, 0.06], { top: 'beak', front: 'beak', left: 'beak', right: 'beak', bottom: 'beak' });
+  box(o, [-0.061, 0.24, -0.125], [0.005, 0.025, 0.025], 'eye');
+  box(o, [0.061, 0.24, -0.125], [0.005, 0.025, 0.025], 'eye');
+  return o;
+}
+
+/** the putter: head on the ground (face towards -z), the shaft leans back (+z) and out (+x) */
+function golfPutter() {
+  const o = new Obj('schlaeger').material('head', [0.74, 0.76, 0.8]).material('face', [0.42, 0.44, 0.48]).material('shaft', [0.86, 0.86, 0.9]).material('grip', [0.12, 0.12, 0.14]);
+  box(o, [0, 0.035, 0], [0.26, 0.07, 0.08], { top: 'head', front: 'face', back: 'head', left: 'head', right: 'head' });
+  const a = [0.09, 0.07, 0.02];
+  const b = [0.3, 0.72, 0.4];
+  const dir = unit(sub(b, a));
+  limb(o, a, b, 0.022, 0.022, 'shaft');
+  limb(o, b, add(b, mul(dir, 0.24)), 0.04, 0.04, 'grip');
+  return o;
+}
+
+function parkTree() {
+  const o = new Obj('parkbaum').material('trunk', [0.42, 0.29, 0.17]).material('leaf', [0.26, 0.55, 0.2]).material('leaf2', [0.18, 0.42, 0.15]).material('leaf3', [0.32, 0.6, 0.22]);
+  cylinder(o, [0, 0.8, 0], 0.15, 1.6, 6, 'y', 'trunk', null, 0.1);
+  blob(o, [0, 2.15, 0], 1.0, 1.15, 0.6, 7, 'leaf', 'leaf2');
+  blob(o, [0.62, 1.85, 0.32], 0.68, 0.7, 0.42, 6, 'leaf3', 'leaf2');
+  blob(o, [-0.55, 1.95, -0.38], 0.7, 0.75, 0.44, 6, 'leaf3', 'leaf2');
+  return o;
+}
+
+function parkFir() {
+  const o = new Obj('parktanne').material('trunk', [0.4, 0.27, 0.15]).material('needle', [0.12, 0.38, 0.2]).material('needle2', [0.16, 0.46, 0.24]);
+  cylinder(o, [0, 0.4, 0], 0.13, 0.8, 5, 'y', 'trunk', null);
+  cone(o, [0, 0.6, 0], 1.05, 1.5, 7, 'needle', 'needle');
+  cone(o, [0, 1.5, 0], 0.8, 1.35, 7, 'needle2', 'needle2');
+  cone(o, [0, 2.4, 0], 0.55, 1.5, 7, 'needle', 'needle');
+  return o;
+}
+
+function parkBush() {
+  const o = new Obj('strauch').material('leaf', [0.22, 0.48, 0.2]).material('leaf2', [0.15, 0.34, 0.14]).material('leaf3', [0.28, 0.56, 0.24]);
+  blob(o, [0, 0.3, 0], 0.5, 0.42, 0.3, 6, 'leaf', 'leaf2');
+  blob(o, [0.42, 0.24, 0.2], 0.34, 0.3, 0.24, 5, 'leaf3', 'leaf2');
+  blob(o, [-0.36, 0.22, 0.18], 0.32, 0.3, 0.22, 5, 'leaf3', 'leaf2');
+  return o;
+}
+
+/** round flower bed */
+function parkFlowers() {
+  const o = new Obj('blumen').material('soil', [0.36, 0.25, 0.16]).material('edge', [0.7, 0.68, 0.64]).material('green', [0.2, 0.46, 0.18])
+    .material('red', [0.92, 0.16, 0.14]).material('yellow', [1, 0.84, 0.18]).material('white', [0.96, 0.95, 0.92]).material('violet', [0.62, 0.3, 0.8]);
+  cylinder(o, [0, 0.05, 0], 0.5, 0.1, 8, 'y', 'edge', 'edge');
+  cone(o, [0, 0.1, 0], 0.44, 0.12, 8, 'green', null);
+  const cols = ['red', 'yellow', 'white', 'violet'];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
+    const r = i % 3 === 0 ? 0.1 : 0.3;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    box(o, [x, 0.2 + (i % 2) * 0.04, z], [0.09, 0.06, 0.09], cols[i % 4]);
+  }
+  return o;
+}
+
+/** park bench, front = -z */
+function parkBench() {
+  const o = new Obj('bank').material('wood', [0.6, 0.38, 0.2]).material('wood2', [0.5, 0.31, 0.16]).material('iron', [0.18, 0.2, 0.2]);
+  for (const x of [-0.65, 0.65]) {
+    box(o, [x, 0.22, -0.12], [0.06, 0.44, 0.06], 'iron');
+    box(o, [x, 0.42, 0.14], [0.06, 0.84, 0.06], 'iron');
+  }
+  for (let i = 0; i < 3; i++) box(o, [0, 0.46, -0.16 + i * 0.13], [1.6, 0.04, 0.1], i % 2 ? 'wood2' : 'wood');
+  for (let i = 0; i < 2; i++) box(o, [0, 0.62 + i * 0.16, 0.16], [1.6, 0.1, 0.04], i % 2 ? 'wood2' : 'wood');
+  return o;
+}
+
+/** lamp post with a lantern */
+function parkLamp() {
+  const o = new Obj('laterne').material('iron', [0.16, 0.26, 0.2]).material('glass', [1, 0.92, 0.6]).material('roof', [0.12, 0.2, 0.16]);
+  cylinder(o, [0, 0.15, 0], 0.12, 0.3, 6, 'y', 'iron', 'iron', 0.08);
+  cylinder(o, [0, 1.5, 0], 0.05, 2.4, 5, 'y', 'iron', null, 0.04);
+  box(o, [0, 2.82, 0], [0.26, 0.3, 0.26], 'glass', { taper: [1.25, 1.25] });
+  pyramid(o, [0, 2.97, 0], 0.4, 0.4, 0.16, 'roof');
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -2487,6 +2696,20 @@ const MODELS = {
   bluete: advPetal,
   kern: advCore,
   ranke: advTendril,
+  // SOMMERBAHN (mini golf): flag (4 frames), windmill, obstacles, putter, park
+  wimpel: () => Array.from({ length: 4 }, (_, f) => golfFlag(f, 4)),
+  muehle: golfMill,
+  fluegel: golfSails,
+  kreisel: golfSpinner,
+  pfosten: golfPost,
+  ente: golfDuck,
+  schlaeger: golfPutter,
+  parkbaum: parkTree,
+  parktanne: parkFir,
+  strauch: parkBush,
+  blumen: parkFlowers,
+  bank: parkBench,
+  laterne: parkLamp,
 };
 
 const outDir = process.argv[2];

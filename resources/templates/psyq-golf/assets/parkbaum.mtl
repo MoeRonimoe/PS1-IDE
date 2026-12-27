@@ -1,0 +1,12 @@
+# parkbaum materials
+newmtl trunk
+Kd 0.420 0.290 0.170
+
+newmtl leaf
+Kd 0.260 0.550 0.200
+
+newmtl leaf2
+Kd 0.180 0.420 0.150
+
+newmtl leaf3
+Kd 0.320 0.600 0.220

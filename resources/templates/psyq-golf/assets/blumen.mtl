@@ -1,0 +1,21 @@
+# blumen materials
+newmtl soil
+Kd 0.360 0.250 0.160
+
+newmtl edge
+Kd 0.700 0.680 0.640
+
+newmtl green
+Kd 0.200 0.460 0.180
+
+newmtl red
+Kd 0.920 0.160 0.140
+
+newmtl yellow
+Kd 1.000 0.840 0.180
+
+newmtl white
+Kd 0.960 0.950 0.920
+
+newmtl violet
+Kd 0.620 0.300 0.800

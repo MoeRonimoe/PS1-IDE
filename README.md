@@ -15,6 +15,7 @@ Rhythmusspiel (Noten auf vier Spuren im Takt der XA-Musik, drei Lieder mit je dr
 Rundenstrategie (bemalte 3D-Figuren auf einem Spielbrett mit Höhenstufen, Zug um Zug gegen eine KI),
 Rundenkampf-RPG (eine Gruppe aus drei Helden gegen Monster, Zugreihenfolge nach Tempo, Zauber und Stufenaufstieg),
 Action-Adventure (ein Tempel aus neun Räumen in 3D, Schwert, Rolle und Feuerball, Rätsel, Schlüssel und ein Endgegner),
+Minigolf (neun Bahnen in 3D mit Hängen, Windmühle, Kreiseln und Schanze, Ballphysik in Festkomma, bis zu vier Spieler),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -232,6 +233,23 @@ mehrere Räume mit Türen und Kamerafahrt (`ps1advdoors`), Schwert, Rolle und h�
 Fackel-Rätsel (`ps1advfire`) und Truhen mit Fund über dem Kopf und Textfenster (`ps1advchest`) auf;
 `ps1advmap` zeigt in der Pause eine Karte der besuchten Räume. Alle zusammen ergeben einen kleinen
 spielbaren Tempel; die Grund-Snippets fügt die IDE beim Einfügen selbst mit ein.
+
+## Minigolf: Bahnen und Ballphysik
+
+Die Vorlage „Minigolf (3D)“ liest ihre neun Bahnen aus `src/holes.h`. Jede Bahn ist eine Text-Karte
+(Zeile 0 liegt im Norden, eine Kachel ist 32 Einheiten breit: `.` und `,` Teppich, `s` Sand, `~` Wasser,
+`w` Brücke, `@` Abschlag, `O` Loch, `#` Bande, `A`–`D` schräge Bande, `b` Pfosten, `M` Windmühle,
+Buchstaben für Bäume, Büsche, Bänke …) und hat eine Höhe für jede Kachelecke. Hänge, Hügel, Rampen und
+Trichter entstehen so allein aus den Ecken; jede Kachel besteht aus zwei Dreiecken, genau wie die GPU das
+Viereck teilt, und die Physik rechnet auf denselben Dreiecken. Die Datei erzeugt
+`node tools/gen-assets/golf-holes.js <Vorlage>` aus kurzen Bauanweisungen (Rechtecke, Rampen, Buckel,
+Hindernisse); `--print` zeigt Karten und Höhen. Banden um die Bahn und die Höhe der Ecken neben der Bahn
+ergänzt das Skript selbst. Bewegliche Hindernisse (Kreisel, Windmühlenflügel, Ente) stehen in
+`holeNObjs`. Die Konstanten der Physik (`GRAV`, `DRAG`, `F_ROLL`, `F_SAND`, `V_MAX`, `V_CUP`,
+`E_WALL` …) stehen oben in `src/main.c`. Modelle kommen aus `tools/gen-assets/models.js` (`wimpel`,
+`muehle`, `fluegel`, `kreisel`, `ente`, `schlaeger`, `parkbaum` …), Logo und Schriftzüge aus
+`tools/gen-assets/golf-art.js`, Musik und Geräusche aus `tools/gen-assets/golf-sound.js`.
+
 
 ## Debuggen
 

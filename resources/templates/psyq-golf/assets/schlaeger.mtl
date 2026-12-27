@@ -1,0 +1,12 @@
+# schlaeger materials
+newmtl head
+Kd 0.740 0.760 0.800
+
+newmtl face
+Kd 0.420 0.440 0.480
+
+newmtl shaft
+Kd 0.860 0.860 0.900
+
+newmtl grip
+Kd 0.120 0.120 0.140
