@@ -1,0 +1,9 @@
+# ruderboot materials
+newmtl wood
+Kd 0.440 0.300 0.180
+
+newmtl wood2
+Kd 0.300 0.200 0.120
+
+newmtl inner
+Kd 0.360 0.250 0.150

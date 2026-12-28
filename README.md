@@ -18,6 +18,7 @@ Action-Adventure (ein Tempel aus neun Räumen in 3D, Schwert, Rolle und Feuerbal
 Minigolf (neun Bahnen in 3D mit Hängen, Windmühle, Kreiseln und Schanze, Ballphysik in Festkomma, bis zu vier Spieler),
 Flipper (ein Tisch in 3D im Inneren einer Uhr mit Rampe, Fallzielen, Kuckucksuhr und Multiball, Bestenliste mit Namen),
 Tower Defense (Käferwellen auf einem Asteroiden in 3D, vier Turmarten in drei Stufen, drei Karten mit Sternen auf der Memory Card),
+Hack'n'Slash (Action in der dritten Person durch eine Hafenstadt im Nebel, Hellebarde mit Schlagkette, Rolle und Parade, zwei Endgegner, Rast am Brunnen mit Memory Card),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -319,8 +320,22 @@ Sternen (`ps1tdmaps`) auf. Die Zusätze melden sich mit `td_addon()` an (Haken f
 Zeichnen, HUD, Treffer, Zerstörung, Schuss, Kern-Treffer, Welle und Spielende); `tdEvents` sagt, was im
 Bild passiert ist, etwa für Klänge.
 
+## Hack'n'Slash: Gebiete, Kreaturen und Kampf
 
-
+Die Vorlage „Hack'n'Slash (3D)“ (MORGENGRAUEN) spielt in drei Gebieten (Hafen, Altstadt, Domberg). Sie sind
+Level-Assets („Level (OBJ mit Sektoren)“) mit Kollision, Sektoren und vorberechneter Sichtbarkeit und
+entstehen mit `tools/gen-assets/slash-level.js` aus Text-Karten: ein Zeichen ist ein Feld von 2 × 2 m
+(`.` Pflaster, `,` Matsch, `p` Planken, `s` Steinplatten, `~` Wasser, `^` Treppe, `#` Fachwerkhaus,
+`S` Steinhaus, `W` Lagerhaus, `M` Stadtmauer, `K` Dom, `_` niedrige Mauer, `D` Durchgang unter einem
+Haus), dazu auf Wunsch eine Karte mit Höhen. Das Skript backt Mondlicht mit Schatten, Gaslaternen und
+erleuchtete Fenster in die Eckfarben, prüft per Breitensuche, ob der Ausgang erreichbar ist und nichts in
+einer Wand steht, und schreibt `src/levels.h` mit Start, Ausgang, Kampfplatz, Kreaturen, Brunnen,
+Gegenständen und Lichtern. Im Spiel stehen die Angriffe in `attacks[]` (Ausholen, Schlag und Ausklingen in
+Schritten, Schaden, Ausdauer, Reichweite, Winkel), die Kreaturen in `kinds[]` (Leben, Tempo, Sicht,
+Reichweite, wie leicht ein Treffer sie unterbricht, Schaden und die Zeiten ihres Angriffs) und die Posen in
+Grad je Bone (`heroPoses`, `monPoses`, `houndPoses`). Modelle kommen aus `tools/gen-assets/models.js`
+(`wendel`, `gebannter`, `hund`, `schlachter`, `wasserspeier` …), Logo, Symbole und Lichtflecken aus
+`tools/gen-assets/slash-art.js`, Musik und Geräusche aus `tools/gen-assets/slash-sound.js`.
 
 ## Debuggen
 

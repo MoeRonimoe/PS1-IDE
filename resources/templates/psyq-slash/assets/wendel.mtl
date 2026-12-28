@@ -1,0 +1,57 @@
+# wendel materials
+newmtl coat
+Kd 0.240 0.300 0.280
+
+newmtl coat2
+Kd 0.160 0.200 0.190
+
+newmtl cape
+Kd 0.340 0.260 0.180
+
+newmtl cape2
+Kd 0.230 0.170 0.120
+
+newmtl scarf
+Kd 0.660 0.140 0.100
+
+newmtl skin
+Kd 0.840 0.630 0.480
+
+newmtl skin2
+Kd 0.680 0.490 0.370
+
+newmtl beard
+Kd 0.450 0.380 0.320
+
+newmtl hat
+Kd 0.200 0.160 0.130
+
+newmtl hat2
+Kd 0.120 0.100 0.080
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl leather
+Kd 0.400 0.250 0.130
+
+newmtl boot
+Kd 0.150 0.110 0.090
+
+newmtl brass
+Kd 0.900 0.700 0.320
+
+newmtl glass
+Kd 1.000 0.880 0.520
+
+newmtl wood
+Kd 0.460 0.300 0.160
+
+newmtl steel
+Kd 0.740 0.760 0.800
+
+newmtl steel2
+Kd 0.500 0.520 0.580
+
+newmtl edge
+Kd 0.920 0.940 0.960

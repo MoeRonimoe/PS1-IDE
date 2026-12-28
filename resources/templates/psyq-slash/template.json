@@ -1,0 +1,20 @@
+{
+  "name": "Hack'n'Slash (3D)",
+  "description": "MORGENGRAUEN: Nebelfurt in einer verfluchten Nacht. Wendel, der Nachtwächter, zieht mit Hellebarde und Laterne vom Hafen durch die Altstadt hinauf zum Dom, um bei Morgengrauen die große Glocke zu läuten. Action in der dritten Person: Kamera mit Zielerfassung und Kollision, Schlagkette, schwerer Schlag und Rundumschlag, Ausweichrolle, Blocken mit Parade und Gnadenstoß, Ausdauer, Trefferstopp, Spur der Klinge und brennendes Lampenöl. Gebannte, Hunde, Fledermäuse und Moorbrut, die deutlich ausholen, zwei Endgegner mit Kampfplatz (der Schlachter vom Fischmarkt und der Wasserspeier vom Domdach), Brunnen als Rastplätze mit Memory Card. Drei Gebiete als Level-Assets mit Sektoren und PVS, Mondlicht, Laternen und erleuchtete Fenster in den Ecken gebacken, Nebel. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Level, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 23,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "level",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

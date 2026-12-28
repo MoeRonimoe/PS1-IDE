@@ -1,0 +1,9 @@
+# kiste materials
+newmtl wood
+Kd 0.560 0.420 0.240
+
+newmtl wood2
+Kd 0.400 0.290 0.160
+
+newmtl dark
+Kd 0.300 0.210 0.110

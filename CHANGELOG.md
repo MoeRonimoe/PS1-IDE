@@ -212,6 +212,20 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Endgegner mit eigenem Balken (`ps1tdenemies`), Lichter, Funken, Schrott und aufsteigende Zahlen aus einer
   Textur, die zur Laufzeit im VRAM entsteht (`ps1tdfx`), sowie drei Karten mit Kartenwahl, drei
   Schwierigkeiten und Sternen (`ps1tdmaps`). Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Hack'n'Slash (3D)** „Morgengrauen“: In einer verfluchten Nacht wandeln die Leute von
+  Nebelfurt als Gebannte durch die Gassen. Wendel, der Nachtwächter, zieht mit Hellebarde und Laterne vom
+  Hafen durch die Altstadt hinauf zum Dom, um bei Morgengrauen die große Glocke zu läuten. Kamera hinter der
+  Figur mit Zielerfassung und Kollision, drei leichte Schläge als Kette, schwerer Schlag, Rundumschlag,
+  Ausweichrolle, Blocken mit Parade im ersten Moment und Gnadenstoß danach, Ausdauer, Trefferstopp, eine
+  Spur der Klinge und Lampenöl, mit dem die Klinge brennt. Gebannte, Hunde, Fledermäuse und Moorbrut holen
+  deutlich aus und taumeln nach einer Parade; zwei Endgegner mit Kampfplatz und eigener Musik (der
+  Schlachter vom Fischmarkt, der Wasserspeier vom Domdach, der in der zweiten Hälfte fliegt). Brunnen als
+  Rastplätze, die auf der Memory Card sichern. Drei Gebiete als Level-Assets mit Sektoren und Sichtbarkeit,
+  Mondlicht, Laternen und Fenster in die Ecken gebacken, dichter Nebel. Mit PSYQ oder PSn00bSDK.
+- ps1lib `r3d` zeichnet mit Nebel deutlich schneller: Flächen ganz vor dem Nebelbeginn nehmen die
+  schnellen Wege wie ohne Nebel, Flächen im Nebel bekommen ihre Eckfarben gemischt und werden wortweise in
+  den Puffer geschrieben (texturiert mit Gouraud und ohne Textur). Das Bild bleibt gleich. Außerdem baut
+  `r3d.c` jetzt auch mit allen Warnungen ohne Meldung. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
 
 
 

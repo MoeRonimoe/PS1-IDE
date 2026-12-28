@@ -1,0 +1,6 @@
+# tor materials
+newmtl iron
+Kd 0.220 0.220 0.250
+
+newmtl iron2
+Kd 0.140 0.140 0.160

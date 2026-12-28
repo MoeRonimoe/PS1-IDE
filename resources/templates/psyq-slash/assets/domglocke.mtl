@@ -1,0 +1,9 @@
+# domglocke materials
+newmtl bronze
+Kd 0.780 0.560 0.260
+
+newmtl bronze2
+Kd 0.500 0.340 0.160
+
+newmtl wood
+Kd 0.360 0.240 0.130

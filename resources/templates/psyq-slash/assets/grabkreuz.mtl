@@ -1,0 +1,6 @@
+# grabkreuz materials
+newmtl wood
+Kd 0.340 0.240 0.160
+
+newmtl wood2
+Kd 0.240 0.160 0.100

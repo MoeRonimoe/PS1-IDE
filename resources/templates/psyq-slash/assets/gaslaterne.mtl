@@ -1,0 +1,12 @@
+# gaslaterne materials
+newmtl iron
+Kd 0.160 0.160 0.180
+
+newmtl iron2
+Kd 0.100 0.100 0.120
+
+newmtl glass
+Kd 1.000 0.860 0.500
+
+newmtl glass2
+Kd 0.900 0.700 0.360

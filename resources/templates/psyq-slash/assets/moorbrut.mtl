@@ -1,0 +1,21 @@
+# moorbrut materials
+newmtl skin
+Kd 0.320 0.360 0.260
+
+newmtl skin2
+Kd 0.220 0.250 0.180
+
+newmtl moss
+Kd 0.200 0.340 0.140
+
+newmtl belly
+Kd 0.440 0.420 0.320
+
+newmtl glow
+Kd 0.800 1.000 0.400
+
+newmtl claw
+Kd 0.780 0.740 0.600
+
+newmtl mouth
+Kd 0.100 0.060 0.050

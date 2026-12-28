@@ -1,0 +1,12 @@
+# brunnen materials
+newmtl stone
+Kd 0.600 0.580 0.540
+
+newmtl stone2
+Kd 0.420 0.400 0.380
+
+newmtl water
+Kd 0.360 0.560 0.700
+
+newmtl gold
+Kd 0.950 0.780 0.400

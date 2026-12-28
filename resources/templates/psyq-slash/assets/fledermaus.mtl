@@ -1,0 +1,12 @@
+# fledermaus materials
+newmtl fur
+Kd 0.200 0.150 0.150
+
+newmtl wing
+Kd 0.300 0.200 0.220
+
+newmtl wing2
+Kd 0.200 0.130 0.150
+
+newmtl eye
+Kd 1.000 0.800 0.300

@@ -3011,6 +3011,465 @@ function tdCursor() {
 }
 
 // ------------------------------------------------------------------------------------------
+// MORGENGRAUEN (hack'n'slash): Wendel the night watchman, the creatures of the fog, props
+// ------------------------------------------------------------------------------------------
+
+/**
+ * Like rpgFigure (the 11 bones hips ... shin_r), plus extra bones built after them:
+ * extra = [[name, pivot [x, y, z] in metres (OBJ space)], ...]; parts[name](o) adds their geometry.
+ */
+function mgFigure(o, J, k, parts, extra = []) {
+  const order = [['hips', 0], ['torso', 0], ['head', 0], ['uarm_l', -1], ['larm_l', -1], ['uarm_r', 1], ['larm_r', 1],
+    ['thigh_l', -1], ['shin_l', -1], ['thigh_r', 1], ['shin_r', 1]];
+  for (const [name, s] of order) {
+    o.scope = name;
+    o.group(name);
+    const fn = parts[name] || parts[name.replace(/_[lr]$/, '')];
+    if (fn) fn(o, s);
+  }
+  for (const [name] of extra) {
+    o.scope = name;
+    o.group(name);
+    const fn = parts[name] || parts[name.replace(/_[lr]$/, '')];
+    if (fn) fn(o, name.endsWith('_l') ? -1 : 1);
+  }
+  o.v = o.v.map((p) => p.map((x) => x * k));
+  const r = (v) => Math.sign(v) * Math.round(Math.abs(v) * k * 100);
+  o.pivots = rpgPivots(J, k) + extra.map(([, p]) => `, {${r(p[0])}, ${-r(p[1])}, ${-r(p[2])}}`).join('');
+  return o;
+}
+
+/** Wendel's halberd, held in the right hand at h (along -z): shaft, axe blade, spike, back hook. */
+function mgHalberd(o, h) {
+  const [x, y] = h;
+  box(o, [x, y, -0.5], [0.04, 0.04, 1.9], { left: 'wood', right: 'wood', top: 'wood', bottom: 'wood', back: 'wood' });
+  box(o, [x, y, -1.28], [0.055, 0.055, 0.06], { left: 'steel2', right: 'steel2', top: 'steel2', bottom: 'steel2' });
+  limb(o, [x, y, -1.42], [x, y, -1.74], 0.05, 0.03, { side: 'steel' }, { side: [1, 0, 0], taper: 0.12 });
+  // axe blade: a flat trapezoid to the right, the edge widens outwards
+  const e0 = [x + 0.03, y, -1.3];
+  const e1 = [x + 0.03, y, -1.44];
+  const e2 = [x + 0.2, y, -1.5];
+  const e3 = [x + 0.2, y, -1.22];
+  const up = 0.013;
+  const T = (p) => [p[0], p[1] + up, p[2]];
+  const B = (p) => [p[0], p[1] - up, p[2]];
+  const mid = [x + 0.11, y, -1.36];
+  o.poly([T(e0), T(e1), T(e2), T(e3)], { inside: mid, mat: 'steel' });
+  o.poly([B(e0), B(e1), B(e2), B(e3)], { inside: mid, mat: 'steel2' });
+  o.poly([T(e2), B(e2), B(e3), T(e3)], { inside: mid, mat: 'edge' });
+  limb(o, [x - 0.02, y, -1.36], [x - 0.15, y + 0.04, -1.3], 0.05, 0.022, { side: 'steel2' }, { side: [0, 0, 1], taper: 0.2 });
+}
+
+function mgWendel() {
+  const o = new Obj('wendel')
+    .material('coat', [0.24, 0.3, 0.28]).material('coat2', [0.16, 0.2, 0.19]).material('cape', [0.34, 0.26, 0.18]).material('cape2', [0.23, 0.17, 0.12])
+    .material('scarf', [0.66, 0.14, 0.1]).material('skin', [0.84, 0.63, 0.48]).material('skin2', [0.68, 0.49, 0.37]).material('beard', [0.45, 0.38, 0.32])
+    .material('hat', [0.2, 0.16, 0.13]).material('hat2', [0.12, 0.1, 0.08]).material('eye', [0.08, 0.06, 0.05])
+    .material('leather', [0.4, 0.25, 0.13]).material('boot', [0.15, 0.11, 0.09]).material('brass', [0.9, 0.7, 0.32]).material('glass', [1, 0.88, 0.52])
+    .material('wood', [0.46, 0.3, 0.16]).material('steel', [0.74, 0.76, 0.8]).material('steel2', [0.5, 0.52, 0.58]).material('edge', [0.92, 0.94, 0.96]);
+  const J = rpgJoints();
+  return mgFigure(o, J, 1.0, {
+    hips: () => {
+      box(o, [0, 0.9, 0], [0.3, 0.08, 0.21], { front: 'leather', back: 'leather', left: 'leather', right: 'leather' });
+      box(o, [0.07, 0.9, -0.106], [0.05, 0.05, 0.01], { front: 'brass' });
+      // coat skirt, wider at the hem
+      box(o, [0, 0.7, 0.01], [0.38, 0.34, 0.27], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', bottom: 'coat2' }, { taper: [0.82, 0.84] });
+      // the lantern hangs at the left hip
+      box(o, [-0.215, 0.74, -0.03], [0.09, 0.12, 0.09], { front: 'glass', back: 'glass', left: 'glass', right: 'glass', bottom: 'brass' });
+      box(o, [-0.215, 0.815, -0.03], [0.1, 0.03, 0.1], { top: 'brass', front: 'brass', back: 'brass', left: 'brass', right: 'brass' });
+    },
+    torso: () => {
+      box(o, [0, 1.19, 0], [0.32, 0.42, 0.22], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', bottom: 'coat2' }, { taper: [1.12, 1] });
+      // short shoulder cape and the red scarf
+      box(o, [0, 1.31, 0.01], [0.46, 0.16, 0.28], { top: 'cape', front: 'cape', back: 'cape2', left: 'cape2', right: 'cape', bottom: 'cape2' }, { taper: [0.66, 0.78] });
+      box(o, [0, 1.41, 0], [0.19, 0.07, 0.19], { front: 'scarf', back: 'scarf', left: 'scarf', right: 'scarf', top: 'scarf' });
+      box(o, [0.06, 1.26, -0.15], [0.07, 0.16, 0.02], { front: 'scarf', left: 'scarf', right: 'scarf', bottom: 'scarf' });
+    },
+    head: () => {
+      box(o, [0, 1.55, 0], [0.2, 0.24, 0.21], { front: 'skin', left: 'skin2', right: 'skin', back: 'skin2', bottom: 'skin2' });
+      box(o, [0, 1.47, -0.075], [0.18, 0.09, 0.08], { front: 'beard', left: 'beard', right: 'beard', bottom: 'beard' });
+      eyes(o, 1.575, -0.106, 0.045, [0.035, 0.025], 'eye');
+      // round hat with a wide brim
+      cylinder(o, [0, 1.69, 0], 0.23, 0.025, 8, 'y', 'hat2', 'hat');
+      cylinder(o, [0, 1.76, 0], 0.125, 0.12, 6, 'y', 'hat', 'hat', 0.105);
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.21, 1.3, 0], [0.12, 0.12, 0.15], { front: 'cape', back: 'cape2', left: 'cape2', right: 'cape', bottom: 'cape2' }, { taper: [0.85, 0.85] });
+      box(o, [s * 0.21, 1.17, 0], [0.09, 0.18, 0.1], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat' });
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.21, 0.96, 0], [0.085, 0.22, 0.095], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', top: 'coat2' });
+      box(o, [s * 0.21, 0.81, 0], [0.075, 0.09, 0.085], { front: 'leather', back: 'leather', left: 'leather', right: 'leather', bottom: 'leather' });
+      if (s > 0) mgHalberd(o, [0.21, 0.81, 0]);
+    },
+    thigh: (o, s) => box(o, [s * 0.095, 0.66, 0], [0.12, 0.38, 0.13], { front: 'coat2', back: 'coat2', left: 'coat2', right: 'coat2' }),
+    shin: (o, s) => {
+      box(o, [s * 0.095, 0.27, 0], [0.115, 0.36, 0.13], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+      box(o, [s * 0.095, 0.47, 0], [0.13, 0.06, 0.145], 'leather');
+      box(o, [s * 0.095, 0.04, -0.04], [0.11, 0.08, 0.21], { top: 'boot', front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+    },
+  });
+}
+
+/** A man or woman of Nebelfurt under the spell: hunched, in rags, long claws, glowing eyes. */
+function mgShambler(name, p) {
+  const o = new Obj(name)
+    .material('rag', p.rag).material('rag2', dim(p.rag, 0.7)).material('pants', p.pants).material('skin', p.skin).material('skin2', dim(p.skin, 0.75))
+    .material('glow', [1, 0.92, 0.5]).material('mouth', [0.12, 0.05, 0.05]).material('nail', [0.82, 0.78, 0.66]);
+  const J = rpgJoints();
+  return mgFigure(o, J, 0.98, {
+    hips: () => {
+      box(o, [0, 0.88, 0], [0.29, 0.1, 0.2], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' });
+      box(o, [0, 0.76, 0.01], [0.33, 0.2, 0.23], { front: 'rag', back: 'rag2', left: 'rag2', right: 'rag' }, { taper: [0.9, 0.9] });
+    },
+    torso: () => {
+      box(o, [0, 1.17, 0], [0.31, 0.38, 0.21], { front: 'rag', back: 'rag2', left: 'rag2', right: 'rag', top: 'rag2', bottom: 'rag2' }, { taper: [1.1, 1] });
+      box(o, [0, 1.3, 0.1], [0.24, 0.16, 0.12], { back: 'skin2', top: 'skin', left: 'skin2', right: 'skin2' });       // hump
+      box(o, [0, 1.39, -0.01], [0.11, 0.07, 0.11], { front: 'skin2', left: 'skin2', right: 'skin2', back: 'skin2' });
+    },
+    head: () => {
+      box(o, [0, 1.54, -0.02], [0.18, 0.22, 0.2], { front: 'skin', left: 'skin2', right: 'skin', back: 'skin2', top: 'skin', bottom: 'skin2' }, { taper: [0.86, 0.9] });
+      eyes(o, 1.565, -0.122, 0.042, [0.04, 0.028], 'glow');
+      box(o, [0, 1.475, -0.123], [0.08, 0.035, 0.01], { front: 'mouth' });
+      box(o, [0, 1.44, -0.07], [0.12, 0.05, 0.1], { front: 'skin2', bottom: 'skin2', left: 'skin2', right: 'skin2' });   // jaw
+    },
+    uarm: (o, s) => {
+      box(o, [s * 0.21, 1.3, 0], [0.11, 0.1, 0.13], { top: 'rag', front: 'rag', back: 'rag2', left: 'rag2', right: 'rag' });
+      box(o, [s * 0.21, 1.15, 0], [0.075, 0.22, 0.08], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    larm: (o, s) => {
+      box(o, [s * 0.21, 0.94, 0], [0.065, 0.26, 0.07], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+      box(o, [s * 0.21, 0.78, -0.01], [0.085, 0.09, 0.07], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin', bottom: 'skin2' });
+      for (const dx of [-0.025, 0.025]) cone(o, [s * 0.21 + dx, 0.735, -0.03], 0.016, -0.12, 3, 'nail', null);
+    },
+    thigh: (o, s) => box(o, [s * 0.095, 0.66, 0], [0.12, 0.38, 0.13], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' }),
+    shin: (o, s) => {
+      box(o, [s * 0.095, 0.3, 0], [0.105, 0.34, 0.115], { front: 'pants', back: 'pants', left: 'pants', right: 'pants', bottom: 'pants' });
+      box(o, [s * 0.095, 0.045, -0.035], [0.1, 0.09, 0.2], { top: 'skin2', front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+  });
+}
+
+/** Night hound: lean, black, a ridge of spikes, red eyes. Bones: hips, chest, head, leg_fl, leg_fr, leg_bl, leg_br, tail. */
+function mgHound() {
+  const o = new Obj('hund')
+    .material('fur', [0.17, 0.16, 0.18]).material('fur2', [0.11, 0.1, 0.12]).material('fur3', [0.26, 0.23, 0.24])
+    .material('eye', [1, 0.25, 0.12]).material('teeth', [0.86, 0.82, 0.72]).material('spike', [0.36, 0.3, 0.3]);
+  const F = (m) => ({ top: m, front: m, back: m, left: 'fur2', right: 'fur2', bottom: 'fur2' });
+  const P = { hips: [0, 0.56, 0.16], chest: [0, 0.58, -0.02], head: [0, 0.68, -0.32], leg_fl: [-0.1, 0.52, -0.22], leg_fr: [0.1, 0.52, -0.22], leg_bl: [-0.1, 0.52, 0.3], leg_br: [0.1, 0.52, 0.3], tail: [0, 0.62, 0.42] };
+  const parts = {
+    hips: () => box(o, [0, 0.56, 0.24], [0.24, 0.24, 0.4], F('fur'), { taper: [0.9, 0.9] }),
+    chest: () => {
+      box(o, [0, 0.6, -0.12], [0.3, 0.32, 0.34], F('fur3'), { taper: [0.86, 0.9] });
+      for (const [z, h] of [[-0.2, 0.14], [-0.06, 0.12], [0.08, 0.1]]) cone(o, [0, 0.74, z], 0.04, h, 3, 'spike', null);
+    },
+    head: () => {
+      box(o, [0, 0.69, -0.42], [0.17, 0.17, 0.2], F('fur3'));
+      box(o, [0, 0.645, -0.59], [0.1, 0.09, 0.16], { top: 'fur3', front: 'fur2', left: 'fur2', right: 'fur2', bottom: 'fur2' }, { taper: [0.8, 1] });
+      box(o, [0, 0.61, -0.62], [0.08, 0.02, 0.1], { front: 'teeth', left: 'teeth', right: 'teeth' });
+      eyes(o, 0.715, -0.521, 0.05, [0.04, 0.025], 'eye');
+      for (const s of [-1, 1]) limb(o, [s * 0.06, 0.76, -0.38], [s * 0.1, 0.87, -0.32], 0.06, 0.03, 'fur2', { taper: 0.2 });
+    },
+    leg: (o2, s, front) => {
+      const z = front ? -0.22 : 0.3;
+      limb(o, [s * 0.1, 0.52, z], [s * 0.1, 0.27, z + (front ? 0.02 : 0.06)], 0.08, 0.09, { side: 'fur2', a: 'fur2' }, { over: 0.02 });
+      limb(o, [s * 0.1, 0.27, z + (front ? 0.02 : 0.06)], [s * 0.1, 0.03, z - 0.02], 0.06, 0.07, { side: 'fur2' }, { over: 0.02 });
+      box(o, [s * 0.1, 0.025, z - 0.06], [0.08, 0.05, 0.12], { top: 'fur2', front: 'fur2', left: 'fur2', right: 'fur2' });
+    },
+    tail: () => limb(o, [0, 0.62, 0.42], [0, 0.7, 0.74], 0.07, 0.07, { side: 'fur2', b: 'fur2' }, { taper: 0.3 }),
+  };
+  const order = ['hips', 'chest', 'head', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br', 'tail'];
+  for (const n of order) {
+    o.scope = n;
+    o.group(n);
+    if (n.startsWith('leg_')) parts.leg(o, n.endsWith('l') ? -1 : 1, n[4] === 'f');
+    else parts[n]();
+  }
+  const r = (v) => Math.sign(v) * Math.round(Math.abs(v) * 100);
+  o.pivots = order.map((n) => `{${r(P[n][0])}, ${-r(P[n][1])}, ${-r(P[n][2])}}`).join(', ');
+  return o;
+}
+
+/** Bat of the fog: body, wing_l, wing_r (the wings flap about z). */
+function mgBat() {
+  const o = new Obj('fledermaus').material('fur', [0.2, 0.15, 0.15]).material('wing', [0.3, 0.2, 0.22]).material('wing2', [0.2, 0.13, 0.15]).material('eye', [1, 0.8, 0.3]);
+  o.scope = 'body';
+  o.group('body');
+  box(o, [0, 0, 0], [0.12, 0.1, 0.2], { top: 'fur', front: 'fur', back: 'fur', left: 'fur', right: 'fur', bottom: 'fur' });
+  eyes(o, 0.01, -0.101, 0.025, [0.025, 0.02], 'eye');
+  for (const s of [-1, 1]) cone(o, [s * 0.035, 0.05, -0.05], 0.025, 0.08, 3, 'fur', null);
+  for (const [name, s] of [['wing_l', -1], ['wing_r', 1]]) {
+    o.scope = name;
+    o.group(name);
+    const a = [s * 0.05, 0.02, -0.06];
+    const b = [s * 0.24, 0.05, -0.08];
+    const c = [s * 0.42, 0.0, 0.02];
+    const d = [s * 0.26, 0.0, 0.12];
+    const e = [s * 0.05, 0.0, 0.08];
+    for (const [pts, m] of [[[a, b, d, e], 'wing'], [[b, c, d], 'wing']]) {
+      o.poly(pts, { inside: [s * 0.2, -1, 0], mat: m });
+      o.poly(pts, { inside: [s * 0.2, 1, 0], mat: 'wing2' });
+    }
+  }
+  o.pivots = '{0, 0, 0}, {-5, -2, 0}, {5, -2, 0}';
+  return o;
+}
+
+/** The marsh brood: a huge hunched brute with long arms and claws, moss on the back. */
+function mgBrute() {
+  const o = new Obj('moorbrut')
+    .material('skin', [0.32, 0.36, 0.26]).material('skin2', [0.22, 0.25, 0.18]).material('moss', [0.2, 0.34, 0.14]).material('belly', [0.44, 0.42, 0.32])
+    .material('glow', [0.8, 1, 0.4]).material('claw', [0.78, 0.74, 0.6]).material('mouth', [0.1, 0.06, 0.05]);
+  const S = (m, m2 = 'skin2') => ({ front: m, back: m2, left: m2, right: m, top: m, bottom: m2 });
+  const J = rpgJoints({ sx: 0.3, shoulder: 1.3, neck: 1.36, elbow: 0.98 });
+  return mgFigure(o, J, 1.32, {
+    hips: () => box(o, [0, 0.82, 0], [0.38, 0.22, 0.28], S('skin'), { taper: [1.1, 1.1] }),
+    torso: () => {
+      box(o, [0, 1.14, 0], [0.56, 0.42, 0.36], { front: 'belly', back: 'skin2', left: 'skin2', right: 'skin', top: 'moss', bottom: 'skin2' }, { taper: [1.2, 1.05] });
+      box(o, [0, 1.36, 0.08], [0.5, 0.16, 0.3], { top: 'moss', back: 'moss', left: 'skin2', right: 'skin', front: 'skin' }, { taper: [0.7, 0.7] });
+      for (const [x, z] of [[-0.12, 0.12], [0.1, 0.18], [0.02, 0.0]]) cone(o, [x, 1.44, z], 0.05, 0.1, 3, 'moss', null);
+    },
+    head: () => {
+      box(o, [0, 1.4, -0.14], [0.2, 0.18, 0.2], S('skin'));
+      eyes(o, 1.43, -0.241, 0.05, [0.035, 0.025], 'glow');
+      box(o, [0, 1.35, -0.242], [0.12, 0.04, 0.01], { front: 'mouth' });
+    },
+    uarm: (o2, s) => box(o, [s * 0.32, 1.15, 0], [0.16, 0.32, 0.17], S('skin'), { taper: [1.15, 1.1] }),
+    larm: (o2, s) => {
+      box(o, [s * 0.32, 0.82, 0], [0.18, 0.34, 0.19], S('skin'), { taper: [1.2, 1.15] });
+      box(o, [s * 0.32, 0.6, -0.02], [0.2, 0.12, 0.18], S('skin2'));
+      for (const dx of [-0.06, 0, 0.06]) cone(o, [s * 0.32 + dx, 0.54, -0.07], 0.025, -0.14, 3, 'claw', null);
+    },
+    thigh: (o2, s) => box(o, [s * 0.12, 0.62, 0], [0.17, 0.32, 0.19], S('skin')),
+    shin: (o2, s) => {
+      box(o, [s * 0.12, 0.27, 0], [0.15, 0.36, 0.17], S('skin2', 'skin2'));
+      box(o, [s * 0.12, 0.04, -0.05], [0.17, 0.08, 0.26], { top: 'skin2', front: 'skin2', left: 'skin2', right: 'skin2', back: 'skin2' });
+    },
+  });
+}
+
+/** The butcher of the fish market: bald, broad, leather apron, cleaver (right) and hook (left). */
+function mgButcher() {
+  const o = new Obj('schlachter')
+    .material('skin', [0.78, 0.56, 0.46]).material('skin2', [0.6, 0.4, 0.34]).material('apron', [0.36, 0.24, 0.16]).material('apron2', [0.26, 0.16, 0.1])
+    .material('shirt', [0.6, 0.56, 0.5]).material('shirt2', [0.44, 0.4, 0.36]).material('pants', [0.22, 0.2, 0.2]).material('boot', [0.12, 0.1, 0.08])
+    .material('steel', [0.72, 0.74, 0.78]).material('steel2', [0.46, 0.48, 0.52]).material('rust', [0.5, 0.26, 0.14]).material('eye', [1, 0.7, 0.3]).material('wood', [0.34, 0.22, 0.12]);
+  const J = rpgJoints({ sx: 0.26 });
+  return mgFigure(o, J, 1.3, {
+    hips: () => {
+      box(o, [0, 0.88, 0], [0.36, 0.14, 0.26], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' });
+      box(o, [0, 0.7, -0.12], [0.36, 0.42, 0.04], { front: 'apron', back: 'apron2', left: 'apron2', right: 'apron2', bottom: 'apron2' });
+    },
+    torso: () => {
+      box(o, [0, 1.16, 0], [0.44, 0.44, 0.32], { front: 'shirt', back: 'shirt2', left: 'shirt2', right: 'shirt', top: 'shirt', bottom: 'shirt2' }, { taper: [1.1, 0.9] });
+      box(o, [0, 1.12, -0.17], [0.34, 0.4, 0.03], { front: 'apron', left: 'apron2', right: 'apron2', top: 'apron2', bottom: 'apron2' });
+      box(o, [0, 1.4, 0], [0.14, 0.06, 0.14], { front: 'skin2', left: 'skin2', right: 'skin2', back: 'skin2' });
+    },
+    head: () => {
+      box(o, [0, 1.55, 0], [0.24, 0.24, 0.24], { front: 'skin', left: 'skin2', right: 'skin', back: 'skin2', top: 'skin', bottom: 'skin2' }, { taper: [0.85, 0.85] });
+      eyes(o, 1.57, -0.121, 0.05, [0.03, 0.02], 'eye');
+      box(o, [0, 1.49, -0.11], [0.16, 0.06, 0.04], { front: 'skin2', bottom: 'skin2' });
+    },
+    uarm: (o2, s) => {
+      box(o, [s * 0.27, 1.3, 0], [0.16, 0.14, 0.18], { top: 'shirt', front: 'shirt', back: 'shirt2', left: 'shirt2', right: 'shirt' });
+      box(o, [s * 0.27, 1.17, 0], [0.12, 0.2, 0.13], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    larm: (o2, s) => {
+      box(o, [s * 0.27, 0.95, 0], [0.12, 0.24, 0.13], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin', top: 'skin2' });
+      box(o, [s * 0.27, 0.81, 0], [0.1, 0.09, 0.1], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin', bottom: 'skin2' });
+      if (s > 0) {
+        // cleaver: handle in the fist, a broad blade forward and down
+        box(o, [0.27, 0.81, -0.12], [0.04, 0.04, 0.2], { left: 'wood', right: 'wood', top: 'wood', bottom: 'wood' });
+        box(o, [0.27, 0.74, -0.42], [0.025, 0.22, 0.42], { left: 'steel', right: 'steel2', front: 'steel2', bottom: 'rust', top: 'steel2' });
+      } else {
+        // hook
+        limb(o, [-0.27, 0.79, -0.04], [-0.27, 0.72, -0.24], 0.03, 0.03, { side: 'steel2' });
+        limb(o, [-0.27, 0.72, -0.24], [-0.27, 0.62, -0.18], 0.025, 0.025, { side: 'steel' }, { taper: 0.3 });
+      }
+    },
+    thigh: (o2, s) => box(o, [s * 0.11, 0.66, 0], [0.15, 0.38, 0.16], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' }),
+    shin: (o2, s) => {
+      box(o, [s * 0.11, 0.27, 0], [0.14, 0.36, 0.15], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+      box(o, [s * 0.11, 0.04, -0.04], [0.14, 0.08, 0.24], { top: 'boot', front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+    },
+  });
+}
+
+/** The gargoyle of the cathedral: stone, horns, wings (wing_l, wing_r) and a tail as extra bones. */
+function mgGargoyle() {
+  const o = new Obj('wasserspeier')
+    .material('stone', [0.5, 0.52, 0.5]).material('stone2', [0.36, 0.38, 0.37]).material('stone3', [0.27, 0.29, 0.29]).material('moss', [0.28, 0.38, 0.22])
+    .material('glow', [1, 0.55, 0.2]).material('horn', [0.62, 0.6, 0.54]).material('wing', [0.4, 0.41, 0.4]).material('wing2', [0.25, 0.26, 0.26]);
+  const S = (m, m2 = 'stone2') => ({ front: m, back: m2, left: m2, right: m, top: m, bottom: m2 });
+  const J = rpgJoints({ sx: 0.27 });
+  return mgFigure(o, J, 1.45, {
+    hips: () => box(o, [0, 0.84, 0], [0.34, 0.2, 0.26], S('stone')),
+    torso: () => {
+      box(o, [0, 1.17, 0], [0.46, 0.42, 0.3], { front: 'stone', back: 'moss', left: 'stone2', right: 'stone', top: 'stone', bottom: 'stone2' }, { taper: [1.15, 1] });
+      for (const z of [0.1, 0.02]) cone(o, [0, 1.36, z + 0.06], 0.04, 0.1, 3, 'horn', null);
+    },
+    head: () => {
+      box(o, [0, 1.53, -0.04], [0.22, 0.2, 0.24], S('stone'), { taper: [0.9, 0.9] });
+      box(o, [0, 1.47, -0.2], [0.14, 0.1, 0.12], { top: 'stone', front: 'stone2', left: 'stone2', right: 'stone2', bottom: 'stone3' });
+      eyes(o, 1.56, -0.161, 0.05, [0.04, 0.03], 'glow');
+      for (const s of [-1, 1]) limb(o, [s * 0.08, 1.62, 0], [s * 0.2, 1.8, 0.12], 0.06, 0.06, { side: 'horn' }, { taper: 0.15 });
+    },
+    uarm: (o2, s) => box(o, [s * 0.28, 1.2, 0], [0.13, 0.3, 0.14], S('stone')),
+    larm: (o2, s) => {
+      box(o, [s * 0.28, 0.94, 0], [0.12, 0.26, 0.13], S('stone2', 'stone3'));
+      for (const dx of [-0.04, 0.04]) cone(o, [s * 0.28 + dx, 0.8, -0.04], 0.025, -0.16, 3, 'horn', null);
+    },
+    thigh: (o2, s) => box(o, [s * 0.11, 0.66, 0], [0.15, 0.36, 0.17], S('stone')),
+    shin: (o2, s) => {
+      box(o, [s * 0.11, 0.27, 0.02], [0.12, 0.36, 0.14], S('stone2', 'stone3'));
+      box(o, [s * 0.11, 0.04, -0.05], [0.16, 0.08, 0.24], { top: 'stone2', front: 'stone2', left: 'stone2', right: 'stone2' });
+    },
+    wing: (o2, s) => {
+      // three ribs from the shoulder blade, membranes between them (both sides)
+      const root = [s * 0.12, 1.32, 0.14];
+      const tipA = [s * 0.5, 1.7, 0.36];
+      const tipB = [s * 0.95, 1.42, 0.42];
+      const tipC = [s * 0.7, 0.92, 0.36];
+      const low = [s * 0.2, 1.0, 0.18];
+      for (const [pts, m] of [[[root, tipA, tipB], 'wing'], [[root, tipB, tipC], 'wing'], [[root, tipC, low], 'wing']]) {
+        o.poly(pts, { inside: [s * 0.4, 1.2, -1], mat: m });
+        o.poly(pts, { inside: [s * 0.4, 1.2, 1], mat: 'wing2' });
+      }
+      limb(o, root, tipA, 0.04, 0.04, { side: 'stone2' });
+      limb(o, tipA, tipB, 0.03, 0.03, { side: 'stone2' }, { taper: 0.4 });
+    },
+    tail: () => {
+      limb(o, [0, 0.82, 0.12], [0, 0.6, 0.6], 0.1, 0.1, { side: 'stone2' }, { taper: 0.6 });
+      limb(o, [0, 0.6, 0.6], [0, 0.42, 1.0], 0.06, 0.06, { side: 'stone2' }, { taper: 0.3 });
+      cone(o, [0, 0.42, 1.0], 0.05, 0.12, 3, 'horn', null);
+    },
+  }, [['wing_l', [-0.12, 1.32, 0.14]], ['wing_r', [0.12, 1.32, 0.14]], ['tail', [0, 0.82, 0.12]]]);
+}
+
+/** Gas lamp of the streets: pole, arm and a glass lantern (the light is a glow in the game). */
+function mgStreetLamp() {
+  const o = new Obj('gaslaterne').material('iron', [0.16, 0.16, 0.18]).material('iron2', [0.1, 0.1, 0.12]).material('glass', [1, 0.86, 0.5]).material('glass2', [0.9, 0.7, 0.36]);
+  box(o, [0, 0.12, 0], [0.22, 0.24, 0.22], { top: 'iron', front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' }, { taper: [0.6, 0.6] });
+  cylinder(o, [0, 1.4, 0], 0.045, 2.5, 5, 'y', 'iron', null, 0.035);
+  box(o, [0, 2.84, 0], [0.2, 0.3, 0.2], { front: 'glass', back: 'glass2', left: 'glass2', right: 'glass', bottom: 'iron' }, { taper: [1.25, 1.25] });
+  pyramid(o, [0, 2.99, 0], 0.3, 0.3, 0.16, 'iron', 'iron2');
+  return o;
+}
+
+function mgBarrel() {
+  const o = new Obj('fass').material('wood', [0.5, 0.34, 0.18]).material('wood2', [0.36, 0.24, 0.13]).material('iron', [0.2, 0.2, 0.22]);
+  cylinder(o, [0, 0.4, 0], 0.3, 0.8, 8, 'y', 'wood', 'wood2', 0.3);
+  cylinder(o, [0, 0.62, 0], 0.31, 0.05, 8, 'y', 'iron', null);
+  return o;
+}
+
+function mgCrate() {
+  const o = new Obj('kiste').material('wood', [0.56, 0.42, 0.24]).material('wood2', [0.4, 0.29, 0.16]).material('dark', [0.3, 0.21, 0.11]);
+  box(o, [0, 0.35, 0], [0.7, 0.7, 0.7], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  limb(o, [-0.33, 0.04, -0.352], [0.33, 0.66, -0.352], 0.08, 0.01, { side: 'dark' }, { side: [0, 0, 1] });
+  limb(o, [0.352, 0.04, -0.33], [0.352, 0.66, 0.33], 0.08, 0.01, { side: 'dark' }, { side: [1, 0, 0] });
+  return o;
+}
+
+/** Fountain of the squares (the save points): octagonal basin, column, bowl, water. */
+function mgFountain() {
+  const o = new Obj('brunnen').material('stone', [0.6, 0.58, 0.54]).material('stone2', [0.42, 0.4, 0.38]).material('water', [0.36, 0.56, 0.7]).material('gold', [0.95, 0.78, 0.4]);
+  const ring = (r, y) => Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const outB = ring(1.0, 0);
+  const outT = ring(1.0, 0.5);
+  const inT = ring(0.84, 0.5);
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    o.poly([outB[i], outB[j], outT[j], outT[i]], { inside: [0, 0.25, 0], mat: i % 2 ? 'stone' : 'stone2' });
+    o.poly([outT[i], outT[j], inT[j], inT[i]], { inside: [0, 0, 0], mat: 'stone' });
+  }
+  o.poly(ring(0.84, 0.4), { inside: [0, 0, 0], mat: 'water' });
+  cylinder(o, [0, 0.9, 0], 0.12, 1.0, 6, 'y', 'stone2', null);
+  cylinder(o, [0, 1.42, 0], 0.45, 0.1, 8, 'y', 'stone', 'stone', 0.22);
+  bipyr(o, [0, 1.62, 0], 0.09, 0.14, 0.06, 4, 'gold');
+  return o;
+}
+
+function mgTonic() {
+  const o = new Obj('tinktur').material('glass', [0.86, 0.2, 0.22]).material('glass2', [0.6, 0.1, 0.12]).material('cork', [0.7, 0.54, 0.34]);
+  cylinder(o, [0, 0.1, 0], 0.07, 0.2, 6, 'y', 'glass', 'glass2');
+  cylinder(o, [0, 0.24, 0], 0.025, 0.08, 4, 'y', 'glass2', null);
+  box(o, [0, 0.29, 0], [0.04, 0.03, 0.04], 'cork');
+  return o;
+}
+
+function mgOil() {
+  const o = new Obj('oel').material('tin', [0.7, 0.66, 0.5]).material('tin2', [0.5, 0.46, 0.34]).material('oil', [1, 0.78, 0.2]);
+  box(o, [0, 0.12, 0], [0.16, 0.24, 0.1], { top: 'tin', front: 'oil', back: 'tin2', left: 'tin2', right: 'tin' });
+  cylinder(o, [0.04, 0.27, 0], 0.025, 0.06, 4, 'y', 'tin2', 'tin');
+  return o;
+}
+
+/** Pilgrim's badge: a small silver shell on a ribbon (the collectibles). */
+function mgToken() {
+  const o = new Obj('zeichen').material('silver', [0.86, 0.88, 0.94]).material('silver2', [0.6, 0.62, 0.7]).material('ribbon', [0.3, 0.36, 0.7]);
+  const pts = Array.from({ length: 7 }, (_, i) => {
+    const a = Math.PI * (i / 6);
+    return [Math.cos(a) * 0.12, 0.1 + Math.sin(a) * 0.12, 0];
+  });
+  const fan = [[0, 0, 0], ...pts];
+  o.poly(fan, { inside: [0, 0.1, 0.1], mat: 'silver' });
+  o.poly(fan, { inside: [0, 0.1, -0.1], mat: 'silver2' });
+  box(o, [0, 0.28, 0], [0.05, 0.12, 0.01], { front: 'ribbon', back: 'ribbon' });
+  return o;
+}
+
+function mgGrave() {
+  const o = new Obj('grabstein').material('stone', [0.5, 0.5, 0.48]).material('stone2', [0.34, 0.34, 0.33]).material('moss', [0.3, 0.38, 0.24]);
+  box(o, [0, 0.45, 0], [0.5, 0.9, 0.14], { top: 'moss', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' });
+  pyramid(o, [0, 0.9, 0], 0.5, 0.14, 0.14, 'stone', 'stone2');
+  return o;
+}
+
+function mgCross() {
+  const o = new Obj('grabkreuz').material('wood', [0.34, 0.24, 0.16]).material('wood2', [0.24, 0.16, 0.1]);
+  box(o, [0, 0.55, 0], [0.08, 1.1, 0.08], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 0.82, 0], [0.5, 0.08, 0.08], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood', bottom: 'wood2' });
+  return o;
+}
+
+/** The great bell of the cathedral tower (the ending). */
+function mgBell() {
+  const o = new Obj('domglocke').material('bronze', [0.78, 0.56, 0.26]).material('bronze2', [0.5, 0.34, 0.16]).material('wood', [0.36, 0.24, 0.13]);
+  cylinder(o, [0, 0.55, 0], 0.62, 0.5, 8, 'y', 'bronze', 'bronze2', 0.36);
+  cylinder(o, [0, 0.95, 0], 0.36, 0.3, 8, 'y', 'bronze2', 'bronze', 0.3);
+  box(o, [0, 1.25, 0], [1.8, 0.14, 0.18], 'wood');
+  return o;
+}
+
+/** Iron gate (portcullis), 4 m wide and 3.4 m high, bars as double-sided strips. */
+function mgGate() {
+  const o = new Obj('tor').material('iron', [0.22, 0.22, 0.25]).material('iron2', [0.14, 0.14, 0.16]);
+  const W = 1.95;
+  for (let i = 0; i <= 6; i++) {
+    const x = -W + (i * 2 * W) / 6;
+    o.poly([[x - 0.04, 0, 0], [x + 0.04, 0, 0], [x + 0.04, 3.4, 0], [x - 0.04, 3.4, 0]], { inside: [x, 1.7, 1], mat: 'iron' });
+    o.poly([[x - 0.04, 0, 0], [x + 0.04, 0, 0], [x + 0.04, 3.4, 0], [x - 0.04, 3.4, 0]], { inside: [x, 1.7, -1], mat: 'iron2' });
+  }
+  for (const y of [0.9, 2.2, 3.3]) {
+    o.poly([[-W, y - 0.05, 0], [W, y - 0.05, 0], [W, y + 0.05, 0], [-W, y + 0.05, 0]], { inside: [0, y, 1], mat: 'iron' });
+    o.poly([[-W, y - 0.05, 0], [W, y - 0.05, 0], [W, y + 0.05, 0], [-W, y + 0.05, 0]], { inside: [0, y, -1], mat: 'iron2' });
+  }
+  return o;
+}
+
+/** A moored rowing boat for the harbour. */
+function mgBoat() {
+  const o = new Obj('ruderboot').material('wood', [0.44, 0.3, 0.18]).material('wood2', [0.3, 0.2, 0.12]).material('inner', [0.36, 0.25, 0.15]);
+  box(o, [0, 0.25, 0], [1.1, 0.5, 3.2], { front: 'wood', back: 'wood', left: 'wood2', right: 'wood', bottom: 'wood2', top: 'inner' }, { taper: [1.2, 1] });
+  box(o, [0, 0.25, -1.9], [0.6, 0.5, 0.6], { front: 'wood2', left: 'wood2', right: 'wood', top: 'inner' }, { taper: [0.4, 1] });
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -3258,6 +3717,27 @@ const MODELS = {
   kristalle: tdCrystals,
   schrott: tdScrap,
   markierung: tdCursor,
+  // MORGENGRAUEN (hack'n'slash): Wendel, the creatures of the fog, props
+  wendel: mgWendel,
+  gebannter: () => mgShambler('gebannter', { rag: [0.42, 0.35, 0.26], pants: [0.25, 0.22, 0.2], skin: [0.56, 0.58, 0.5] }),
+  gebannte: () => mgShambler('gebannte', { rag: [0.3, 0.34, 0.44], pants: [0.2, 0.2, 0.25], skin: [0.62, 0.57, 0.56] }),
+  hund: mgHound,
+  fledermaus: mgBat,
+  moorbrut: mgBrute,
+  schlachter: mgButcher,
+  wasserspeier: mgGargoyle,
+  gaslaterne: mgStreetLamp,
+  fass: mgBarrel,
+  kiste: mgCrate,
+  brunnen: mgFountain,
+  tinktur: mgTonic,
+  oel: mgOil,
+  zeichen: mgToken,
+  grabstein: mgGrave,
+  grabkreuz: mgCross,
+  domglocke: mgBell,
+  tor: mgGate,
+  ruderboot: mgBoat,
 };
 
 const outDir = process.argv[2];

@@ -1,0 +1,9 @@
+# zeichen materials
+newmtl silver
+Kd 0.860 0.880 0.940
+
+newmtl silver2
+Kd 0.600 0.620 0.700
+
+newmtl ribbon
+Kd 0.300 0.360 0.700

@@ -1,0 +1,24 @@
+# gebannte materials
+newmtl rag
+Kd 0.300 0.340 0.440
+
+newmtl rag2
+Kd 0.210 0.238 0.308
+
+newmtl pants
+Kd 0.200 0.200 0.250
+
+newmtl skin
+Kd 0.620 0.570 0.560
+
+newmtl skin2
+Kd 0.465 0.427 0.420
+
+newmtl glow
+Kd 1.000 0.920 0.500
+
+newmtl mouth
+Kd 0.120 0.050 0.050
+
+newmtl nail
+Kd 0.820 0.780 0.660

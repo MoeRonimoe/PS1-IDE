@@ -1,0 +1,9 @@
+# tinktur materials
+newmtl glass
+Kd 0.860 0.200 0.220
+
+newmtl glass2
+Kd 0.600 0.100 0.120
+
+newmtl cork
+Kd 0.700 0.540 0.340

@@ -141,7 +141,10 @@ void r3d_init(void)
     s_fogOn = 0;
     s_lod = 0;
     {
-        VECTOR eye = {0, 0, -1000}, at = {0, 0, 0};
+        VECTOR eye, at;
+        eye.vx = eye.vy = 0;
+        eye.vz = -1000;
+        at.vx = at.vy = at.vz = 0;
         r3d_camera_lookat(&eye, &at);
     }
 }
@@ -649,6 +652,27 @@ static int clip_face(const PsmFace *f, int nc, int flags, int sort, int bias, u_
         if (by > maxy) maxy = by;       \
     }
 
+/* Farbe einer Ecke im Nebel, wie corner_color: texturiert wird die Modulationsfarbe Richtung
+   halbe Nebelfarbe gezogen, ohne Textur mischt die GTE (Depth-Cueing) Richtung Nebelfarbe */
+static u_long fog_corner(u_long c, long z, int textured)
+{
+    int fog = fog_amount(z);
+    if (!fog) return c & 0xffffff;
+    if (textured) {
+        int r = c & 0xff, g = (c >> 8) & 0xff, b = (c >> 16) & 0xff;
+        r += (((s_fogR >> 1) - r) * fog) >> 12;
+        g += (((s_fogG >> 1) - g) * fog) >> 12;
+        b += (((s_fogB >> 1) - b) * fog) >> 12;
+        return r | (g << 8) | ((u_long)b << 16);
+    }
+    gte_lddp(fog);
+    GTE_BARRIER();
+    gte_ldrgb(&c);
+    gte_dpcs();
+    gte_strgb(&c);
+    return c & 0xffffff;
+}
+
 static int draw_faces(const Mesh *m)
 {
     const PsmFace *f = m->faces;
@@ -662,6 +686,7 @@ static int draw_faces(const Mesh *m)
     const long *sxy = s_sxy, *sz = s_sz;
     long nearZ = s_near, farZ = s_far;
     int inside = s_inside, fogOn = s_fogOn, lod = s_lod;
+    long fogNear = s_fogNear;
     int otFirst = s_otFirst, otLast = s_otLast, otShift = s_otShift;
     char *pe, *pn = gfx_prim_free(&pe);
 
@@ -672,7 +697,7 @@ static int draw_faces(const Mesh *m)
         long xy[4], z[4];                                    /* nur fuer den langsamen Weg */
         u_long c[4];
         int fog[4];
-        int minx, maxx, miny, maxy, otz, idx, textured, smooth, anyFog;
+        int minx, maxx, miny, maxy, otz, idx, textured, smooth, anyFog, fogged;
         void *prim;
 
         z0 = sz[f->v[0]];
@@ -743,9 +768,12 @@ static int draw_faces(const Mesh *m)
         }
 
         textured = (flags & PSM_TEXTURED) && tex && (lod == 0 || otz < lod);
+        /* Nebel nur, wenn eine Ecke hinter dem Nebelbeginn liegt: Flaechen davor nehmen
+           die schnellen Wege wie ohne Nebel */
+        fogged = fogOn && (z0 > fogNear || z1 > fogNear || z2 > fogNear || (quad && z3 > fogNear));
 
         /* schneller Weg ohne Textur und Nebel (Figuren mit gebackenem Licht) */
-        if (!(flags & PSM_TEXTURED) && !fogOn) {
+        if (!(flags & PSM_TEXTURED) && !fogged) {
             const u_long *col = (const u_long *)f->col;
             u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
             u_long *w;
@@ -794,7 +822,7 @@ static int draw_faces(const Mesh *m)
 
         /* schneller Weg: texturiert, Gouraud, ohne Nebel - Primitive wortweise schreiben
            (der haeufigste Fall bei Levels; spart viele Byte-Zugriffe auf den Hauptspeicher) */
-        if (textured && (flags & PSM_GOURAUD) && !fogOn) {
+        if (textured && (flags & PSM_GOURAUD) && !fogged) {
             const u_long *col = (const u_long *)f->col;
             u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
             u_long uvoff = tex->u | (tex->v << 8);
@@ -832,7 +860,92 @@ static int draw_faces(const Mesh *m)
             continue;
         }
 
-        /* langsamer Weg (Nebel, LOD, flach texturiert): Felder und gfx_alloc */
+        /* im Nebel: texturiert mit Gouraud oder ohne Textur (nicht LOD) - Eckfarben wie im
+           langsamen Weg mischen, Primitive aber wortweise schreiben */
+        if ((textured && (flags & PSM_GOURAUD)) || !(flags & PSM_TEXTURED)) {
+            const u_long *col = (const u_long *)f->col;
+            u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
+            u_long c0, c1, c2, c3 = 0, *w;
+            c0 = fog_corner(col[0], z0, textured);
+            c1 = fog_corner(col[1], z1, textured);
+            c2 = fog_corner(col[2], z2, textured);
+            if (quad) c3 = fog_corner(col[3], z3, textured);
+            if (textured) {
+                u_long uvoff = tex->u | (tex->v << 8);
+                if (quad) {
+                    PRIM_TAKE(w, sizeof(POLY_GT4));
+                    setPolyGT4((POLY_GT4 *)w);
+                    w[1] = c0 | 0x3c000000 | code;
+                    w[2] = xy0;
+                    w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
+                    w[4] = c1;
+                    w[5] = xy1;
+                    w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
+                    w[7] = c2;
+                    w[8] = xy2;
+                    w[9] = *(const u_short *)f->uv[2] + uvoff;
+                    w[10] = c3;
+                    w[11] = xy3;
+                    w[12] = *(const u_short *)f->uv[3] + uvoff;
+                } else {
+                    PRIM_TAKE(w, sizeof(POLY_GT3));
+                    setPolyGT3((POLY_GT3 *)w);
+                    w[1] = c0 | 0x34000000 | code;
+                    w[2] = xy0;
+                    w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
+                    w[4] = c1;
+                    w[5] = xy1;
+                    w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
+                    w[7] = c2;
+                    w[8] = xy2;
+                    w[9] = *(const u_short *)f->uv[2] + uvoff;
+                }
+            } else if (!(flags & PSM_GOURAUD) && c0 == (col[0] & 0xffffff) && c1 == (col[1] & 0xffffff) &&
+                       c2 == (col[2] & 0xffffff) && (!quad || c3 == (col[3] & 0xffffff))) {
+                /* flach und doch kein Nebel abbekommen (sehr knapp hinter dem Nebelbeginn) */
+                if (quad) {
+                    PRIM_TAKE(w, sizeof(POLY_F4));
+                    setPolyF4((POLY_F4 *)w);
+                    w[1] = c0 | 0x28000000 | code;
+                    w[2] = xy0;
+                    w[3] = xy1;
+                    w[4] = xy2;
+                    w[5] = xy3;
+                } else {
+                    PRIM_TAKE(w, sizeof(POLY_F3));
+                    setPolyF3((POLY_F3 *)w);
+                    w[1] = c0 | 0x20000000 | code;
+                    w[2] = xy0;
+                    w[3] = xy1;
+                    w[4] = xy2;
+                }
+            } else if (quad) {
+                PRIM_TAKE(w, sizeof(POLY_G4));
+                setPolyG4((POLY_G4 *)w);
+                w[1] = c0 | 0x38000000 | code;
+                w[2] = xy0;
+                w[3] = c1;
+                w[4] = xy1;
+                w[5] = c2;
+                w[6] = xy2;
+                w[7] = c3;
+                w[8] = xy3;
+            } else {
+                PRIM_TAKE(w, sizeof(POLY_G3));
+                setPolyG3((POLY_G3 *)w);
+                w[1] = c0 | 0x30000000 | code;
+                w[2] = xy0;
+                w[3] = c1;
+                w[4] = xy1;
+                w[5] = c2;
+                w[6] = xy2;
+            }
+            addPrim(ot + idx, w);
+            drawn++;
+            continue;
+        }
+
+        /* langsamer Weg (LOD, flach texturiert): Felder und gfx_alloc */
         gfx_prim_commit(pn);
         xy[0] = xy0; xy[1] = xy1; xy[2] = xy2; xy[3] = xy3;
         z[0] = z0; z[1] = z1; z[2] = z2; z[3] = z3;

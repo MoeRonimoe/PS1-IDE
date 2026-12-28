@@ -1,0 +1,18 @@
+# hund materials
+newmtl fur
+Kd 0.170 0.160 0.180
+
+newmtl fur2
+Kd 0.110 0.100 0.120
+
+newmtl fur3
+Kd 0.260 0.230 0.240
+
+newmtl eye
+Kd 1.000 0.250 0.120
+
+newmtl teeth
+Kd 0.860 0.820 0.720
+
+newmtl spike
+Kd 0.360 0.300 0.300

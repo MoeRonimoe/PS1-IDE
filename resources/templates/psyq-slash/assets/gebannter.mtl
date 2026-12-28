@@ -1,0 +1,24 @@
+# gebannter materials
+newmtl rag
+Kd 0.420 0.350 0.260
+
+newmtl rag2
+Kd 0.294 0.245 0.182
+
+newmtl pants
+Kd 0.250 0.220 0.200
+
+newmtl skin
+Kd 0.560 0.580 0.500
+
+newmtl skin2
+Kd 0.420 0.435 0.375
+
+newmtl glow
+Kd 1.000 0.920 0.500
+
+newmtl mouth
+Kd 0.120 0.050 0.050
+
+newmtl nail
+Kd 0.820 0.780 0.660
