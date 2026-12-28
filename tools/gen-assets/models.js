@@ -2499,6 +2499,180 @@ function parkLamp() {
 }
 
 // ------------------------------------------------------------------------------------------
+// UHRWERK (pinball): flipper, gear bumper, drop target, standup bell, spinner, cuckoo clock
+// and bird, clock hands, plunger and gate. Scale 100: 1 = 100 table units, the ball is 0.24
+// across; front (-z) points up the table when the game does not turn the model.
+// ------------------------------------------------------------------------------------------
+
+/** a flat shape (points in the x-z plane) pulled up from h0 to h1; sides and top */
+function prismXZ(o, pts, h0, h1, sideMat, topMat, bottomMat = null) {
+  const c = [pts.reduce((s, p) => s + p[0], 0) / pts.length, (h0 + h1) / 2, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % pts.length];
+    if (sideMat) o.poly([[p[0], h0, p[1]], [q[0], h0, q[1]], [q[0], h1, q[1]], [p[0], h1, p[1]]], { inside: c, mat: sideMat });
+  }
+  if (topMat) o.poly(pts.map(([x, z]) => [x, h1, z]), { inside: c, mat: topMat });
+  if (bottomMat) o.poly(pts.map(([x, z]) => [x, h0, z]), { inside: c, mat: bottomMat });
+}
+
+/** outline of two circles joined by their tangents (a flipper seen from above) */
+function capsuleXZ(p0, r0, p1, r1, n) {
+  const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  const base = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+  const off = Math.acos((r0 - r1) / d);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = base + off + ((Math.PI * 2 - 2 * off) * i) / n;
+    pts.push([p0[0] + Math.cos(a) * r0, p0[1] + Math.sin(a) * r0]);
+  }
+  for (let i = 0; i <= n; i++) {
+    const a = base - off + ((2 * off) * i) / n;
+    pts.push([p1[0] + Math.cos(a) * r1, p1[1] + Math.sin(a) * r1]);
+  }
+  return pts;
+}
+
+function pinFlipper() {
+  const o = new Obj('flipper').material('top', [0.96, 0.95, 0.9]).material('gummi', [0.82, 0.12, 0.1]).material('kappe', [0.86, 0.66, 0.22]);
+  const pts = capsuleXZ([0, 0], 0.12, [0, -0.88], 0.07, 5);
+  prismXZ(o, pts, 0.0, 0.15, 'gummi', 'top');
+  cylinder(o, [0, 0.165, 0], 0.05, 0.03, 6, 'y', 'kappe');
+  return o;
+}
+
+function pinBumper() {
+  const o = new Obj('bumper').material('ring', [0.12, 0.12, 0.13]).material('koerper', [0.94, 0.9, 0.8]).material('zahn', [0.88, 0.64, 0.22])
+    .material('zahn2', [0.64, 0.44, 0.14]).material('stein', [0.9, 0.14, 0.12]);
+  cylinder(o, [0, 0.11, 0], 0.25, 0.1, 8, 'y', 'ring', null);
+  cylinder(o, [0, 0.16, 0], 0.19, 0.2, 8, 'y', 'koerper', null);
+  // the gear on top: 8 teeth
+  const pts = [];
+  const n = 8;
+  for (let i = 0; i < n * 2; i++) {
+    const a0 = (i / (n * 2)) * Math.PI * 2;
+    const a1 = ((i + 1) / (n * 2)) * Math.PI * 2;
+    const r = i % 2 ? 0.22 : 0.28;
+    pts.push([Math.cos(a0 + 0.04) * r, Math.sin(a0 + 0.04) * r], [Math.cos(a1 - 0.04) * r, Math.sin(a1 - 0.04) * r]);
+  }
+  prismXZ(o, pts, 0.26, 0.31, 'zahn2', 'zahn');
+  cone(o, [0, 0.31, 0], 0.08, 0.06, 6, 'stein', null);
+  return o;
+}
+
+function pinDropTarget() {
+  const o = new Obj('fallziel').material('front', [0.98, 0.8, 0.12]).material('streifen', [0.12, 0.1, 0.1]).material('rand', [0.8, 0.6, 0.1]).material('top', [0.98, 0.95, 0.85]);
+  box(o, [0, 0.07, 0], [0.26, 0.14, 0.04], { front: 'front', top: 'top', left: 'rand', right: 'rand', back: 'rand' });
+  box(o, [0, 0.18, 0], [0.26, 0.08, 0.04], { front: 'streifen', top: 'top', left: 'rand', right: 'rand', back: 'rand' });
+  return o;
+}
+
+function pinBell() {
+  const o = new Obj('glocke').material('platte', [0.96, 0.96, 0.94]).material('rand', [0.7, 0.7, 0.72]).material('gold', [0.92, 0.72, 0.24]).material('gold2', [0.7, 0.5, 0.14]);
+  box(o, [0, 0.12, 0], [0.26, 0.2, 0.03], { front: 'platte', top: 'rand', left: 'rand', right: 'rand', back: 'rand' });
+  cone(o, [0, 0.22, 0], 0.07, 0.1, 6, 'gold', 'gold2');
+  return o;
+}
+
+/** the spinner plate: spins round the x axis (y = 0 is the axle) */
+function pinSpinner() {
+  const o = new Obj('unruh').material('a', [0.86, 0.9, 0.96]).material('b', [0.3, 0.75, 0.95]).material('achse', [0.5, 0.5, 0.55]);
+  const q = [[-0.24, -0.1, 0], [0.24, -0.1, 0], [0.24, 0.06, 0], [-0.24, 0.06, 0]];
+  o.poly(q, { mat: 'a' });
+  o.poly(q.slice().reverse(), { mat: 'b' });
+  box(o, [0, 0, 0], [0.54, 0.02, 0.02], 'achse');
+  return o;
+}
+
+/** the brackets of the spinner and the gate: two posts and the wire across (not turning) */
+function pinBracket() {
+  const o = new Obj('halter').material('pfosten', [0.62, 0.62, 0.68]).material('kopf', [0.85, 0.85, 0.9]);
+  for (const x of [-0.28, 0.28]) box(o, [x, 0.12, 0], [0.03, 0.24, 0.03], { left: 'pfosten', right: 'pfosten', front: 'pfosten', back: 'pfosten', top: 'kopf' });
+  box(o, [0, 0.24, 0], [0.6, 0.02, 0.02], 'kopf');
+  return o;
+}
+
+/** the gate at the top of the shooter lane: a flap that hangs from its axle (y = 0) */
+function pinGate() {
+  const o = new Obj('klappe').material('a', [0.8, 0.82, 0.88]).material('b', [0.6, 0.62, 0.7]);
+  const q = [[-0.26, -0.2, 0], [0.26, -0.2, 0], [0.26, 0, 0], [-0.26, 0, 0]];
+  o.poly(q, { mat: 'a' });
+  o.poly(q.slice().reverse(), { mat: 'b' });
+  return o;
+}
+
+/** cuckoo clock: stands on the house outline of the table (front edge at z = 0, faces the player =
+ *  +z in OBJ, so the game draws it unturned), dial, door for the bird, roof with a carved ridge */
+function pinCuckooClock() {
+  const o = new Obj('kuckucksuhr').material('holz', [0.42, 0.24, 0.12]).material('holz2', [0.3, 0.17, 0.08]).material('dach', [0.24, 0.13, 0.07])
+    .material('dach2', [0.36, 0.2, 0.1]).material('blatt', [0.86, 0.82, 0.68]).material('zeiger', [0.1, 0.08, 0.06]).material('tuer', [0.12, 0.07, 0.04])
+    .material('gruen', [0.2, 0.42, 0.18]).material('gold', [0.9, 0.7, 0.24]);
+  // the house: plan of the table outline (OBJ z = -table z relative to the front)
+  const plan = [[-0.38, 0], [0.38, 0], [0.38, -0.66], [0, -0.96], [-0.38, -0.66]];
+  prismXZ(o, plan.slice().reverse(), 0, 0.78, 'holz2', null);
+  // front wall again in the lighter wood (the plan walls are seen from behind)
+  o.poly([[-0.38, 0, 0.001], [0.38, 0, 0.001], [0.38, 0.78, 0.001], [-0.38, 0.78, 0.001]], { inside: [0, 0.4, -0.3], mat: 'holz' });
+  // gable over the front and the two roof slopes (ridge from front to back)
+  o.poly([[-0.46, 0.74, 0.04], [0.46, 0.74, 0.04], [0, 1.12, 0.04]], { inside: [0, 0.9, -0.3], mat: 'holz' });
+  o.poly([[-0.48, 0.72, 0.08], [0, 1.14, 0.08], [0, 1.14, -0.98], [-0.48, 0.72, -0.98]], { inside: [0, 0.6, -0.4], mat: 'dach' });
+  o.poly([[0.48, 0.72, 0.08], [0, 1.14, 0.08], [0, 1.14, -0.98], [0.48, 0.72, -0.98]], { inside: [0, 0.6, -0.4], mat: 'dach2' });
+  // carved leaves along the roof edge at the front, a bird on the ridge
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const t = 0.15 + i * 0.3;
+    const x = s * (0.48 - t * 0.48);
+    const y = 0.72 + t * 0.42;
+    o.poly([[x, y, 0.09], [x + s * 0.09, y - 0.06, 0.09], [x + s * 0.02, y - 0.13, 0.09]], { inside: [x, y, -0.2], mat: 'gruen' });
+  }
+  // door for the bird (above the dial), dial with numbers as gold dots and hands
+  box(o, [0, 0.86, 0.04], [0.14, 0.12, 0.02], { front: 'tuer', top: 'holz2', left: 'holz2', right: 'holz2' });
+  cylinder(o, [0, 0.46, 0.02], 0.22, 0.03, 10, 'z', 'holz2', 'blatt');
+  for (let h = 0; h < 12; h += 3) {
+    const a = (h / 12) * Math.PI * 2;
+    box(o, [Math.sin(a) * 0.17, 0.46 + Math.cos(a) * 0.17, 0.04], [0.03, 0.03, 0.01], 'gold');
+  }
+  box(o, [0, 0.52, 0.045], [0.025, 0.13, 0.01], 'zeiger');
+  box(o, [0.045, 0.46, 0.045], [0.1, 0.022, 0.01], 'zeiger');
+  // two little weights on chains in front, down to the playfield
+  for (const x of [-0.16, 0.16]) {
+    box(o, [x, 0.12, 0.09], [0.008, 0.12, 0.008], 'gold');
+    cylinder(o, [x, 0.04, 0.09], 0.03, 0.08, 6, 'y', 'gold');
+  }
+  return o;
+}
+
+/** the cuckoo: about 0.2 long, beak to -z */
+function pinCuckoo() {
+  const o = new Obj('kuckuck').material('feder', [0.5, 0.32, 0.18]).material('feder2', [0.36, 0.22, 0.12]).material('brust', [0.86, 0.62, 0.32])
+    .material('schnabel', [0.96, 0.7, 0.12]).material('auge', [0.05, 0.05, 0.05]);
+  box(o, [0, 0.07, 0.01], [0.1, 0.1, 0.16], { top: 'feder', front: 'brust', back: 'feder2', left: 'feder2', right: 'feder2', bottom: 'feder2' }, { taper: [0.8, 0.8] });
+  box(o, [0, 0.15, -0.06], [0.08, 0.08, 0.08], { top: 'feder', front: 'brust', back: 'feder', left: 'feder2', right: 'feder2' });
+  box(o, [0, 0.15, -0.125], [0.03, 0.025, 0.05], { top: 'schnabel', front: 'schnabel', left: 'schnabel', right: 'schnabel', bottom: 'schnabel' });
+  box(o, [-0.041, 0.17, -0.08], [0.004, 0.018, 0.018], 'auge');
+  box(o, [0.041, 0.17, -0.08], [0.004, 0.018, 0.018], 'auge');
+  box(o, [0, 0.06, 0.12], [0.06, 0.03, 0.1], { top: 'feder2', left: 'feder2', right: 'feder2', back: 'feder2' });
+  return o;
+}
+
+/** clock hands lying on the playfield, pointing to -z (12 o'clock when the game does not turn them) */
+function pinHand(name, length, width, mat) {
+  const o = new Obj(name).material('zeiger', mat).material('kappe', [0.9, 0.7, 0.24]);
+  const w = width / 2;
+  prismXZ(o, [[-w, 0.06], [w, 0.06], [w * 0.6, -length * 0.8], [0, -length], [-w * 0.6, -length * 0.8]], 0.004, 0.02, null, 'zeiger');
+  cylinder(o, [0, 0.025, 0], 0.035, 0.02, 6, 'y', 'kappe');
+  return o;
+}
+
+/** the plunger: rod to -z (tip at the origin touches the ball), knob and spring at the back */
+function pinPlunger() {
+  const o = new Obj('stoessel').material('spitze', [0.1, 0.1, 0.1]).material('stange', [0.8, 0.82, 0.88]).material('feder', [0.5, 0.5, 0.56]).material('knauf', [0.82, 0.14, 0.12]);
+  cylinder(o, [0, 0.1, 0.03], 0.06, 0.06, 6, 'z', 'spitze');
+  cylinder(o, [0, 0.1, 0.32], 0.025, 0.52, 5, 'z', 'stange');
+  cylinder(o, [0, 0.1, 0.36], 0.06, 0.26, 6, 'z', 'feder', null);
+  cylinder(o, [0, 0.1, 0.62], 0.09, 0.1, 8, 'z', 'knauf');
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -2710,6 +2884,19 @@ const MODELS = {
   blumen: parkFlowers,
   bank: parkBench,
   laterne: parkLamp,
+  // UHRWERK (pinball): flipper, bumper, targets, spinner, gate, cuckoo clock, hands, plunger
+  flipper: pinFlipper,
+  bumper: pinBumper,
+  fallziel: pinDropTarget,
+  glocke: pinBell,
+  unruh: pinSpinner,
+  halter: pinBracket,
+  klappe: pinGate,
+  kuckucksuhr: pinCuckooClock,
+  kuckuck: pinCuckoo,
+  stundenzeiger: () => pinHand('stundenzeiger', 0.3, 0.07, [0.12, 0.1, 0.08]),
+  minutenzeiger: () => pinHand('minutenzeiger', 0.4, 0.04, [0.7, 0.16, 0.12]),
+  stoessel: pinPlunger,
 };
 
 const outDir = process.argv[2];

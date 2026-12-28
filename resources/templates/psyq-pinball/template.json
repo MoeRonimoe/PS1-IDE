@@ -1,0 +1,19 @@
+{
+  "name": "Flipper (3D)",
+  "description": "UHRWERK: ein Flippertisch im Inneren einer alten Uhr - drei Zahnrad-Bumper, die Bahnen Z E I T, vier Fallziele, zwei Glocken, die Unruh in der rechten Gasse, eine Drahtrampe über die Bumper und die Kuckucksuhr mit ihrer Mulde. Jedes Ziel stellt die Uhr eine Stunde weiter: um sechs gibt es eine Extrakugel, um Mitternacht startet der Multiball mit Jackpot. Der Tisch ist eine Datei aus Strecken, Kreisen, Kontakten und Lampen (src/table.h), die Kugelphysik rechnet in Festkomma mit Teilschritten, die Flipper sind drehende Strecken, deren Tempo in den Stoß eingeht. Lampen als additive Lichtflecken, Punktmatrix-Anzeige, Skill Shot, Bonus-Multiplikator, Kugelretter, Rütteln und TILT, bis zu vier Spieler, Bestenliste mit Namen auf der Memory Card, Musik und Sounds. Nutzt ps1lib (Grafik, Controller, 3D, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 21,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

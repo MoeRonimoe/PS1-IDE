@@ -1,0 +1,15 @@
+# bumper materials
+newmtl ring
+Kd 0.120 0.120 0.130
+
+newmtl koerper
+Kd 0.940 0.900 0.800
+
+newmtl zahn
+Kd 0.880 0.640 0.220
+
+newmtl zahn2
+Kd 0.640 0.440 0.140
+
+newmtl stein
+Kd 0.900 0.140 0.120

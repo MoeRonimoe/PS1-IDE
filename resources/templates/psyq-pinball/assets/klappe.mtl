@@ -1,0 +1,6 @@
+# klappe materials
+newmtl a
+Kd 0.800 0.820 0.880
+
+newmtl b
+Kd 0.600 0.620 0.700

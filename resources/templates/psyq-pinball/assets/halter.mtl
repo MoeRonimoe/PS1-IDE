@@ -1,0 +1,6 @@
+# halter materials
+newmtl pfosten
+Kd 0.620 0.620 0.680
+
+newmtl kopf
+Kd 0.850 0.850 0.900

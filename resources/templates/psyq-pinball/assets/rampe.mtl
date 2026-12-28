@@ -1,0 +1,11 @@
+newmtl draht
+Kd 0.820 0.840 0.900
+
+newmtl draht2
+Kd 0.600 0.620 0.700
+
+newmtl plastik
+Kd 0.300 0.500 0.900
+
+newmtl stuetze
+Kd 0.500 0.500 0.550

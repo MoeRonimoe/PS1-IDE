@@ -1,0 +1,711 @@
+{
+  "assets": [
+    {
+      "id": "tisch",
+      "type": "tim",
+      "source": "assets/tisch.png",
+      "embed": true,
+      "disc": false,
+      "discName": "TISCH.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "manual",
+        "transparency": "none",
+        "semiTransparent": false,
+        "dither": true,
+        "x": 768,
+        "y": 0,
+        "clutX": 0,
+        "clutY": 480,
+        "multiPage": true
+      }
+    },
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "glow",
+      "type": "tim",
+      "source": "assets/glow.png",
+      "embed": true,
+      "disc": false,
+      "discName": "GLOW.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "ziffern",
+      "type": "tim",
+      "source": "assets/ziffern.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ZIFFERN.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "worte",
+      "type": "tim",
+      "source": "assets/worte.png",
+      "embed": true,
+      "disc": false,
+      "discName": "WORTE.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "waende",
+      "type": "mesh",
+      "source": "assets/waende.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "WAENDE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "rampe",
+      "type": "mesh",
+      "source": "assets/rampe.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "RAMPE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": true,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "flipper",
+      "type": "mesh",
+      "source": "assets/flipper.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FLIPPER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "bumper",
+      "type": "mesh",
+      "source": "assets/bumper.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BUMPER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "fallziel",
+      "type": "mesh",
+      "source": "assets/fallziel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FALLZIEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "glocke",
+      "type": "mesh",
+      "source": "assets/glocke.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "GLOCKE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "unruh",
+      "type": "mesh",
+      "source": "assets/unruh.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "UNRUH.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "halter",
+      "type": "mesh",
+      "source": "assets/halter.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "HALTER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "klappe",
+      "type": "mesh",
+      "source": "assets/klappe.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KLAPPE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kuckucksuhr",
+      "type": "mesh",
+      "source": "assets/kuckucksuhr.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KUCKUCKS.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kuckuck",
+      "type": "mesh",
+      "source": "assets/kuckuck.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KUCKUCK.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "stundenzeiger",
+      "type": "mesh",
+      "source": "assets/stundenzeiger.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "STUNDENZ.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "minutenzeiger",
+      "type": "mesh",
+      "source": "assets/minutenzeiger.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MINUTENZ.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "stoessel",
+      "type": "mesh",
+      "source": "assets/stoessel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "STOESSEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "snd_flipper",
+      "type": "vag",
+      "source": "assets/flipper.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SFLIPPER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_bumper",
+      "type": "vag",
+      "source": "assets/bumper.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SBUMPER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_schleuder",
+      "type": "vag",
+      "source": "assets/schleuder.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SSCHLEUD.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_kontakt",
+      "type": "vag",
+      "source": "assets/kontakt.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SKONTAKT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_fallziel",
+      "type": "vag",
+      "source": "assets/fallziel.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SFALLZIE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_glocke",
+      "type": "vag",
+      "source": "assets/glocke.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SGLOCKE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_unruh",
+      "type": "vag",
+      "source": "assets/unruh.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SUNRUH.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_mulde",
+      "type": "vag",
+      "source": "assets/mulde.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SMULDE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_auswurf",
+      "type": "vag",
+      "source": "assets/auswurf.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SAUSWURF.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_kuckuck",
+      "type": "vag",
+      "source": "assets/kuckuck.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SKUCKUCK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_rampe",
+      "type": "vag",
+      "source": "assets/rampe.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SRAMPE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_abschuss",
+      "type": "vag",
+      "source": "assets/abschuss.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SABSCHUS.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_aus",
+      "type": "vag",
+      "source": "assets/aus.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SAUS.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_tilt",
+      "type": "vag",
+      "source": "assets/tilt.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "STILT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_jackpot",
+      "type": "vag",
+      "source": "assets/jackpot.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SJACKPOT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_extraball",
+      "type": "vag",
+      "source": "assets/extraball.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SEXTRABA.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_gong",
+      "type": "vag",
+      "source": "assets/gong.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SGONG.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_gerettet",
+      "type": "vag",
+      "source": "assets/gerettet.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SGERETTE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "snd_bonus",
+      "type": "vag",
+      "source": "assets/bonus.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SBONUS.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MMOVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MSELECT.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_back",
+      "type": "vag",
+      "source": "assets/menu_back.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MBACK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "deny",
+      "type": "vag",
+      "source": "assets/deny.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DENY.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "titel",
+      "type": "xa",
+      "source": "assets/titel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TITEL.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "spiel",
+      "type": "xa",
+      "source": "assets/spiel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "SPIEL.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "mitternacht",
+      "type": "xa",
+      "source": "assets/mitternacht.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "MITTERNA.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

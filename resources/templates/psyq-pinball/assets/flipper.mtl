@@ -1,0 +1,9 @@
+# flipper materials
+newmtl top
+Kd 0.960 0.950 0.900
+
+newmtl gummi
+Kd 0.820 0.120 0.100
+
+newmtl kappe
+Kd 0.860 0.660 0.220

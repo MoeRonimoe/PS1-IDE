@@ -1,0 +1,29 @@
+newmtl holz
+Kd 0.500 0.290 0.140
+
+newmtl holz2
+Kd 0.660 0.420 0.220
+
+newmtl chrom
+Kd 0.780 0.800 0.860
+
+newmtl chrom2
+Kd 0.950 0.960 1.000
+
+newmtl gummi
+Kd 0.100 0.100 0.110
+
+newmtl gummi2
+Kd 0.200 0.200 0.220
+
+newmtl rot
+Kd 0.750 0.120 0.100
+
+newmtl gold
+Kd 0.860 0.620 0.220
+
+newmtl blech
+Kd 0.240 0.180 0.140
+
+newmtl blech2
+Kd 0.420 0.320 0.200

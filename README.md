@@ -16,6 +16,7 @@ Rundenstrategie (bemalte 3D-Figuren auf einem Spielbrett mit Höhenstufen, Zug u
 Rundenkampf-RPG (eine Gruppe aus drei Helden gegen Monster, Zugreihenfolge nach Tempo, Zauber und Stufenaufstieg),
 Action-Adventure (ein Tempel aus neun Räumen in 3D, Schwert, Rolle und Feuerball, Rätsel, Schlüssel und ein Endgegner),
 Minigolf (neun Bahnen in 3D mit Hängen, Windmühle, Kreiseln und Schanze, Ballphysik in Festkomma, bis zu vier Spieler),
+Flipper (ein Tisch in 3D im Inneren einer Uhr mit Rampe, Fallzielen, Kuckucksuhr und Multiball, Bestenliste mit Namen),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -260,6 +261,25 @@ Kreisel und eine Windmühle mit Tunnel, die durchsichtig wird, wenn sie die Sich
 der Ballbahn mit der echten Physik (`ps1golfpreview`) auf. Die Snippets hängen sich über Haken
 (`golfCamHook`, `golfCollideHook`, `golfStepHook`, `golfDoneHook`) an die Grundlage; die IDE fügt sie beim
 Einfügen selbst mit ein.
+
+## Flipper: der Tisch als Daten
+
+Die Vorlage „Flipper (3D)“ liest ihren Tisch aus `src/table.h`: Wände als Strecken mit Dicke und Material
+(Holz, Gummi, Metall, Schleuder, Klappe, Fallziel, Glocke), Pfosten und Bumper als Kreise, Kontakte im
+Boden als Linien, die Lampen mit Lage, Größe und Farbe, der Weg der Drahtrampe mit Höhen und ein Raster
+aus 64 × 64 großen Zellen, das zu jeder Zelle die nahen Wände auflistet. Die Datei erzeugt
+`node tools/gen-assets/pinball-table.js <Vorlage>` aus der Beschreibung des Tisches oben im Skript; es malt
+dabei auch das Spielfeld (`assets/tisch.png`, 256 × 512 in 8 bpp, zwei Texture Pages untereinander) und
+baut Wände, Gummis und Rampe als Meshes. `--sim` probiert Abschuss und Flipperschüsse in einer kleinen
+Simulation mit denselben Regeln wie das Spiel und zeigt, wo sie landen, `--angles` schießt von den Flippern
+aus in allen Winkeln, `--stuck` sucht Stellen, an denen eine Kugel liegen bleibt, und
+`node tools/gen-assets/pinball-table.js karte.png --map` zeichnet die Kollision von oben. Die Konstanten der
+Physik (`GRAV`, `VMAX`, `FL_W_UP`, `E_FLIP`, `KICK_BUMPER`, `elast[]` …) stehen in `src/main.c` unter
+„Kugeln und Physik“, die Regeln (Punkte, Stunden, Multiball, Bonus) in den `ev_…`-Funktionen unter
+„Regeln“. Modelle kommen aus `tools/gen-assets/models.js` (`flipper`, `bumper`, `fallziel`, `glocke`,
+`unruh`, `kuckucksuhr` …), Logo, Ziffern und Wörter aus `tools/gen-assets/pinball-art.js`, Musik und
+Geräusche aus `tools/gen-assets/pinball-sound.js`.
+
 
 
 

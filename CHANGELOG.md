@@ -162,6 +162,22 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   (`ps1golfobst`), eine Zählkarte für bis zu vier Spieler mit Endstand und geteilten Plätzen
   (`ps1golfcard`) und eine Vorschau, wohin der Ball rollen würde, gerechnet mit der echten Physik
   (`ps1golfpreview`), auf. Ohne eigene Grafik, mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Flipper (3D)** „Uhrwerk“: ein Flippertisch im Inneren einer alten Uhr mit drei
+  Zahnrad-Bumpern, den Bahnen Z E I T, vier Fallzielen, zwei Glocken, der Unruh in der rechten Gasse, einer
+  Drahtrampe über die Bumper und der Kuckucksuhr mit ihrer Mulde. Jedes Ziel stellt die Uhr in der Mitte
+  eine Stunde weiter: um sechs leuchtet die Extrakugel an der Kuckucksuhr, um Mitternacht startet sie den
+  Multiball mit drei Kugeln und dem Jackpot auf der Rampe. Der Tisch ist eine Datei aus Wänden (Strecken
+  mit Dicke), Pfosten, Kontakten, Lampen, dem Weg der Rampe und einem Raster für die Kollision
+  (`src/table.h`, erzeugt von `tools/gen-assets/pinball-table.js`, das auch das Spielfeld malt, die Wände als
+  Mesh baut und Schüsse in einer kleinen Simulation prüft). Kugelphysik in Festkomma mit 60 Schritten pro
+  Sekunde und Teilschritten je nach Tempo, Abprall je nach Material, Bumper und Schleudern mit Schwung,
+  Kugeln, die sich gegenseitig stoßen; die Flipper sind drehende Strecken, deren Tempo an der Trefferstelle
+  in den Stoß eingeht. Einweg-Klappe, Fallziele, Mulde, Unruh, Lampen als additive Lichtflecken auf dem
+  Spielfeld, Anzeige in Punktmatrix. Skill Shot, Bahnwechsel mit den Flippern, Bonus-Multiplikator,
+  Kugelretter, Rütteln mit TILT, Bonus am Ende jeder Kugel, bis zu vier Spieler, Bestenliste mit Namen auf
+  der Memory Card, drei Musikstücke und eigene Geräusche. Zwei Kameras: mitfahrend oder der ganze Tisch.
+  Mit PSYQ oder PSn00bSDK.
+
 
 
 

@@ -1,0 +1,15 @@
+# kuckuck materials
+newmtl feder
+Kd 0.500 0.320 0.180
+
+newmtl feder2
+Kd 0.360 0.220 0.120
+
+newmtl brust
+Kd 0.860 0.620 0.320
+
+newmtl schnabel
+Kd 0.960 0.700 0.120
+
+newmtl auge
+Kd 0.050 0.050 0.050

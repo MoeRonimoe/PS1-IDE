@@ -1,0 +1,12 @@
+# fallziel materials
+newmtl front
+Kd 0.980 0.800 0.120
+
+newmtl streifen
+Kd 0.120 0.100 0.100
+
+newmtl rand
+Kd 0.800 0.600 0.100
+
+newmtl top
+Kd 0.980 0.950 0.850
