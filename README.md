@@ -307,6 +307,18 @@ Kern, fliegt oder nicht) in `ekinds[]`. Modelle kommen aus `tools/gen-assets/mod
 `laser_1` … `blitz_3`, die Käfer mit vier Bildern Laufanimation, `drohne`, `reaktor` …), Logo, Ziffern und
 Symbole aus `tools/gen-assets/defense-art.js`, Musik und Geräusche aus `tools/gen-assets/defense-sound.js`.
 
+Für ein eigenes Tower Defense gibt es die Snippets der Kategorie „Tower Defense (3D)“, ganz ohne
+Grafik-Dateien: `ps1td` liest eine Karte aus zwölf Zeilen Text, baut daraus das Spielfeld-Mesh und die Wege
+(Breitensuche vom Kern) und bringt Wellen als kurze Texte, zwei Käfer, den Pulslaser, Bau- und Turmmenü
+mit Aufrüsten, Verkaufen und Zielwahl, die drehbare Kamera, Reichweiten als Ringe und doppeltes Tempo mit.
+Turm- und Gegnerarten meldet man mit `td_tower_kind()` und `td_enemy_kind()` an. Darauf bauen Mörser,
+Kryofeld und Blitzspule (`ps1tdtowers`), Panzer, Drohnen, Mutterkäfer mit Larven und der Brecher als
+Endgegner (`ps1tdenemies`), additive Lichter, Funken, Schrott und aufsteigende Zahlen aus einer Textur,
+die erst zur Laufzeit im VRAM entsteht (`ps1tdfx`), sowie drei Karten mit Kartenwahl, Schwierigkeit und
+Sternen (`ps1tdmaps`) auf. Die Zusätze melden sich mit `td_addon()` an (Haken für Start, Schritt,
+Zeichnen, HUD, Treffer, Zerstörung, Schuss, Kern-Treffer, Welle und Spielende); `tdEvents` sagt, was im
+Bild passiert ist, etwa für Klänge.
+
 
 
 

@@ -203,6 +203,15 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Fläche bleiben in Registern, und die Primitive landen direkt im Puffer (neu in `gfx`: `gfx_prim_free`
   und `gfx_prim_commit`). Objekte, die sich nur um die Hochachse drehen, brauchen zwei statt sechs
   Sinus-Rechnungen. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
+- Snippets **Tower Defense (3D)**: ein Tower Defense ganz ohne Grafik-Dateien. Die Karte ist Text mit
+  12 × 12 Feldern, daraus entstehen ein Spielfeld-Mesh mit vertieftem Weg, Warnstreifen, Felsen und Tunneln
+  sowie die Wege per Breitensuche vom Kern. Wellen als kurze Texte, Turm- und Gegnerarten zum Anmelden mit
+  drei Stufen, Zielwahl je Turm, Bau- und Turmmenü, eine Welle früher rufen, doppeltes Tempo, drehbare
+  Kamera mit Zoom (`ps1td`). Dazu Mörser mit Bogen und Vorhalt, Kryofeld und Blitzspule mit Sprüngen
+  (`ps1tdtowers`), Panzer, Drohnen mit durchscheinenden Flügeln, Mutterkäfer mit Larven und der Brecher als
+  Endgegner mit eigenem Balken (`ps1tdenemies`), Lichter, Funken, Schrott und aufsteigende Zahlen aus einer
+  Textur, die zur Laufzeit im VRAM entsteht (`ps1tdfx`), sowie drei Karten mit Kartenwahl, drei
+  Schwierigkeiten und Sternen (`ps1tdmaps`). Mit PSYQ oder PSn00bSDK.
 
 
 
