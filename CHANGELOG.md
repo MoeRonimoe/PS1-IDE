@@ -177,6 +177,17 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Kugelretter, Rütteln mit TILT, Bonus am Ende jeder Kugel, bis zu vier Spieler, Bestenliste mit Namen auf
   der Memory Card, drei Musikstücke und eigene Geräusche. Zwei Kameras: mitfahrend oder der ganze Tisch.
   Mit PSYQ oder PSn00bSDK.
+- Snippets **Flipper (3D)**: ein Flippertisch ganz ohne Grafik-Dateien. Wände, Pfosten, Bumper, Kontakte
+  und Lampen werden im Setup als Daten eingetragen, daraus entstehen beim ersten Bild Meshes mit
+  eingebackenem Licht und ein Raster für die Kollision. Dazu die Kugelphysik der Vorlage mit Teilschritten,
+  Flipper als drehende Strecken, Stößel, Einweg-Klappe, Bumper und Schleudern mit Schwung, bis zu drei
+  Kugeln, eine Chromkugel mit Schatten, Lampen als additive Lichtflecken, Rütteln mit TILT, zwei Kameras
+  und der Ablauf mit drei Kugeln (`ps1pin`). Darauf bauen vier Bahnen oben, deren Lichter die Flipper
+  verschieben, Fallziele, die wegklappen, und der Bonus-Multiplikator (`ps1pintargets`), eine Drahtrampe
+  auf einer Catmull-Rom-Kurve und eine Unruh in der Nachbargasse (`ps1pinramp`), eine Mulde mit Sperren,
+  Multiball mit automatischem Abschuss, Jackpot und Kugelretter (`ps1pinmulti`), eine Punktmatrix-Anzeige
+  mit eigener 5 × 7-Schrift (`ps1pindmd`) sowie Bonus am Kugelende und eine Bestenliste mit Namen
+  (`ps1pinbonus`) auf. Mit PSYQ oder PSn00bSDK.
 
 
 

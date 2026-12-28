@@ -280,6 +280,18 @@ Physik (`GRAV`, `VMAX`, `FL_W_UP`, `E_FLIP`, `KICK_BUMPER`, `elast[]` …) stehe
 `unruh`, `kuckucksuhr` …), Logo, Ziffern und Wörter aus `tools/gen-assets/pinball-art.js`, Musik und
 Geräusche aus `tools/gen-assets/pinball-sound.js`.
 
+Für einen eigenen Flipper gibt es die Snippets der Kategorie „Flipper (3D)“, ganz ohne Grafik-Dateien:
+`ps1pin` trägt den Tisch im Setup als Daten ein (Wände mit `pin_seg` und `pin_wall`, Pfosten und Bumper
+mit `pin_circle`, Kontakte mit `pin_trigger`, Lampen mit `pin_lamp`) und baut daraus beim ersten Bild
+Meshes mit eingebackenem Licht und das Raster für die Kollision. Dazu kommen die Kugelphysik der Vorlage,
+Flipper, Stößel, Einweg-Klappe, drei Bumper, zwei Schleudern, Rütteln mit TILT, zwei Kameras und der
+Ablauf mit drei Kugeln. Darauf bauen vier Bahnen oben, deren Lichter die Flipper verschieben, Fallziele
+und der Bonus-Multiplikator (`ps1pintargets`), eine Drahtrampe auf einer Catmull-Rom-Kurve und eine Unruh
+(`ps1pinramp`), Mulde, Multiball, Jackpot und Kugelretter (`ps1pinmulti`), eine Punktmatrix-Anzeige mit
+eigener 5 × 7-Schrift (`ps1pindmd`) sowie Bonus am Kugelende und Bestenliste mit Namen (`ps1pinbonus`)
+auf. Die Zusätze melden sich mit `pin_addon()` an (Haken für Treffer, Kontakte, Schritte, Zeichnen,
+Kugelverlust und Spielende); `pinEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
 
 
 
