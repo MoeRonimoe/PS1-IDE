@@ -2662,50 +2662,85 @@ static void draw_pause(void)
     FntPrint(sMenu, "\n          PAUSE\n\n");
     FntPrint(sMenu, "  %s\n\n", areaName[area]);
     FntPrint(sMenu, "  PILGERZEICHEN   %d / %d\n", hero.tokens, LV_TOKENS);
-    FntPrint(sMenu, "  ZEIT            %d:%s%d\n", secs / 60, secs % 60 < 10 ? "0" : "", secs % 60);
+    if (secs % 60 < 10) FntPrint(sMenu, "  ZEIT            %d:0%d\n", secs / 60, secs % 60);
+    else FntPrint(sMenu, "  ZEIT            %d:%d\n", secs / 60, secs % 60);
     FntPrint(sMenu, "  GEFALLEN        %d\n\n", save.deaths);
     FntPrint(sMenu, "  START  = WEITER\n");
     FntPrint(sMenu, "  SELECT = ZUM TITEL\n");
 }
 
 /* Ende: die Glocke laeutet, der Nebel wird hell */
+/* Balken, an dem die Glocke vor der Fassade haengt: ein Kasten per Code (Ursprung = Joch der
+   Glocke, +z fuehrt in die Wand), nur die Seiten, die man von unten und vorn sieht */
+static SVECTOR beamVerts[8];
+static PsmFace beamFaces[4];
+static Mesh meshBeam;
+
+static void beam_build(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        beamVerts[i].vx = (i & 1) ? 11 : -11;
+        beamVerts[i].vy = (i & 2) ? -8 : -40;
+        beamVerts[i].vz = (i & 4) ? 150 : -24;
+        beamVerts[i].pad = 0;
+    }
+    mesh_quad(&beamFaces[0], 0, 1, 2, 3, 92, 62, 36);      /* Stirnseite */
+    mesh_quad(&beamFaces[1], 6, 7, 2, 3, 58, 38, 22);      /* Unterseite */
+    mesh_quad(&beamFaces[2], 4, 0, 6, 2, 74, 50, 29);      /* links      */
+    mesh_quad(&beamFaces[3], 1, 5, 3, 7, 74, 50, 29);      /* rechts     */
+    mesh_init(&meshBeam, beamVerts, 8, beamFaces, 4);
+}
+
 static void draw_end(void)
 {
-    int t = stateTime, k = t > 360 ? 4096 : (t << 12) / 360, secs = playTime / 60;
-    VECTOR bell, feet;
+    int t = stateTime, k = t > 360 ? 4096 : (t << 12) / 360, secs = playTime / 60, amp;
+    VECTOR bell, feet, yoke;
     SVECTOR rot;
     long base;
     r3d_set_fog(FOG_NEAR + (k * 1700 >> 12), FOG_FAR + (k * 2500 >> 12),
                 FOG_R + ((150 - FOG_R) * k >> 12), FOG_G + ((96 - FOG_G) * k >> 12), FOG_B + ((86 - FOG_B) * k >> 12));
+    /* Hintergrund gedeckter als der Nebel: durch feine Spalten zwischen den Teilstuecken des
+       Levels scheint er durch, das helle Morgenrot faellt dort sonst als Linie auf */
+    gfx_set_clear_color((FOG_R + ((150 - FOG_R) * k >> 12)) * 9 >> 4, (FOG_G + ((96 - FOG_G) * k >> 12)) * 9 >> 4,
+                        (FOG_B + ((86 - FOG_B) * k >> 12)) * 9 >> 4);
     base = hero.body.pos.vy;
-    /* vor dem Portal nach oben zur Glocke, mit dem Morgen langsam zurueck */
+    /* vor dem Portal nach oben zur Glocke, sie haengt im oberen Teil ueber der Tafel */
     camPos.vx = cur->ax;
-    camPos.vy = base - 250 - (k * 200 >> 12);
-    camPos.vz = cur->ez0 - 700 - (k * 200 >> 12);
+    camPos.vy = base - 250;
+    camPos.vz = cur->ez0 - 700;
     camLook.vx = cur->ax;
-    camLook.vy = base - 1100;
-    camLook.vz = cur->ez0 - 60;
+    camLook.vy = base - 840;
+    camLook.vz = cur->ez0 - 130;
     camera_apply();
     feet = camPos;
     feet.vy = base;
     level_draw(&lvl, level_sector_at(&lvl, &feet));
     draw_lights();
-    bell.vx = cur->ax;
-    bell.vy = base - 1150;
-    bell.vz = cur->ez0 - 60;
-    rot.vx = isin(t * 26) >> 3;
-    rot.vy = rot.vz = 0;
+    /* die Glocke schwingt um ihr Joch (1,25 m ueber dem Ursprung des Modells), 1,3 m vor der Wand */
+    yoke.vx = cur->ax;
+    yoke.vy = base - 1275;
+    yoke.vz = cur->ez0 - 130;
+    rot.vx = rot.vy = rot.vz = 0;
+    r3d_draw_mesh(&meshBeam, &yoke, &rot);
+    amp = t < 240 ? DEG(25) : t < 420 ? DEG(25) - (t - 240) : DEG(25) - 180;
+    rot.vx = isin(t * 26) * amp >> 12;
+    bell.vx = yoke.vx;
+    bell.vy = yoke.vy + (icos(rot.vx) * 125 >> 12);
+    bell.vz = yoke.vz + (isin(rot.vx) * 125 >> 12);
     r3d_draw_mesh(&meshBell, &bell, &rot);
-    if (t == 30 || t == 130 || t == 230) {
+    if (t == 39 || t == 118 || t == 197) {             /* anschlagen, wenn sie ganz ausgeschwungen ist */
         sound_fx(&sndBell, 0x3fff);
         shake = 4;
     }
     if (t > 300) {
-        hud_panel(40, 60, 240, 120, 2);
-        FntPrint(sMenu, "\n        MORGENGRAUEN\n\n");
+        hud_panel(40, 76, 240, 108, 2);
+        FntPrint(sMenu, "\n\n        MORGENGRAUEN\n\n");
         FntPrint(sMenu, "  DIE GLOCKE HAT GELAEUTET,\n");
         FntPrint(sMenu, "  DER BANN IST GEBROCHEN.\n\n");
-        FntPrint(sMenu, "  ZEIT           %d:%s%d\n", secs / 60, secs % 60 < 10 ? "0" : "", secs % 60);
+        /* %02d kennt FntPrint nicht, ein leeres %s wird zum Leerzeichen: zwei Formate */
+        if (secs % 60 < 10) FntPrint(sMenu, "  ZEIT           %d:0%d\n", secs / 60, secs % 60);
+        else FntPrint(sMenu, "  ZEIT           %d:%d\n", secs / 60, secs % 60);
         FntPrint(sMenu, "  PILGERZEICHEN  %d / %d\n", hero.tokens, LV_TOKENS);
         FntPrint(sMenu, "  GEFALLEN       %d\n\n", save.deaths);
         FntPrint(sMenu, "  X = ZUM TITEL\n");
@@ -2739,6 +2774,7 @@ static void load_assets(void)
     mesh_load(&meshLamp, (u_long *)ASSET_GASLATERNE);
     mesh_load(&meshFountain, (u_long *)ASSET_BRUNNEN);
     mesh_load(&meshBell, (u_long *)ASSET_DOMGLOCKE);
+    beam_build();
     sound_load_vag((u_char *)ASSET_SWING, &sndSwing);
     sound_load_vag((u_char *)ASSET_WUCHT, &sndSwingHeavy);
     sound_load_vag((u_char *)ASSET_TREFFER, &sndHit);
