@@ -1,0 +1,19 @@
+{
+  "name": "Tower Defense (3D)",
+  "description": "KERNWACHT: Eine Bergbaustation auf einem Asteroiden verteidigt ihren Energiekern gegen Schrottkäfer. Vier Turmarten in drei Stufen - Pulslaser, Mörser mit Flugbahn und Vorhalt, Kryofeld, das bremst, und Blitzspule, deren Blitz von Käfer zu Käfer springt - mit Zielwahl (erster, letzter, stärkster, nächster). Krabbler, Flitzer, gepanzerte Käfer, Drohnen, die geradewegs zum Kern fliegen, Mutterkäfer, die in Larven zerfallen, und der Brecher als Endgegner. Das Spielfeld entsteht aus Text-Karten, der Weg per Breitensuche vom Kern aus (auch zwei Eingänge), die Wellen stehen als kurzer Text in der Karte. Geld und Wellenbonus, Welle vorziehen, Tempo 2x, drehbare Kamera, drei Karten mit Sternen auf der Memory Card, Vorführung hinter dem Titelbild, Musik und Sounds. Nutzt ps1lib (Grafik, Controller, 3D, HUD, Menüs, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 22,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "hud",
+    "menu",
+    "sound",
+    "music",
+    "card"
+  ]
+}

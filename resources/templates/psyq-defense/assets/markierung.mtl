@@ -1,0 +1,6 @@
+# markierung materials
+newmtl a
+Kd 1.000 0.800 0.200
+
+newmtl b
+Kd 0.800 0.560 0.100

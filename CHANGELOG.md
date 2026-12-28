@@ -188,6 +188,21 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Multiball mit automatischem Abschuss, Jackpot und Kugelretter (`ps1pinmulti`), eine Punktmatrix-Anzeige
   mit eigener 5 × 7-Schrift (`ps1pindmd`) sowie Bonus am Kugelende und eine Bestenliste mit Namen
   (`ps1pinbonus`) auf. Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Tower Defense (3D)** „Kernwacht“: Auf einem Asteroiden kriechen Schrottkäfer aus den
+  Tunneln einer Bergbaustation zum Energiekern. Vier Turmarten in drei Stufen: Pulslaser, Mörser mit
+  Flugbahn und Vorhalt, Kryofeld, das bremst und durch Panzerung geht, und Blitzspule, deren Blitz von Ziel
+  zu Ziel springt. Jeder Turm wählt sein Ziel (erster, letzter, stärkster, nächster). Sechs Käferarten mit
+  Panzerung, Mutterkäfern, die in Larven zerfallen, und dem Brecher als Endgegner, dazu Drohnen, die
+  geradewegs zum Kern fliegen. Drei Karten aus Text (Kraterrand, Erzader mit zwei Tunneln, Spiralschacht)
+  mit 10, 12 und 15 Wellen, die Wellen als kurze Texte. Wege per Breitensuche vom Kern aus, Vorschau der
+  nächsten Welle, eine Welle früher zu rufen gibt Geld, doppeltes Tempo, drehbare Kamera mit drei
+  Zoomstufen, Reichweiten als Ringe, drei Schwierigkeiten, bis zu drei Sterne je Karte auf der Memory Card,
+  eine Vorführung hinter dem Titelbild, drei Musikstücke und eigene Geräusche. Mit PSYQ oder PSn00bSDK.
+- ps1lib `r3d` zeichnet Meshes etwa ein Fünftel schneller (gemessen in KERNWACHT mit 30 Türmen): Liegt ein
+  Mesh ganz im Bild, entfallen die Prüfungen je Fläche (Bildrand, zu groß für die GPU). Die Ecken einer
+  Fläche bleiben in Registern, und die Primitive landen direkt im Puffer (neu in `gfx`: `gfx_prim_free`
+  und `gfx_prim_commit`). Objekte, die sich nur um die Hochachse drehen, brauchen zwei statt sechs
+  Sinus-Rechnungen. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
 
 
 

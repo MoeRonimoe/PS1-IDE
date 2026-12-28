@@ -1,0 +1,15 @@
+# moerser_3 materials
+newmtl oliv
+Kd 0.420 0.480 0.280
+
+newmtl oliv2
+Kd 0.300 0.350 0.200
+
+newmtl metall
+Kd 0.360 0.360 0.380
+
+newmtl loch
+Kd 0.050 0.050 0.050
+
+newmtl gelb
+Kd 0.850 0.680 0.140

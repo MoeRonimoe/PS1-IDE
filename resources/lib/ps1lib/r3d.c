@@ -20,6 +20,7 @@ static long    s_eyeY, s_groundY;       /* Kamerahoehe und Bodenhoehe fuer r3d_h
 static u_char  s_fogR, s_fogG, s_fogB;
 static int     s_faces, s_facesLast, s_tested, s_testedLast, s_statFrame = -1;
 static int     s_clip;                  /* Flaechen an Nahebene und Bildrand zuschneiden */
+static int     s_inside;                /* aktuelles Mesh liegt ganz im Bild (sphere_inside) */
 static MATRIX  s_cur;                   /* Objekt -> Kamera des gerade gezeichneten Meshes */
 static const SVECTOR *s_curVerts;       /* dessen Vertices (0 = Zuschneiden nicht moeglich) */
 static const GfxTexture *s_curTex;
@@ -165,9 +166,18 @@ void r3d_rot_matrix(const SVECTOR *rot, MATRIX *m)
 {
     /* M = Ry(gieren) * Rx(nicken) * Rz(rollen) */
     int sy = isin(rot->vy), cy = icos(rot->vy);
-    int sx = isin(rot->vx), cx = icos(rot->vx);
-    int sz = isin(rot->vz), cz = icos(rot->vz);
-    int sysx = (sy * sx) >> 12, cysx = (cy * sx) >> 12;
+    int sx, cx, sz, cz, sysx, cysx;
+    if (rot->vx == 0 && rot->vz == 0) {
+        /* nur gieren (der haeufigste Fall): dasselbe Ergebnis wie unten mit sin 0 = 0 und
+           cos 0 = 4096, aber ohne vier Sinus-Rechnungen und neun Multiplikationen */
+        m->m[0][0] = cy; m->m[0][1] = 0;    m->m[0][2] = sy;
+        m->m[1][0] = 0;  m->m[1][1] = 4096; m->m[1][2] = 0;
+        m->m[2][0] = -sy; m->m[2][1] = 0;   m->m[2][2] = cy;
+        return;
+    }
+    sx = isin(rot->vx); cx = icos(rot->vx);
+    sz = isin(rot->vz); cz = icos(rot->vz);
+    sysx = (sy * sx) >> 12; cysx = (cy * sx) >> 12;
 
     m->m[0][0] = (cy * cz + sysx * sz) >> 12;
     m->m[0][1] = (-cy * sz + sysx * cz) >> 12;
@@ -370,6 +380,23 @@ static int sphere_in_view(const long *c, int r)
     lim = ((c[2] + r) * (GFX_SCREEN_W / 2 + 8)) / s_h + r;
     if (c[0] > lim || c[0] < -lim) return 0;
     lim = ((c[2] + r) * (GFX_SCREEN_H / 2 + 8)) / s_h + r;
+    if (c[1] > lim || c[1] < -lim) return 0;
+    return 1;
+}
+
+/* Liegt die Kugel ganz im Bild (8 Pixel Rand) und ganz vor der Nahebene? Dann ragt keine
+   Flaeche des Meshes ueber den Rand und keine ist fuer die GPU zu gross. Rechnung fuer die
+   Ecke, die am weitesten aussen und am naechsten liegt: (|x| + r) * h / (z - r) im Bild.
+   4 Einheiten dazu, weil mesh_init den Radius nur ungefaehr bestimmt. */
+static int sphere_inside(const long *c, int r)
+{
+    long zmin, lim;
+    r += 4;
+    zmin = c[2] - r;
+    if (zmin < s_near || c[2] + r >= s_far) return 0;
+    lim = (zmin * (GFX_SCREEN_W / 2 - 8)) / s_h - r;
+    if (c[0] > lim || c[0] < -lim) return 0;
+    lim = (zmin * (GFX_SCREEN_H / 2 - 8)) / s_h - r;
     if (c[1] > lim || c[1] < -lim) return 0;
     return 1;
 }
@@ -607,123 +634,158 @@ static int clip_face(const PsmFace *f, int nc, int flags, int sort, int bias, u_
     return drawn;
 }
 
+/* Platz fuer ein Primitive direkt im Puffer nehmen (pn/pe aus gfx_prim_free). Ist er voll,
+   wie bei gfx_alloc: Primitive weglassen (gfx_alloc zaehlt den Ueberlauf), Schleife enden */
+#define PRIM_TAKE(w, size)                                                    \
+    if (pn + (size) > pe) { gfx_prim_commit(pn); gfx_alloc(size); break; }   \
+    w = (u_long *)pn;                                                         \
+    pn += (size)
+
+#define BOX_ADD(p) {                    \
+        int bx = SX(p), by = SY(p);     \
+        if (bx < minx) minx = bx;       \
+        if (bx > maxx) maxx = bx;       \
+        if (by < miny) miny = by;       \
+        if (by > maxy) maxy = by;       \
+    }
+
 static int draw_faces(const Mesh *m)
 {
     const PsmFace *f = m->faces;
     const GfxTexture *tex = m->tex;
     u_long *ot = gfx_ot();
-    int i, k, drawn = 0;
+    int i, k, drawn = 0, nfaces = m->nfaces;
     int sort = m->sort, bias = m->zbias;
+    /* Was sich waehrend eines Meshes nicht aendert, einmal in lokale Variablen: in der
+       Schleife kommt es dann aus Registern statt aus dem Hauptspeicher (die PS1 hat keinen
+       Daten-Cache, jeder Speicherzugriff kostet einige Takte) */
+    const long *sxy = s_sxy, *sz = s_sz;
+    long nearZ = s_near, farZ = s_far;
+    int inside = s_inside, fogOn = s_fogOn, lod = s_lod;
+    int otFirst = s_otFirst, otLast = s_otLast, otShift = s_otShift;
+    char *pe, *pn = gfx_prim_free(&pe);
 
-    for (i = 0; i < m->nfaces; i++, f++) {
+    for (i = 0; i < nfaces; i++, f++) {
         int flags = f->col[0].cd;
-        int nc = (flags & PSM_QUAD) ? 4 : 3;
-        long xy[4], z[4];
+        int quad = flags & PSM_QUAD, nc = quad ? 4 : 3;
+        long xy0, xy1, xy2, xy3 = 0, z0, z1, z2, z3 = 0;   /* Ecken: einzeln, damit in Registern */
+        long xy[4], z[4];                                    /* nur fuer den langsamen Weg */
         u_long c[4];
         int fog[4];
         int minx, maxx, miny, maxy, otz, idx, textured, smooth, anyFog;
         void *prim;
 
-        for (k = 0; k < nc; k++) {
-            z[k] = s_sz[f->v[k]];
-            if (z[k] < s_near) break;            /* hinter der Kamera / zu nah */
-            xy[k] = s_sxy[f->v[k]];
-        }
-        if (k < nc) {                            /* Ecke hinter der Nahebene */
-            if (s_clip && s_curVerts) {
-                /* nur Flaechen, die die Nahebene schneiden (eine Ecke davor) */
-                int j;
-                for (j = 0; j < nc; j++)
-                    if (s_sz[f->v[j]] >= s_near) break;
-                if (j < nc) drawn += clip_face(f, nc, flags, sort, bias, ot);
+        z0 = sz[f->v[0]];
+        z1 = sz[f->v[1]];
+        z2 = sz[f->v[2]];
+        if (quad) z3 = sz[f->v[3]];
+        if (z0 < nearZ || z1 < nearZ || z2 < nearZ || (quad && z3 < nearZ)) {
+            /* Ecke hinter der Kamera / zu nah: zuschneiden, wenn die Flaeche die Nahebene
+               schneidet (eine Ecke davor) */
+            if (s_clip && s_curVerts &&
+                (z0 >= nearZ || z1 >= nearZ || z2 >= nearZ || (quad && z3 >= nearZ))) {
+                gfx_prim_commit(pn);
+                drawn += clip_face(f, nc, flags, sort, bias, ot);
+                pn = gfx_prim_free(&pe);
             }
             continue;
         }
+        xy0 = sxy[f->v[0]];
+        xy1 = sxy[f->v[1]];
+        xy2 = sxy[f->v[2]];
+        if (quad) xy3 = sxy[f->v[3]];
 
         /* Rueckseite? (Vorderseiten haben positives NCLIP) */
         if (!(flags & PSM_DOUBLE)) {
-            int x0 = SX(xy[0]), y0 = SY(xy[0]);
-            if ((SX(xy[1]) - x0) * (SY(xy[2]) - y0) - (SY(xy[1]) - y0) * (SX(xy[2]) - x0) <= 0) continue;
+            int x0 = SX(xy0), y0 = SY(xy0);
+            if ((SX(xy1) - x0) * (SY(xy2) - y0) - (SY(xy1) - y0) * (SX(xy2) - x0) <= 0) continue;
         }
 
-        /* ausserhalb des Bildes oder fuer die GPU zu gross? */
-        minx = maxx = SX(xy[0]);
-        miny = maxy = SY(xy[0]);
-        for (k = 1; k < nc; k++) {
-            int x = SX(xy[k]), y = SY(xy[k]);
-            if (x < minx) minx = x;
-            if (x > maxx) maxx = x;
-            if (y < miny) miny = y;
-            if (y > maxy) maxy = y;
-        }
-        if (maxx < 0 || minx >= GFX_SCREEN_W || maxy < 0 || miny >= GFX_SCREEN_H) continue;
-        if (minx <= -1024 || maxx >= 1023 || miny <= -1024 || maxy >= 1023 ||
-            maxx - minx > 1023 || maxy - miny > 511) {   /* fuer die GPU zu gross */
-            if (s_clip && s_curVerts) drawn += clip_face(f, nc, flags, sort, bias, ot);
-            continue;
+        /* ausserhalb des Bildes oder fuer die GPU zu gross? Liegt das ganze Mesh sicher im
+           Bild (inside), kann das bei keiner Flaeche passieren: die Pruefung entfaellt */
+        if (!inside) {
+            minx = maxx = SX(xy0);
+            miny = maxy = SY(xy0);
+            BOX_ADD(xy1);
+            BOX_ADD(xy2);
+            if (quad) BOX_ADD(xy3);
+            if (maxx < 0 || minx >= GFX_SCREEN_W || maxy < 0 || miny >= GFX_SCREEN_H) continue;
+            if (minx <= -1024 || maxx >= 1023 || miny <= -1024 || maxy >= 1023 ||
+                maxx - minx > 1023 || maxy - miny > 511) {   /* fuer die GPU zu gross */
+                if (s_clip && s_curVerts) {
+                    gfx_prim_commit(pn);
+                    drawn += clip_face(f, nc, flags, sort, bias, ot);
+                    pn = gfx_prim_free(&pe);
+                }
+                continue;
+            }
         }
 
-        otz = (nc == 4) ? (z[0] + z[1] + z[2] + z[3]) >> 2 : ((z[0] + z[1] + z[2]) * 0x555) >> 12;
-        if (otz >= s_far) continue;
+        otz = quad ? (z0 + z1 + z2 + z3) >> 2 : ((z0 + z1 + z2) * 0x555) >> 12;
+        if (otz >= farZ) continue;
         {
             long s = otz;
-            if (sort != R3D_SORT_AVG) {         /* hinterster bzw. vorderster Eckpunkt */
-                s = z[0];
-                for (k = 1; k < nc; k++)
-                    if (sort == R3D_SORT_FAR ? z[k] > s : z[k] < s) s = z[k];
+            if (sort == R3D_SORT_FAR) {          /* hinterster Eckpunkt */
+                s = z0;
+                if (z1 > s) s = z1;
+                if (z2 > s) s = z2;
+                if (quad && z3 > s) s = z3;
+            } else if (sort != R3D_SORT_AVG) {   /* vorderster Eckpunkt */
+                s = z0;
+                if (z1 < s) s = z1;
+                if (z2 < s) s = z2;
+                if (quad && z3 < s) s = z3;
             }
             s += bias;
-            idx = ot_index(s > 0 ? s : 0);
+            idx = otFirst + ((s > 0 ? s : 0) >> otShift);   /* wie ot_index */
+            if (idx < otFirst) idx = otFirst;
+            if (idx > otLast) idx = otLast;
         }
 
-        textured = (flags & PSM_TEXTURED) && tex && (s_lod == 0 || otz < s_lod);
+        textured = (flags & PSM_TEXTURED) && tex && (lod == 0 || otz < lod);
 
         /* schneller Weg ohne Textur und Nebel (Figuren mit gebackenem Licht) */
-        if (!(flags & PSM_TEXTURED) && !s_fogOn) {
+        if (!(flags & PSM_TEXTURED) && !fogOn) {
             const u_long *col = (const u_long *)f->col;
             u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
             u_long *w;
             if (flags & PSM_GOURAUD) {
-                if (nc == 4) {
-                    w = (u_long *)gfx_alloc(sizeof(POLY_G4));
-                    if (!w) break;
+                if (quad) {
+                    PRIM_TAKE(w, sizeof(POLY_G4));
                     setPolyG4((POLY_G4 *)w);
                     w[1] = (col[0] & 0xffffff) | 0x38000000 | code;
-                    w[2] = xy[0];
+                    w[2] = xy0;
                     w[3] = col[1] & 0xffffff;
-                    w[4] = xy[1];
+                    w[4] = xy1;
                     w[5] = col[2] & 0xffffff;
-                    w[6] = xy[2];
+                    w[6] = xy2;
                     w[7] = col[3] & 0xffffff;
-                    w[8] = xy[3];
+                    w[8] = xy3;
                 } else {
-                    w = (u_long *)gfx_alloc(sizeof(POLY_G3));
-                    if (!w) break;
+                    PRIM_TAKE(w, sizeof(POLY_G3));
                     setPolyG3((POLY_G3 *)w);
                     w[1] = (col[0] & 0xffffff) | 0x30000000 | code;
-                    w[2] = xy[0];
+                    w[2] = xy0;
                     w[3] = col[1] & 0xffffff;
-                    w[4] = xy[1];
+                    w[4] = xy1;
                     w[5] = col[2] & 0xffffff;
-                    w[6] = xy[2];
+                    w[6] = xy2;
                 }
-            } else if (nc == 4) {
-                w = (u_long *)gfx_alloc(sizeof(POLY_F4));
-                if (!w) break;
+            } else if (quad) {
+                PRIM_TAKE(w, sizeof(POLY_F4));
                 setPolyF4((POLY_F4 *)w);
                 w[1] = (col[0] & 0xffffff) | 0x28000000 | code;
-                w[2] = xy[0];
-                w[3] = xy[1];
-                w[4] = xy[2];
-                w[5] = xy[3];
+                w[2] = xy0;
+                w[3] = xy1;
+                w[4] = xy2;
+                w[5] = xy3;
             } else {
-                w = (u_long *)gfx_alloc(sizeof(POLY_F3));
-                if (!w) break;
+                PRIM_TAKE(w, sizeof(POLY_F3));
                 setPolyF3((POLY_F3 *)w);
                 w[1] = (col[0] & 0xffffff) | 0x20000000 | code;
-                w[2] = xy[0];
-                w[3] = xy[1];
-                w[4] = xy[2];
+                w[2] = xy0;
+                w[3] = xy1;
+                w[4] = xy2;
             }
             addPrim(ot + idx, w);
             drawn++;
@@ -732,39 +794,37 @@ static int draw_faces(const Mesh *m)
 
         /* schneller Weg: texturiert, Gouraud, ohne Nebel - Primitive wortweise schreiben
            (der haeufigste Fall bei Levels; spart viele Byte-Zugriffe auf den Hauptspeicher) */
-        if (textured && (flags & PSM_GOURAUD) && !s_fogOn) {
+        if (textured && (flags & PSM_GOURAUD) && !fogOn) {
             const u_long *col = (const u_long *)f->col;
             u_long code = (flags & PSM_SEMI) ? 0x02000000 : 0;
             u_long uvoff = tex->u | (tex->v << 8);
             u_long *w;
-            if (nc == 4) {
-                w = (u_long *)gfx_alloc(sizeof(POLY_GT4));
-                if (!w) break;
+            if (quad) {
+                PRIM_TAKE(w, sizeof(POLY_GT4));
                 setPolyGT4((POLY_GT4 *)w);
                 w[1] = (col[0] & 0xffffff) | 0x3c000000 | code;
-                w[2] = xy[0];
+                w[2] = xy0;
                 w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
                 w[4] = col[1] & 0xffffff;
-                w[5] = xy[1];
+                w[5] = xy1;
                 w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
                 w[7] = col[2] & 0xffffff;
-                w[8] = xy[2];
+                w[8] = xy2;
                 w[9] = *(const u_short *)f->uv[2] + uvoff;
                 w[10] = col[3] & 0xffffff;
-                w[11] = xy[3];
+                w[11] = xy3;
                 w[12] = *(const u_short *)f->uv[3] + uvoff;
             } else {
-                w = (u_long *)gfx_alloc(sizeof(POLY_GT3));
-                if (!w) break;
+                PRIM_TAKE(w, sizeof(POLY_GT3));
                 setPolyGT3((POLY_GT3 *)w);
                 w[1] = (col[0] & 0xffffff) | 0x34000000 | code;
-                w[2] = xy[0];
+                w[2] = xy0;
                 w[3] = (*(const u_short *)f->uv[0] + uvoff) | ((u_long)tex->clut << 16);
                 w[4] = col[1] & 0xffffff;
-                w[5] = xy[1];
+                w[5] = xy1;
                 w[6] = (*(const u_short *)f->uv[1] + uvoff) | ((u_long)tex->tpage << 16);
                 w[7] = col[2] & 0xffffff;
-                w[8] = xy[2];
+                w[8] = xy2;
                 w[9] = *(const u_short *)f->uv[2] + uvoff;
             }
             addPrim(ot + idx, w);
@@ -772,6 +832,10 @@ static int draw_faces(const Mesh *m)
             continue;
         }
 
+        /* langsamer Weg (Nebel, LOD, flach texturiert): Felder und gfx_alloc */
+        gfx_prim_commit(pn);
+        xy[0] = xy0; xy[1] = xy1; xy[2] = xy2; xy[3] = xy3;
+        z[0] = z0; z[1] = z1; z[2] = z2; z[3] = z3;
         anyFog = 0;
         for (k = 0; k < nc; k++) {
             fog[k] = s_fogOn ? fog_amount(z[k]) : 0;
@@ -859,7 +923,9 @@ static int draw_faces(const Mesh *m)
         if (flags & PSM_SEMI) setSemiTrans(prim, 1);
         addPrim(ot + idx, prim);
         drawn++;
+        pn = gfx_prim_free(&pe);
     }
+    gfx_prim_commit(pn);
     stat_add(drawn, m->nfaces);
     return drawn;
 }
@@ -872,6 +938,7 @@ int r3d_draw_mesh_verts(const Mesh *m, const SVECTOR *verts, const MATRIX *world
     if (!m || m->nverts > R3D_MAX_VERTS) return 0;
     CompMatrixLV(&s_view, (MATRIX *)world, &c);
     if (!sphere_in_view(c.t, m->radius)) return 0;
+    s_inside = sphere_inside(c.t, m->radius);
     SetRotMatrix(&c);
     SetTransMatrix(&c);
     transform(verts, 0, m->nverts);
@@ -933,6 +1000,7 @@ int r3d_draw_mesh_bones(const Mesh *m, const MATRIX *bones, const MATRIX *world)
     if (!m || !m->bones || m->nverts > R3D_MAX_VERTS) return 0;
     CompMatrixLV(&s_view, (MATRIX *)world, &vw);
     if (!sphere_in_view(vw.t, m->radius + (m->radius >> 1))) return 0;   /* Pose kann groesser sein */
+    s_inside = 0;                                                       /* darum immer je Flaeche pruefen */
     for (b = 0; b < m->nbones; b++) {
         CompMatrixLV(&vw, (MATRIX *)&bones[b], &c);
         SetRotMatrix(&c);

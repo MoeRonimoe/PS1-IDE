@@ -1,0 +1,6 @@
+# schrott materials
+newmtl a
+Kd 0.600 0.360 0.180
+
+newmtl b
+Kd 0.360 0.340 0.340

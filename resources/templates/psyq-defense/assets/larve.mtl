@@ -1,0 +1,15 @@
+# larve_04 materials
+newmtl panzer
+Kd 0.580 0.760 0.320
+
+newmtl panzer2
+Kd 0.440 0.600 0.240
+
+newmtl bauch
+Kd 0.300 0.360 0.200
+
+newmtl bein
+Kd 0.260 0.300 0.180
+
+newmtl auge
+Kd 1.000 1.000 0.600

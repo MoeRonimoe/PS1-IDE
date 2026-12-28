@@ -1,0 +1,9 @@
+# brocken materials
+newmtl a
+Kd 0.420 0.360 0.320
+
+newmtl b
+Kd 0.320 0.270 0.240
+
+newmtl c
+Kd 0.240 0.200 0.180

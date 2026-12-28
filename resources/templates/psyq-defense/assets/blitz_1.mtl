@@ -1,0 +1,15 @@
+# blitz_1 materials
+newmtl kupfer
+Kd 0.800 0.480 0.220
+
+newmtl kupfer2
+Kd 0.580 0.320 0.140
+
+newmtl dunkel
+Kd 0.200 0.200 0.240
+
+newmtl kugel
+Kd 0.580 0.720 1.000
+
+newmtl kugel2
+Kd 0.860 0.920 1.000

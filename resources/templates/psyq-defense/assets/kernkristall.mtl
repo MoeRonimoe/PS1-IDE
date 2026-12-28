@@ -1,0 +1,6 @@
+# kernkristall materials
+newmtl a
+Kd 0.360 0.860 1.000
+
+newmtl b
+Kd 0.750 0.970 1.000

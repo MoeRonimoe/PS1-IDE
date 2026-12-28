@@ -1,0 +1,15 @@
+# laser_2 materials
+newmtl weiss
+Kd 0.880 0.880 0.900
+
+newmtl grau
+Kd 0.620 0.630 0.660
+
+newmtl dunkel
+Kd 0.240 0.240 0.280
+
+newmtl rot
+Kd 0.860 0.160 0.120
+
+newmtl linse
+Kd 1.000 0.450 0.320

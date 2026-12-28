@@ -2673,6 +2673,344 @@ function pinPlunger() {
 }
 
 // ------------------------------------------------------------------------------------------
+// KERNWACHT (tower defense): tower base, four tower heads in three levels each, the scrap
+// beetles (walk cycles of 4 frames), the drone, the core with its crystal, the tunnel of the
+// spawn, rocks, a crystal cluster, scrap and the cursor. Scale 100: a tile of the board is 1.28;
+// front = -z (the game turns the models), heads stand on the base at y 0 (the base is 0.34 high).
+// ------------------------------------------------------------------------------------------
+
+const ngonXZ = (n, r, rot = 0, sx = 1, sz = 1) => Array.from({ length: n }, (_, i) => {
+  const a = rot + (i / n) * Math.PI * 2;
+  return [Math.cos(a) * r * sx, Math.sin(a) * r * sz];
+});
+
+/** a tube from a to b (n sides, radius r -> r2), caps optional */
+function tube(o, a, b, r, n, mat, capB = null, r2 = r) {
+  const ax = unit(sub(b, a));
+  let s = Math.abs(ax[1]) < 0.9 ? cross(ax, [0, 1, 0]) : cross(ax, [1, 0, 0]);
+  s = unit(s);
+  const f = cross(ax, s);
+  const ring = (c, rr) => Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    return add(c, add(mul(s, Math.cos(t) * rr), mul(f, Math.sin(t) * rr)));
+  });
+  const A = ring(a, r);
+  const B = ring(b, r2);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const mid = centroid([A[i], A[j], B[j], B[i]]);
+    const k = dot(sub(mid, a), ax);
+    o.poly([A[i], A[j], B[j], B[i]], { inside: add(a, mul(ax, k)), mat });
+  }
+  if (capB) o.poly(B, { inside: a, mat: capB });
+}
+
+function tdBase() {
+  const o = new Obj('sockel').material('stahl', [0.42, 0.44, 0.48]).material('stahl2', [0.3, 0.32, 0.35])
+    .material('platte', [0.55, 0.57, 0.6]).material('gelb', [0.9, 0.7, 0.12]).material('dunkel', [0.16, 0.16, 0.18]);
+  // square steps: the base stands under every tower, 30 of them cost a lot of faces
+  const low = ngonXZ(4, 0.62, Math.PI / 4);
+  for (let i = 0; i < 4; i++) {
+    const p = low[i];
+    const q = low[(i + 1) % 4];
+    o.poly([[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0] * 0.92, 0.2, q[1] * 0.92], [p[0] * 0.92, 0.2, p[1] * 0.92]], { inside: [0, 0.1, 0], mat: i % 2 ? 'stahl' : 'stahl2' });
+  }
+  o.poly(low.map(([x, z]) => [x * 0.92, 0.2, z * 0.92]), { inside: [0, 0, 0], mat: 'platte' });
+  // the upper step: four sides with the warning colours, the head stands on it
+  const up = ngonXZ(4, 0.36, Math.PI / 4);
+  for (let i = 0; i < 4; i++) {
+    const p = up[i];
+    const q = up[(i + 1) % 4];
+    o.poly([[p[0], 0.2, p[1]], [q[0], 0.2, q[1]], [q[0], 0.34, q[1]], [p[0], 0.34, p[1]]], { inside: [0, 0.27, 0], mat: i % 2 ? 'gelb' : 'dunkel' });
+  }
+  o.poly(up.map(([x, z]) => [x, 0.34, z]), { inside: [0, 0, 0], mat: 'stahl2' });
+  return o;
+}
+
+/** Pulslaser: a white turret with one, two or three barrels to the front */
+function tdLaser(level) {
+  const o = new Obj('laser_' + level).material('weiss', [0.88, 0.88, 0.9]).material('grau', [0.62, 0.63, 0.66]).material('dunkel', [0.24, 0.24, 0.28])
+    .material('rot', [0.86, 0.16, 0.12]).material('linse', [1, 0.45, 0.32]);
+  const w = 0.3 + level * 0.04;
+  blk(o, [0, 0.1, 0.03], [w, 0.18, 0.4], { top: 'weiss', front: 'grau', back: 'grau', left: 'weiss', right: 'weiss' }, { taper: [0.8, 0.85] });
+  box(o, [0, 0.192, 0.05], [0.1, 0.012, 0.26], { top: 'rot' });
+  const xs = level === 1 ? [0] : level === 2 ? [-0.075, 0.075] : [-0.1, 0, 0.1];
+  xs.forEach((x, i) => {
+    const y = level === 3 && i === 1 ? 0.15 : 0.11;
+    blk(o, [x, y, -0.33], [0.06, 0.06, 0.34], { top: 'dunkel', left: 'dunkel', right: 'dunkel' });
+    box(o, [x, y, -0.51], [0.075, 0.075, 0.04], { top: 'rot', front: 'linse' });
+  });
+  if (level >= 2) for (const s of [-1, 1]) blk(o, [s * (w / 2 + 0.01), 0.12, 0.08], [0.03, 0.12, 0.22], { top: 'rot', left: 'rot', right: 'rot' });
+  if (level === 3) blk(o, [0, 0.24, 0.12], [0.16, 0.08, 0.16], { top: 'weiss', front: 'grau', left: 'grau', right: 'grau', back: 'grau' }, { taper: [0.7, 0.7] });
+  return o;
+}
+
+/** Moerser: an olive turret with a steep tube (two at level 3) */
+function tdMortar(level) {
+  const o = new Obj('moerser_' + level).material('oliv', [0.42, 0.48, 0.28]).material('oliv2', [0.3, 0.35, 0.2]).material('metall', [0.36, 0.36, 0.38])
+    .material('loch', [0.05, 0.05, 0.05]).material('gelb', [0.85, 0.68, 0.14]);
+  const r = 0.22 + level * 0.025;
+  prismXZ(o, ngonXZ(6, r, Math.PI / 6), 0, 0.16, 'oliv2', 'oliv');
+  const tubes = level === 3 ? [-0.1, 0.1] : [0];
+  const tr = level === 1 ? 0.075 : level === 2 ? 0.09 : 0.075;
+  for (const x of tubes) {
+    tube(o, [x, 0.1, 0.08], [x, 0.44, -0.18], tr, 6, 'metall', 'loch', tr * 1.1);
+    if (level === 2) tube(o, [x, 0.32, -0.09], [x, 0.37, -0.13], tr * 1.25, 6, 'gelb');
+  }
+  if (level >= 2) for (const s of [-1, 1]) blk(o, [s * (r + 0.02), 0.1, 0.02], [0.04, 0.16, 0.26], { top: 'oliv', left: 'oliv2', right: 'oliv2' }, { taper: [1, 0.7] });
+  if (level === 3) blk(o, [0, 0.2, 0.2], [0.2, 0.1, 0.12], { top: 'gelb', back: 'oliv2', left: 'oliv2', right: 'oliv2' });
+  return o;
+}
+
+/** Kryofeld: prongs around a floating ice crystal (gets bigger, ring at level 3) */
+function tdCryo(level) {
+  const o = new Obj('kryo_' + level).material('weiss', [0.82, 0.86, 0.9]).material('metall', [0.4, 0.44, 0.52])
+    .material('eis', [0.5, 0.82, 1]).material('eis2', [0.78, 0.95, 1]);
+  prismXZ(o, ngonXZ(6, 0.17), 0, 0.12, 'metall', 'weiss');
+  const n = level === 1 ? 3 : 4;
+  const h = 0.38 + level * 0.04;
+  // prongs: three-sided spikes leaning out
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.PI / 4;
+    const tip = [Math.cos(a) * 0.24, h, Math.sin(a) * 0.24];
+    const base = ngonXZ(3, 0.045, a).map(([x, z]) => [Math.cos(a) * 0.12 + x, 0.1, Math.sin(a) * 0.12 + z]);
+    for (let k = 0; k < 3; k++) o.poly([base[k], base[(k + 1) % 3], tip], { inside: [Math.cos(a) * 0.15, h * 0.4, Math.sin(a) * 0.15], mat: k ? 'weiss' : 'eis2' });
+  }
+  if (level === 3) prismXZ(o, ngonXZ(6, 0.25, Math.PI / 6), h - 0.03, h, 'metall', 'eis');
+  const cr = 0.08 + level * 0.025;
+  bipyr(o, [0, h + 0.06, 0], cr, cr * 1.7, cr * 1.3, level === 1 ? 4 : 6, 'eis', 'eis2');
+  return o;
+}
+
+/** Blitzspule: a copper coil with rings and an orb on top */
+function tdTesla(level) {
+  const o = new Obj('blitz_' + level).material('kupfer', [0.8, 0.48, 0.22]).material('kupfer2', [0.58, 0.32, 0.14]).material('dunkel', [0.2, 0.2, 0.24])
+    .material('kugel', [0.58, 0.72, 1]).material('kugel2', [0.86, 0.92, 1]);
+  const top = 0.42 + level * 0.04;
+  cylinder(o, [0, top / 2, 0], 0.12, top, 6, 'y', 'dunkel', null, 0.07);
+  const rings = level === 1 ? 2 : 3;
+  for (let i = 0; i < rings; i++) {
+    const y = 0.12 + (i * (top - 0.18)) / rings;
+    const r = 0.21 - i * 0.03 + level * 0.01;
+    prismXZ(o, ngonXZ(6, r, i * 0.5), y, y + 0.04, 'kupfer2', 'kupfer');
+  }
+  if (level === 3) for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const tip = [Math.cos(a) * 0.26, top + 0.06, Math.sin(a) * 0.26];
+    const base = ngonXZ(3, 0.03, a).map(([x, z]) => [Math.cos(a) * 0.07 + x, top - 0.1, Math.sin(a) * 0.07 + z]);
+    for (let k = 0; k < 3; k++) o.poly([base[k], base[(k + 1) % 3], tip], { inside: [Math.cos(a) * 0.1, top - 0.06, Math.sin(a) * 0.1], mat: k ? 'kupfer' : 'kugel2' });
+  }
+  const r = 0.09 + level * 0.02;
+  bipyr(o, [0, top + r, 0], r, r, r, 4, 'kugel', 'kugel2');
+  return o;
+}
+
+/**
+ * A scrap beetle: an oval shell (cone over a ring), the darker body below, a head with glowing
+ * eyes and six legs as flat fins (seen from both sides). The legs walk in a tripod gait:
+ * frame f of `frames`.
+ */
+function tdBug(name, c, f, frames) {
+  const o = new Obj(`${name}_${String(f + 1).padStart(2, '0')}`)
+    .material('panzer', c.shell).material('panzer2', c.shell2).material('bauch', c.belly).material('bein', c.leg).material('auge', c.eye);
+  if (c.extra) o.material('extra', c.extra);
+  o.mtlName = name;
+  const { L, W, H, y0 } = c;
+  const n = c.n || 6;
+  const yr = y0 + H * 0.4;
+  o.scope = 'body';
+  const ring = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + Math.PI / n;
+    return [Math.cos(a) * W / 2, yr, Math.sin(a) * L / 2];
+  });
+  const low = ring.map(([x, , z]) => [x * 0.72, y0, z * 0.72]);
+  const apex = [0, y0 + H, L * 0.1];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([ring[i], ring[j], apex], { inside: [0, yr, 0], mat: i % 2 ? 'panzer' : 'panzer2' });
+    o.poly([low[i], low[j], ring[j], ring[i]], { inside: [0, (yr + y0) / 2, 0], mat: 'bauch' });
+  }
+  if (c.plates) {
+    // armour: a second, smaller shell on top
+    o.scope = 'plates';
+    const r2 = ring.map(([x, , z]) => [x * 0.7, y0 + H * 0.78, z * 0.7 + L * 0.06]);
+    const ap2 = [0, y0 + H * 1.12, L * 0.12];
+    for (let i = 0; i < n; i++) o.poly([r2[i], r2[(i + 1) % n], ap2], { inside: [0, y0 + H * 0.8, L * 0.08], mat: i % 2 ? 'extra' : 'panzer2' });
+  }
+  if (c.eggs) {
+    o.scope = 'eggs';
+    for (const s of [-1, 1]) bipyr(o, [s * W * 0.2, y0 + H * 0.82, L * 0.18], W * 0.13, W * 0.13, 0, 4, 'extra', 'extra');
+  }
+  // head with eyes
+  o.scope = 'head';
+  const hl = L * 0.26;
+  const hz = -L / 2 + hl * 0.2;
+  blk(o, [0, yr, hz], [W * 0.46, H * 0.42, hl], { top: 'panzer2', front: 'bauch', left: 'bauch', right: 'bauch' });
+  const ex = W * 0.12;
+  for (const s of (c.eyes4 ? [-1.6, -0.55, 0.55, 1.6] : [-1, 1])) box(o, [s * ex, yr + H * 0.06, hz - hl / 2 - 0.004], [W * 0.08, H * 0.12, 0.01], { front: 'auge' });
+  if (c.claws) {
+    o.scope = 'claws';
+    const swing = Math.sin((f / frames) * Math.PI * 2) * 0.05;
+    for (const s of [-1, 1]) {
+      const b = [s * W * 0.2, yr - H * 0.05, hz - hl / 2];
+      const m = [s * (W * 0.34), yr - H * 0.02, hz - hl / 2 - L * 0.22];
+      const t = [s * (W * 0.12 - swing), yr - H * 0.04, hz - hl / 2 - L * 0.36];
+      limb(o, b, m, W * 0.1, H * 0.16, { side: 'extra', b: 'extra' }, { side: [0, 1, 0] });
+      limb(o, m, t, W * 0.08, H * 0.12, { side: 'extra', b: 'bein' }, { side: [0, 1, 0], taper: 0.4 });
+    }
+  }
+  // legs: hip on the side of the body, knee up and out, foot on the ground
+  const legs = c.legs || 3;
+  for (let i = 0; i < legs; i++) {
+    const zi = (-0.32 + (0.64 * i) / Math.max(1, legs - 1)) * L;
+    for (const s of [-1, 1]) {
+      o.scope = `leg${i}${s}`;
+      const group = (i + (s > 0 ? 1 : 0)) % 2;
+      const ph = (f / frames) * Math.PI * 2 + group * Math.PI;
+      const swing = Math.sin(ph) * c.stride;
+      const lift = Math.max(0, Math.cos(ph)) * c.stride * 0.7;
+      const reach = c.reach || 0.16;
+      const hip = [s * W * 0.32, yr, zi];
+      const knee = [s * (W * 0.5 + reach * 0.6), yr + H * 0.3, zi + swing * 0.5];
+      const foot = [s * (W * 0.5 + reach), lift, zi + swing];
+      o.poly([hip, knee, foot], { mat: 'bein' });
+      o.poly([foot, knee, hip], { mat: 'bein' });
+    }
+  }
+  return o;
+}
+
+const BUGS = {
+  krabbler: { L: 0.5, W: 0.38, H: 0.26, y0: 0.07, stride: 0.07, shell: [0.74, 0.4, 0.16], shell2: [0.56, 0.28, 0.12], belly: [0.25, 0.21, 0.18], leg: [0.2, 0.18, 0.17], eye: [1, 0.86, 0.2] },
+  flitzer: { L: 0.42, W: 0.26, H: 0.17, y0: 0.09, stride: 0.09, reach: 0.2, shell: [0.92, 0.78, 0.16], shell2: [0.22, 0.22, 0.22], belly: [0.2, 0.2, 0.2], leg: [0.16, 0.16, 0.16], eye: [0.4, 1, 0.45] },
+  panzer: { L: 0.66, W: 0.54, H: 0.34, y0: 0.07, stride: 0.06, plates: true, shell: [0.52, 0.56, 0.6], shell2: [0.38, 0.42, 0.46], belly: [0.22, 0.23, 0.25], leg: [0.2, 0.2, 0.22], eye: [1, 0.32, 0.2], extra: [0.72, 0.74, 0.76] },
+  mutter: { L: 0.66, W: 0.5, H: 0.32, y0: 0.07, stride: 0.06, eggs: true, shell: [0.52, 0.26, 0.54], shell2: [0.38, 0.17, 0.4], belly: [0.22, 0.16, 0.22], leg: [0.2, 0.16, 0.2], eye: [1, 0.9, 0.4], extra: [0.62, 0.86, 0.3] },
+  larve: { L: 0.26, W: 0.18, H: 0.12, y0: 0.04, n: 6, legs: 2, stride: 0.05, reach: 0.08, shell: [0.58, 0.76, 0.32], shell2: [0.44, 0.6, 0.24], belly: [0.3, 0.36, 0.2], leg: [0.26, 0.3, 0.18], eye: [1, 1, 0.6] },
+  brecher: { L: 1.0, W: 0.82, H: 0.52, y0: 0.12, n: 8, stride: 0.1, reach: 0.26, claws: true, eyes4: true, plates: true, shell: [0.46, 0.11, 0.09], shell2: [0.26, 0.08, 0.08], belly: [0.16, 0.12, 0.12], leg: [0.14, 0.12, 0.12], eye: [1, 0.35, 0.1], extra: [0.72, 0.72, 0.74] },
+};
+
+/** the drone: a hexagonal disc with a glowing eye and four rotors (2 frames: blades turned) */
+function tdDrone(f) {
+  const o = new Obj(`drohne_${String(f + 1).padStart(2, '0')}`).material('koerper', [0.3, 0.34, 0.4]).material('deckel', [0.52, 0.58, 0.64])
+    .material('dunkel', [0.14, 0.14, 0.16]).material('auge', [0.3, 0.92, 1]).material('blatt', [0.62, 0.64, 0.68]);
+  o.mtlName = 'drohne';
+  o.scope = 'body';
+  const hex = ngonXZ(6, 0.2, Math.PI / 6, 1, 1.2);
+  prismXZ(o, hex, -0.06, 0.04, 'koerper', null);
+  const top = hex.map(([x, z]) => [x, 0.04, z]);
+  for (let i = 0; i < 6; i++) o.poly([top[i], top[(i + 1) % 6], [0, 0.11, 0.02]], { inside: [0, 0, 0], mat: i % 2 ? 'deckel' : 'koerper' });
+  box(o, [0, -0.0, -0.245], [0.1, 0.05, 0.02], { front: 'auge' });
+  cone(o, [0, -0.06, 0], 0.12, -0.08, 4, 'dunkel', null);
+  for (let k = 0; k < 4; k++) {
+    o.scope = 'arm' + k;
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    const p = [Math.cos(a) * 0.32, 0.02, Math.sin(a) * 0.32];
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    o.poly([[ca * 0.14 - sa * 0.02, 0.03, sa * 0.14 + ca * 0.02], [ca * 0.14 + sa * 0.02, 0.03, sa * 0.14 - ca * 0.02], [p[0] + sa * 0.02, 0.03, p[2] - ca * 0.02], [p[0] - sa * 0.02, 0.03, p[2] + ca * 0.02]], { inside: [0, -1, 0], mat: 'dunkel' });
+
+    o.scope = 'rotor' + k;
+    const b = (f * Math.PI) / 4 + k;
+    const d = [Math.cos(b) * 0.14, 0, Math.sin(b) * 0.14];
+    const e = [-Math.sin(b) * 0.025, 0, Math.cos(b) * 0.025];
+    const P = (u, v) => [p[0] + d[0] * u + e[0] * v, 0.05, p[2] + d[2] * u + e[2] * v];
+    o.poly([P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], { inside: [p[0], 0, p[2]], mat: 'blatt' });
+  }
+  return o;
+}
+
+/** the core: an octagonal platform with four pylons; the crystal (separate) floats between them */
+function tdCore() {
+  const o = new Obj('reaktor').material('stahl', [0.36, 0.38, 0.44]).material('stahl2', [0.26, 0.28, 0.32]).material('platte', [0.5, 0.53, 0.58])
+    .material('licht', [0.4, 0.9, 1]).material('gelb', [0.9, 0.7, 0.12]);
+  const oct = ngonXZ(8, 0.6, Math.PI / 8);
+  for (let i = 0; i < 8; i++) {
+    const p = oct[i];
+    const q = oct[(i + 1) % 8];
+    o.poly([[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0] * 0.9, 0.16, q[1] * 0.9], [p[0] * 0.9, 0.16, p[1] * 0.9]], { inside: [0, 0.08, 0], mat: i % 2 ? 'stahl' : 'gelb' });
+  }
+  o.poly(oct.map(([x, z]) => [x * 0.9, 0.16, z * 0.9]), { inside: [0, 0, 0], mat: 'platte' });
+  prismXZ(o, ngonXZ(8, 0.26, Math.PI / 8), 0.16, 0.22, 'stahl2', 'licht');
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2;
+    const p0 = [Math.cos(a) * 0.44, 0.16, Math.sin(a) * 0.44];
+    const p1 = [Math.cos(a) * 0.24, 0.92, Math.sin(a) * 0.24];
+    limb(o, p0, p1, 0.09, 0.09, { side: k % 2 ? 'stahl' : 'stahl2', b: 'licht' }, { side: [-Math.sin(a), 0, Math.cos(a)], taper: 0.6 });
+  }
+  return o;
+}
+
+function tdCrystal() {
+  const o = new Obj('kernkristall').material('a', [0.36, 0.86, 1]).material('b', [0.75, 0.97, 1]);
+  bipyr(o, [0, 0, 0], 0.17, 0.3, 0.24, 6, 'a', 'b');
+  return o;
+}
+
+/** the tunnel where the beetles come out: rock pillars, a steel lintel with lamps, darkness behind */
+function tdTunnel() {
+  const o = new Obj('tunnel').material('fels', [0.36, 0.31, 0.28]).material('fels2', [0.27, 0.23, 0.21]).material('stahl', [0.4, 0.42, 0.46])
+    .material('schwarz', [0.02, 0.02, 0.03]).material('lampe', [1, 0.3, 0.1]).material('gelb', [0.9, 0.7, 0.12]);
+  for (const s of [-1, 1]) blk(o, [s * 0.5, 0.42, 0.06], [0.3, 0.84, 1.1], { top: 'fels', front: 'fels2', left: 'fels', right: 'fels', back: 'fels2' }, { taper: [0.75, 0.85] });
+  blk(o, [0, 0.82, 0.06], [1.28, 0.22, 1.1], { top: 'fels', front: 'fels2', back: 'fels2', left: 'fels2', right: 'fels2' }, { taper: [0.9, 0.85] });
+  box(o, [0, 0.66, -0.47], [0.72, 0.1, 0.06], { front: 'gelb', bottom: 'stahl' });
+  for (const s of [-1, 1]) box(o, [s * 0.26, 0.66, -0.505], [0.08, 0.05, 0.01], { front: 'lampe' });
+  o.poly([[-0.36, 0, 0.5], [0.36, 0, 0.5], [0.36, 0.72, 0.5], [-0.36, 0.72, 0.5]], { inside: [0, 0.4, 1], mat: 'schwarz' });
+  o.poly([[-0.36, 0.005, -0.4], [0.36, 0.005, -0.4], [0.36, 0.005, 0.5], [-0.36, 0.005, 0.5]], { inside: [0, -1, 0], mat: 'schwarz' });
+  return o;
+}
+
+/** a lump of rock for the raised tiles */
+function tdRock() {
+  const o = new Obj('brocken').material('a', [0.42, 0.36, 0.32]).material('b', [0.32, 0.27, 0.24]).material('c', [0.24, 0.2, 0.18]);
+  const n = 6;
+  const ring = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const r = 0.3 + hash3(i, 7) * 0.12;
+    return [Math.cos(a) * r, 0.1 + hash3(i, 9) * 0.06, Math.sin(a) * r];
+  });
+  const base = ring.map(([x, , z]) => [x * 1.15, 0, z * 1.15]);
+  const apex = [0.05, 0.42, -0.04];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([ring[i], ring[j], apex], { inside: [0, 0.15, 0], mat: i % 2 ? 'a' : 'b' });
+    o.poly([base[i], base[j], ring[j], ring[i]], { inside: [0, 0.05, 0], mat: 'c' });
+  }
+  return o;
+}
+
+/** violet crystals growing out of the rock */
+function tdCrystals() {
+  const o = new Obj('kristalle').material('a', [0.72, 0.42, 1]).material('b', [0.5, 0.26, 0.84]).material('fuss', [0.3, 0.25, 0.24]);
+  const spikes = [[0, 0, 0.16, 0.62, 0], [0.22, -0.12, 0.11, 0.4, 0.4], [-0.2, 0.14, 0.12, 0.46, -0.35], [0.1, 0.24, 0.08, 0.3, 0.2]];
+  for (const [x, z, r, h, lean] of spikes) {
+    const apex = [x + lean * 0.2, h, z - lean * 0.1];
+    const base = ngonXZ(4, r, lean).map(([px, pz]) => [x + px, 0, z + pz]);
+    for (let i = 0; i < 4; i++) o.poly([base[i], base[(i + 1) % 4], apex], { inside: [x, h * 0.3, z], mat: i % 2 ? 'a' : 'b' });
+  }
+  return o;
+}
+
+/** a bent piece of scrap that flies away when a beetle falls apart (seen from both sides) */
+function tdScrap() {
+  const o = new Obj('schrott').material('a', [0.6, 0.36, 0.18]).material('b', [0.36, 0.34, 0.34]);
+  const q1 = [[-0.1, 0, -0.08], [0.08, 0, -0.09], [0.09, 0.03, 0.05], [-0.09, 0.04, 0.06]];
+  const q2 = [[-0.09, 0.04, 0.06], [0.09, 0.03, 0.05], [0.06, 0.13, 0.11], [-0.06, 0.12, 0.12]];
+  for (const [q, m] of [[q1, 'a'], [q2, 'b']]) {
+    o.poly(q, { mat: m });
+    o.poly(q.slice().reverse(), { mat: m });
+  }
+  return o;
+}
+
+/** the cursor: a golden pyramid pointing down */
+function tdCursor() {
+  const o = new Obj('markierung').material('a', [1, 0.8, 0.2]).material('b', [0.8, 0.56, 0.1]);
+  pyramid(o, [0, 0.3, 0], 0.22, 0.22, -0.3, 'a', 'b');
+  o.poly([[-0.11, 0.3, -0.11], [0.11, 0.3, -0.11], [0.11, 0.3, 0.11], [-0.11, 0.3, 0.11]], { inside: [0, 0, 0], mat: 'a' });
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -2897,6 +3235,29 @@ const MODELS = {
   stundenzeiger: () => pinHand('stundenzeiger', 0.3, 0.07, [0.12, 0.1, 0.08]),
   minutenzeiger: () => pinHand('minutenzeiger', 0.4, 0.04, [0.7, 0.16, 0.12]),
   stoessel: pinPlunger,
+  // KERNWACHT (tower defense): base, heads in three levels, beetles (4 frames), drone, core, scenery
+  sockel: tdBase,
+  laser_1: () => tdLaser(1),
+  laser_2: () => tdLaser(2),
+  laser_3: () => tdLaser(3),
+  moerser_1: () => tdMortar(1),
+  moerser_2: () => tdMortar(2),
+  moerser_3: () => tdMortar(3),
+  kryo_1: () => tdCryo(1),
+  kryo_2: () => tdCryo(2),
+  kryo_3: () => tdCryo(3),
+  blitz_1: () => tdTesla(1),
+  blitz_2: () => tdTesla(2),
+  blitz_3: () => tdTesla(3),
+  ...Object.fromEntries(Object.entries(BUGS).map(([n, c]) => [n, () => Array.from({ length: 4 }, (_, f) => tdBug(n, c, f, 4))])),
+  drohne: () => [tdDrone(0), tdDrone(1)],
+  reaktor: tdCore,
+  kernkristall: tdCrystal,
+  tunnel: tdTunnel,
+  brocken: tdRock,
+  kristalle: tdCrystals,
+  schrott: tdScrap,
+  markierung: tdCursor,
 };
 
 const outDir = process.argv[2];

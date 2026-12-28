@@ -64,6 +64,11 @@ int      gfx_frame_vblanks(void);
 /* Speicher fuer ein Primitive dieses Frames. Liefert 0, wenn der Puffer voll ist
    (dann das Primitive einfach weglassen). */
 void    *gfx_alloc(int size);
+/* Fuer schnelle Zeichenschleifen (r3d): den freien Rest des Puffers holen, selbst
+   hineinschreiben (Groessen in ganzen Woertern) und danach mit gfx_prim_commit das neue
+   Ende melden. Dazwischen kein gfx_alloc aufrufen. Spart je Primitive einen Aufruf. */
+char    *gfx_prim_free(char **end);
+void     gfx_prim_commit(char *next);
 int      gfx_prim_used(void);       /* belegte Bytes im aktuellen Frame        */
 int      gfx_prim_overflow(void);   /* Anzahl abgewiesener gfx_alloc im letzten Frame */
 

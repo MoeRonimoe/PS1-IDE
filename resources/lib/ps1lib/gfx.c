@@ -137,6 +137,17 @@ void *gfx_alloc(int size)
     return p;
 }
 
+char *gfx_prim_free(char **end)
+{
+    *end = s_prim[s_db] + GFX_PRIMBUF_SIZE;
+    return s_next;
+}
+
+void gfx_prim_commit(char *next)
+{
+    s_next = next;
+}
+
 int gfx_prim_used(void)
 {
     return s_next - s_prim[s_db];

@@ -1,0 +1,15 @@
+# drohne_02 materials
+newmtl koerper
+Kd 0.300 0.340 0.400
+
+newmtl deckel
+Kd 0.520 0.580 0.640
+
+newmtl dunkel
+Kd 0.140 0.140 0.160
+
+newmtl auge
+Kd 0.300 0.920 1.000
+
+newmtl blatt
+Kd 0.620 0.640 0.680

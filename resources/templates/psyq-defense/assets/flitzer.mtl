@@ -1,0 +1,15 @@
+# flitzer_04 materials
+newmtl panzer
+Kd 0.920 0.780 0.160
+
+newmtl panzer2
+Kd 0.220 0.220 0.220
+
+newmtl bauch
+Kd 0.200 0.200 0.200
+
+newmtl bein
+Kd 0.160 0.160 0.160
+
+newmtl auge
+Kd 0.400 1.000 0.450

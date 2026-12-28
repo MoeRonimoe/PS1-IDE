@@ -1,0 +1,931 @@
+{
+  "assets": [
+    {
+      "id": "logo",
+      "type": "tim",
+      "source": "assets/logo.png",
+      "embed": true,
+      "disc": false,
+      "discName": "LOGO.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "icon",
+      "type": "tim",
+      "source": "assets/icon.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ICON.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "puff",
+      "type": "tim",
+      "source": "assets/puff.png",
+      "embed": true,
+      "disc": false,
+      "discName": "PUFF.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "glow",
+      "type": "tim",
+      "source": "assets/glow.png",
+      "embed": true,
+      "disc": false,
+      "discName": "GLOW.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": true,
+        "dither": false
+      }
+    },
+    {
+      "id": "ziffern",
+      "type": "tim",
+      "source": "assets/ziffern.png",
+      "embed": true,
+      "disc": false,
+      "discName": "ZIFFERN.TIM",
+      "options": {
+        "bpp": 4,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "symbole",
+      "type": "tim",
+      "source": "assets/symbole.png",
+      "embed": true,
+      "disc": false,
+      "discName": "SYMBOLE.TIM",
+      "options": {
+        "bpp": 8,
+        "placement": "auto",
+        "transparency": "alpha",
+        "semiTransparent": false,
+        "dither": false
+      }
+    },
+    {
+      "id": "sockel",
+      "type": "mesh",
+      "source": "assets/sockel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "SOCKEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "laser_1",
+      "type": "mesh",
+      "source": "assets/laser_1.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LASER1.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "laser_2",
+      "type": "mesh",
+      "source": "assets/laser_2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LASER2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "laser_3",
+      "type": "mesh",
+      "source": "assets/laser_3.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LASER3.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "moerser_1",
+      "type": "mesh",
+      "source": "assets/moerser_1.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MOERSER1.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "moerser_2",
+      "type": "mesh",
+      "source": "assets/moerser_2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MOERSER2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "moerser_3",
+      "type": "mesh",
+      "source": "assets/moerser_3.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MOERSER3.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kryo_1",
+      "type": "mesh",
+      "source": "assets/kryo_1.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRYO1.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kryo_2",
+      "type": "mesh",
+      "source": "assets/kryo_2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRYO2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kryo_3",
+      "type": "mesh",
+      "source": "assets/kryo_3.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRYO3.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "blitz_1",
+      "type": "mesh",
+      "source": "assets/blitz_1.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BLITZ1.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "blitz_2",
+      "type": "mesh",
+      "source": "assets/blitz_2.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BLITZ2.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "blitz_3",
+      "type": "mesh",
+      "source": "assets/blitz_3.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BLITZ3.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "krabbler",
+      "type": "mesh",
+      "source": "assets/krabbler_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRABBLER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "flitzer",
+      "type": "mesh",
+      "source": "assets/flitzer_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "FLITZER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "panzer",
+      "type": "mesh",
+      "source": "assets/panzer_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "PANZER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "drohne",
+      "type": "mesh",
+      "source": "assets/drohne_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "DROHNE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "mutter",
+      "type": "mesh",
+      "source": "assets/mutter_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MUTTER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "larve",
+      "type": "mesh",
+      "source": "assets/larve_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "LARVE.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "brecher",
+      "type": "mesh",
+      "source": "assets/brecher_01.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BRECHER.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "sequence",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "reaktor",
+      "type": "mesh",
+      "source": "assets/reaktor.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "REAKTOR.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kernkristall",
+      "type": "mesh",
+      "source": "assets/kernkristall.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KERNKRIS.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "tunnel",
+      "type": "mesh",
+      "source": "assets/tunnel.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "TUNNEL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "brocken",
+      "type": "mesh",
+      "source": "assets/brocken.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "BROCKEN.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "kristalle",
+      "type": "mesh",
+      "source": "assets/kristalle.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "KRISTALL.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "schrott",
+      "type": "mesh",
+      "source": "assets/schrott.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "SCHROTT.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "markierung",
+      "type": "mesh",
+      "source": "assets/markierung.obj",
+      "embed": true,
+      "disc": false,
+      "discName": "MARKIERU.PSM",
+      "options": {
+        "scale": 100,
+        "axis": "y-up",
+        "origin": "keep",
+        "texture": "",
+        "lighting": "baked",
+        "shading": "flat",
+        "ambient": 45,
+        "doubleSided": false,
+        "bones": false,
+        "frames": "none",
+        "subdivide": 0
+      }
+    },
+    {
+      "id": "laser",
+      "type": "vag",
+      "source": "assets/laser.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "LASER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "moerser",
+      "type": "vag",
+      "source": "assets/moerser.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MOERSER.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "explosion",
+      "type": "vag",
+      "source": "assets/explosion.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "EXPLOSIO.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "kryo",
+      "type": "vag",
+      "source": "assets/kryo.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KRYO.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "blitz",
+      "type": "vag",
+      "source": "assets/blitz.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BLITZ.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "zerfall",
+      "type": "vag",
+      "source": "assets/zerfall.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "ZERFALL.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "kern",
+      "type": "vag",
+      "source": "assets/kern.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "KERN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "bauen",
+      "type": "vag",
+      "source": "assets/bauen.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BAUEN.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "aufruesten",
+      "type": "vag",
+      "source": "assets/aufruesten.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "AUFRUEST.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "verkaufen",
+      "type": "vag",
+      "source": "assets/verkaufen.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "VERKAUFE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "geld",
+      "type": "vag",
+      "source": "assets/geld.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "GELD.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "welle",
+      "type": "vag",
+      "source": "assets/welle.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "WELLE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "boss",
+      "type": "vag",
+      "source": "assets/boss.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "BOSS.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "sieg",
+      "type": "vag",
+      "source": "assets/sieg.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "SIEG.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "niederlage",
+      "type": "vag",
+      "source": "assets/niederlage.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "NIEDERLA.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_move",
+      "type": "vag",
+      "source": "assets/menu_move.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENUMOVE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_select",
+      "type": "vag",
+      "source": "assets/menu_select.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENUSELE.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "menu_back",
+      "type": "vag",
+      "source": "assets/menu_back.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "MENUBACK.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "deny",
+      "type": "vag",
+      "source": "assets/deny.wav",
+      "embed": true,
+      "disc": false,
+      "discName": "DENY.VAG",
+      "options": {
+        "rate": 22050,
+        "loop": false
+      }
+    },
+    {
+      "id": "titel",
+      "type": "xa",
+      "source": "assets/titel.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "TITEL.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "kampf",
+      "type": "xa",
+      "source": "assets/kampf.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "KAMPF.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    },
+    {
+      "id": "endkampf",
+      "type": "xa",
+      "source": "assets/endkampf.ogg",
+      "embed": false,
+      "disc": true,
+      "discName": "ENDKAMPF.XA",
+      "options": {
+        "rate": 37800,
+        "channels": 1,
+        "file": 1,
+        "channel": 0
+      }
+    }
+  ]
+}

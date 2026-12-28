@@ -1,0 +1,18 @@
+# brecher_04 materials
+newmtl panzer
+Kd 0.460 0.110 0.090
+
+newmtl panzer2
+Kd 0.260 0.080 0.080
+
+newmtl bauch
+Kd 0.160 0.120 0.120
+
+newmtl bein
+Kd 0.140 0.120 0.120
+
+newmtl auge
+Kd 1.000 0.350 0.100
+
+newmtl extra
+Kd 0.720 0.720 0.740

@@ -17,6 +17,7 @@ Rundenkampf-RPG (eine Gruppe aus drei Helden gegen Monster, Zugreihenfolge nach 
 Action-Adventure (ein Tempel aus neun Räumen in 3D, Schwert, Rolle und Feuerball, Rätsel, Schlüssel und ein Endgegner),
 Minigolf (neun Bahnen in 3D mit Hängen, Windmühle, Kreiseln und Schanze, Ballphysik in Festkomma, bis zu vier Spieler),
 Flipper (ein Tisch in 3D im Inneren einer Uhr mit Rampe, Fallzielen, Kuckucksuhr und Multiball, Bestenliste mit Namen),
+Tower Defense (Käferwellen auf einem Asteroiden in 3D, vier Turmarten in drei Stufen, drei Karten mit Sternen auf der Memory Card),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -291,6 +292,20 @@ und der Bonus-Multiplikator (`ps1pintargets`), eine Drahtrampe auf einer Catmull
 eigener 5 × 7-Schrift (`ps1pindmd`) sowie Bonus am Kugelende und Bestenliste mit Namen (`ps1pinbonus`)
 auf. Die Zusätze melden sich mit `pin_addon()` an (Haken für Treffer, Kontakte, Schritte, Zeichnen,
 Kugelverlust und Spielende); `pinEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
+## Tower Defense: Karten, Wellen und Türme
+
+Die Vorlage „Tower Defense (3D)“ (KERNWACHT) beschreibt ihre drei Karten in `src/main.c` unter „Karten“:
+je zwölf Zeilen Text mit einer Legende (`.` Bauplatte, `=` Weg, `S`/`T` Tunnel, `K` Kern, `#` Fels,
+`^` hoher Fels, `*` Kristalle), dazu die Wellen als kurze Texte wie `"6K - 2P"` (Anzahl und Art, `-` ist
+eine Pause von zwei Sekunden), das Startgeld und wie stark die Lebenspunkte der Gegner von Welle zu Welle
+steigen. Beim Laden entstehen daraus das Spielfeld als ein Mesh mit Wänden zwischen den Höhen und die Wege:
+Eine Breitensuche vom Kern aus gibt jedem Wegfeld seinen Abstand, und jeder Käfer geht zum Nachbarn mit
+dem kleineren Abstand. So treffen sich auch zwei Eingänge. Die Turmarten (Kosten, Reichweite, Schaden und
+Nachladen je Stufe) stehen in `tkinds[]`, die Gegner (Lebenspunkte, Tempo, Panzerung, Kopfgeld, Schaden am
+Kern, fliegt oder nicht) in `ekinds[]`. Modelle kommen aus `tools/gen-assets/models.js` (`sockel`,
+`laser_1` … `blitz_3`, die Käfer mit vier Bildern Laufanimation, `drohne`, `reaktor` …), Logo, Ziffern und
+Symbole aus `tools/gen-assets/defense-art.js`, Musik und Geräusche aus `tools/gen-assets/defense-sound.js`.
 
 
 

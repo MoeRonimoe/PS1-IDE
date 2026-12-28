@@ -1,0 +1,12 @@
+# kryo_3 materials
+newmtl weiss
+Kd 0.820 0.860 0.900
+
+newmtl metall
+Kd 0.400 0.440 0.520
+
+newmtl eis
+Kd 0.500 0.820 1.000
+
+newmtl eis2
+Kd 0.780 0.950 1.000
