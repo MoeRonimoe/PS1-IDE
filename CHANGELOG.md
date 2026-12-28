@@ -226,6 +226,20 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   schnellen Wege wie ohne Nebel, Flächen im Nebel bekommen ihre Eckfarben gemischt und werden wortweise in
   den Puffer geschrieben (texturiert mit Gouraud und ohne Textur). Das Bild bleibt gleich. Außerdem baut
   `r3d.c` jetzt auch mit allen Warnungen ohne Meldung. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
+- Snippets **Hack'n'Slash (3D)**: ein Hack'n'Slash in der dritten Person ganz ohne Grafik-Dateien. Die
+  Arena ist Text mit 24 × 30 Feldern. Daraus entstehen Boden und Mauern in Kacheln mit Mondlicht,
+  Laternenschein und Nebel. Held und Kreaturen sind Figuren mit Bones aus Quader-Listen. Der Held hat eine
+  Hellebarde mit Schlagkette, schwerem Schlag und Rundumschlag, dazu Rolle, Block, Ausdauer und
+  Zielerfassung. Die Kamera weicht Mauern aus, Treffer halten das Bild kurz an. Nebelgänger wecken ihr
+  Rudel und holen sichtbar aus (`ps1slash`). Darauf bauen auf:
+  - Parade und Gnadenstoß (`ps1slashparry`).
+  - Spur der Klinge, Funken, Lichtschein und brennendes Öl (`ps1slashfx`).
+  - Nachthund, Fledermaus und Koloss mit Druckwelle (`ps1slashfoes`).
+  - Der Torwächter mit Nebeltor, Wut in der zweiten Hälfte und Lebensbalken (`ps1slashboss`).
+  - Brunnen, Heiltränke und Erwachen am letzten Brunnen (`ps1slashrest`).
+
+  Läuft mit allen Zusätzen mit 30 Bildern pro Sekunde, mit PSYQ oder PSn00bSDK.
+- ps1lib `stage.c` baut mit PSYQ und allen Warnungen ohne Meldung.
 
 
 

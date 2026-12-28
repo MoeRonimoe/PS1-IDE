@@ -337,6 +337,25 @@ Grad je Bone (`heroPoses`, `monPoses`, `houndPoses`). Modelle kommen aus `tools/
 (`wendel`, `gebannter`, `hund`, `schlachter`, `wasserspeier` …), Logo, Symbole und Lichtflecken aus
 `tools/gen-assets/slash-art.js`, Musik und Geräusche aus `tools/gen-assets/slash-sound.js`.
 
+Für ein eigenes Hack'n'Slash gibt es die Snippets der Kategorie „Hack'n'Slash (3D)“, ganz ohne
+Grafik-Dateien: `ps1slash` liest eine Arena aus 30 Zeilen Text (`#` Mauer, `B` Block, `.` Pflaster,
+`,` Erde, `L` Laterne, `S` Start, Buchstaben für Kreaturen) und baut daraus Boden und Mauern in Kacheln mit
+eingebackenem Mondlicht, Laternenschein und Nebel. Held und Nebelgänger sind Figuren mit Bones aus
+Quader-Listen (`hs_figure`). Dazu kommen Schlagkette, schwerer Schlag, Rundumschlag, Rolle, Block, Ausdauer,
+Zielerfassung, die Kamera mit Kollision und der Trefferstopp. Eigene Kreaturen meldet man mit
+`hs_kind()` an. Darauf bauen auf:
+- `ps1slashparry`: Parade, Taumeln und Gnadenstoß.
+- `ps1slashfx`: Spur der Klinge, Funken, Lichtschein aus einer Textur, die zur Laufzeit im VRAM
+  entsteht, und Öl, mit dem die Klinge brennt.
+- `ps1slashfoes`: Nachthund, Fledermaus und Koloss mit Druckwelle.
+- `ps1slashboss`: der Torwächter mit Kampfplatz per Breitensuche, Nebeltor, Wut in der zweiten Hälfte
+  und Lebensbalken.
+- `ps1slashrest`: Brunnen zum Rasten, Heiltränke und Erwachen am letzten Brunnen.
+
+Die Zusätze melden sich mit `hs_addon()` an (Haken für Start, Felder, Schritt, Zeichnen, HUD, Tasten,
+Treffer am Helden und an Kreaturen, Tod und Neustart). `hsEvents` sagt, was im Bild passiert ist, etwa für
+Klänge.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

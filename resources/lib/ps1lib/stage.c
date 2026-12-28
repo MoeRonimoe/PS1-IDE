@@ -276,7 +276,9 @@ static void debug_areas(const StageArea *list, int first, int count, u_char r, u
         const StageArea *a = &list[i];
         for (k = 0; k < 3; k++) {
             int n = k == 2 ? 0 : k + 1;
-            VECTOR p = { a->x[k], a->y, a->z[k] }, q = { a->x[n], a->y, a->z[n] };
+            VECTOR p, q;
+            p.vx = a->x[k]; p.vy = a->y; p.vz = a->z[k];
+            q.vx = a->x[n]; q.vy = a->y; q.vz = a->z[n];
             r3d_line(&p, &q, r, g, b);
         }
     }
@@ -294,7 +296,9 @@ void stage_debug(int what)
             const StageTri *t = &s_stage->floor[i];
             for (k = 0; k < 3; k++) {
                 int n = k == 2 ? 0 : k + 1;
-                VECTOR p = { t->x[k], t->y[k], t->z[k] }, q = { t->x[n], t->y[n], t->z[n] };
+                VECTOR p, q;
+                p.vx = t->x[k]; p.vy = t->y[k]; p.vz = t->z[k];
+                q.vx = t->x[n]; q.vy = t->y[n]; q.vz = t->z[n];
                 r3d_line(&p, &q, 40, 200, 60);
             }
         }
