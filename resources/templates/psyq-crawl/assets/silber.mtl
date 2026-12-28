@@ -1,0 +1,9 @@
+# silber materials
+newmtl rock
+Kd 0.360 0.340 0.340
+
+newmtl silver
+Kd 0.900 0.920 0.980
+
+newmtl silver2
+Kd 0.620 0.640 0.720

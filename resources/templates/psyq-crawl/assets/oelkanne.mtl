@@ -1,0 +1,9 @@
+# oelkanne materials
+newmtl tin
+Kd 0.620 0.600 0.500
+
+newmtl tin2
+Kd 0.420 0.400 0.320
+
+newmtl label
+Kd 0.860 0.660 0.200

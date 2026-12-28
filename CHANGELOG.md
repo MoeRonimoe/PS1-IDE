@@ -240,6 +240,29 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
   Läuft mit allen Zusätzen mit 30 Bildern pro Sekunde, mit PSYQ oder PSn00bSDK.
 - ps1lib `stage.c` baut mit PSYQ und allen Warnungen ohne Meldung.
+- Neue Vorlage **Dungeon Crawler (3D)** „Schichtwechsel“: Silberbach im Erzgebirge, November 1897. Die
+  Nachtschicht der Grube „Tiefe Hoffnung“ ist nicht ausgefahren. Jost, der Hauer, Rieke, die
+  Schießmeisterin, und Anselm, der Steiger, fahren ein, um die acht Kumpel herauszuholen.
+  - Steuerung: Ego-Perspektive Feld für Feld mit weichem Übergang. Jede Figur hat eine eigene Taste und
+    Abklingzeit: Jost die Keilhaue, Rieke Zwille und Dynamit, Anselm Barte und Verbandszeug. Wer
+    ohnmächtig wird, kommt mit Riechsalz wieder zu sich.
+  - Kreaturen: Ratten, Asseln, Kobolde mit Steinwürfen, Irrlichter, die explodieren, und die Alten, die an
+    der Lampe saugen. Dazu zwei Endgegner, die Asselkönigin und der Bergmönch. Die Kreaturen rücken per
+    Breitensuche nach, holen deutlich aus und greifen auch von der Seite an.
+  - Rätsel: Türen, Wettertüren, Gitter mit Hebeln und einer Trittplatte, ein Hunt zum Schieben,
+    Bruchgestein und Silbererz zum Aufhauen, Wasser zum Abpumpen und Schlagwetter, die Feuer und Dynamit
+    entzünden.
+  - Lampe: Die Grubenlampe brennt Öl. Mit dem Öl schwindet die Sicht.
+  - Karten: Drei Sohlen sind Text-Karten aus `tools/gen-assets/crawl-levels.js`, das sie auch auf
+    Erreichbarkeit prüft. Daraus entstehen beim Laden Stollen-Meshes in Kacheln mit einem Texturatlas
+    und dem eingebackenen Licht von Grubenlampen und Kristallen.
+  - Außerdem: eine Grubenkarte, Tafeln mit Notizen und der Förderkorb als Rastplatz mit Memory Card.
+    Neue Musik und Geräusche.
+
+  Mit PSYQ oder PSn00bSDK.
+- ps1lib `r3d`: Neue Funktion `r3d_set_center(x, y)` legt die Bildmitte der Projektion fest, etwa
+  für ein 3D-Bild über einer HUD-Leiste. Sichtprüfung und Clipping richten sich danach. „ps1lib
+  aktualisieren“ bringt das in bestehende Projekte.
 
 
 

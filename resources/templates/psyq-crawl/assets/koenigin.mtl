@@ -1,0 +1,21 @@
+# koenigin materials
+newmtl plate
+Kd 0.380 0.300 0.360
+
+newmtl plate2
+Kd 0.258 0.204 0.245
+
+newmtl edge
+Kd 0.580 0.460 0.500
+
+newmtl under
+Kd 0.260 0.200 0.220
+
+newmtl leg
+Kd 0.460 0.380 0.380
+
+newmtl eye
+Kd 1.000 0.400 0.200
+
+newmtl extra
+Kd 0.920 0.840 0.460

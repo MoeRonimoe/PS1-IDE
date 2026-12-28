@@ -3470,6 +3470,551 @@ function mgBoat() {
 }
 
 // ------------------------------------------------------------------------------------------
+// SCHICHTWECHSEL (dungeon crawler): the creatures of the mine, the miners, props and tools
+// ------------------------------------------------------------------------------------------
+
+/** Bones in order with their pivots (P[name] = [x, y, z] in metres); parts[name]() adds the geometry. */
+function swChain(o, order, P, parts, k = 1) {
+  for (const n of order) {
+    o.scope = n;
+    o.group(n);
+    if (parts[n]) parts[n]();
+  }
+  o.v = o.v.map((p) => p.map((x) => x * k));
+  const r = (v) => Math.sign(v) * Math.round(Math.abs(v) * k * 100);
+  o.pivots = order.map((n) => `{${r(P[n][0])}, ${-r(P[n][1])}, ${-r(P[n][2])}}`).join(', ');
+  return o;
+}
+
+/** Pit rat: body, head, tail. */
+function swRat() {
+  const o = new Obj('ratte')
+    .material('fur', [0.38, 0.32, 0.27]).material('fur2', [0.25, 0.21, 0.18]).material('belly', [0.52, 0.46, 0.4])
+    .material('skin', [0.78, 0.56, 0.52]).material('eye', [1, 0.28, 0.18]).material('tooth', [0.95, 0.9, 0.7]);
+  const F = (m) => ({ top: m, front: m, back: 'fur2', left: 'fur2', right: m, bottom: 'belly' });
+  const P = { body: [0, 0.14, 0.02], head: [0, 0.15, -0.18], tail: [0, 0.13, 0.24] };
+  return swChain(o, ['body', 'head', 'tail'], P, {
+    body: () => {
+      box(o, [0, 0.15, 0.04], [0.26, 0.2, 0.42], F('fur'), { taper: [0.75, 0.85] });
+      for (const [s, z] of [[-1, -0.12], [1, -0.12], [-1, 0.16], [1, 0.16]]) box(o, [s * 0.11, 0.035, z], [0.05, 0.07, 0.07], 'skin');
+    },
+    head: () => {
+      box(o, [0, 0.16, -0.27], [0.16, 0.14, 0.18], F('fur'), { taper: [0.8, 0.8] });
+      box(o, [0, 0.14, -0.39], [0.08, 0.07, 0.08], { top: 'fur', front: 'skin', left: 'fur2', right: 'fur2', bottom: 'fur2' });
+      eyes(o, 0.19, -0.361, 0.045, [0.03, 0.025], 'eye');
+      for (const s of [-1, 1]) box(o, [s * 0.065, 0.25, -0.23], [0.06, 0.06, 0.015], { front: 'skin', back: 'fur2' });
+      box(o, [0, 0.1, -0.432], [0.035, 0.03, 0.01], { front: 'tooth' });
+    },
+    tail: () => limb(o, [0, 0.13, 0.24], [0, 0.05, 0.64], 0.04, 0.04, { side: 'skin' }, { taper: 0.3 }),
+  });
+}
+
+/** Giant cave isopod (and the queen): armoured plates on a chain of bones mid, front, head, back, tail. */
+function swIsopod(name, k, pal) {
+  const o = new Obj(name)
+    .material('plate', pal.plate).material('plate2', dim(pal.plate, 0.68)).material('edge', pal.edge).material('under', pal.under)
+    .material('leg', pal.leg).material('eye', pal.eye).material('extra', pal.extra || pal.edge);
+  const P = { mid: [0, 0.22, 0], front: [0, 0.22, -0.13], head: [0, 0.2, -0.4], back: [0, 0.22, 0.14], tail: [0, 0.2, 0.4] };
+  const segs = { head: [-0.52], front: [-0.36, -0.22], mid: [-0.08, 0.06], back: [0.2, 0.34], tail: [0.47] };
+  const width = (z) => 0.64 * (1 - Math.min(1, (Math.abs(z) / 0.62) ** 2) * 0.5);
+  const plate = (z, bone) => {
+    const w = width(z);
+    box(o, [0, 0.27, z], [w, 0.2, 0.15], { top: 'plate', front: bone === 'head' ? 'plate2' : null, back: 'edge', left: 'plate2', right: 'plate', bottom: 'under' }, { taper: [0.62, 0.92] });
+    box(o, [0, 0.13, z], [w * 0.8, 0.09, 0.14], { bottom: 'under', left: 'under', right: 'under' });
+    for (const s of [-1, 1]) limb(o, [s * w * 0.38, 0.14, z], [s * (w * 0.5 + 0.08), 0.0, z + 0.03], 0.03, 0.03, 'leg', { taper: 0.5 });
+  };
+  const parts = {};
+  for (const [bone, zs] of Object.entries(segs)) {
+    parts[bone] = () => {
+      for (const z of zs) plate(z, bone);
+      if (bone === 'head') {
+        box(o, [0, 0.2, -0.61], [0.22, 0.12, 0.08], { top: 'plate2', front: 'under', left: 'under', right: 'under', bottom: 'under' });
+        eyes(o, 0.25, -0.596, 0.12, [0.05, 0.04], 'eye');
+        for (const s of [-1, 1]) limb(o, [s * 0.07, 0.24, -0.62], [s * 0.34, 0.34, -0.96], 0.018, 0.018, 'leg', { taper: 0.4 });
+        if (pal.crown) for (const x of [-0.12, 0, 0.12]) cone(o, [x, 0.36, -0.52], 0.035, 0.14 - Math.abs(x) * 0.4, 3, 'extra', null);
+      }
+      if (bone === 'tail') for (const s of [-1, 1]) limb(o, [s * 0.12, 0.2, 0.52], [s * 0.2, 0.17, 0.72], 0.05, 0.03, 'plate2', { taper: 0.3 });
+      if (bone === 'mid' && pal.eggs) for (const [x, z] of [[-0.14, -0.04], [0.13, 0.02], [0, 0.1], [-0.05, -0.12]]) bipyr(o, [x, 0.4, z], 0.06, 0.06, 0.03, 4, 'extra');
+    };
+  }
+  return swChain(o, ['mid', 'front', 'head', 'back', 'tail'], P, parts, k);
+}
+
+/** Kobold of the mine: small, big head with a pointed hood, glowing eyes, a little pick. */
+function swKobold() {
+  const o = new Obj('kobold')
+    .material('jerkin', [0.3, 0.36, 0.2]).material('jerkin2', [0.2, 0.24, 0.13]).material('hood', [0.56, 0.22, 0.12]).material('hood2', [0.38, 0.14, 0.08])
+    .material('skin', [0.62, 0.56, 0.42]).material('skin2', [0.46, 0.4, 0.3]).material('eye', [1, 0.86, 0.3]).material('beard', [0.7, 0.68, 0.62])
+    .material('boot', [0.22, 0.15, 0.1]).material('wood', [0.46, 0.3, 0.16]).material('iron', [0.5, 0.52, 0.56]);
+  const J = rpgJoints({ neck: 1.36 });
+  return mgFigure(o, J, 0.62, {
+    hips: () => box(o, [0, 0.82, 0], [0.34, 0.22, 0.24], { front: 'jerkin', back: 'jerkin2', left: 'jerkin2', right: 'jerkin', bottom: 'jerkin2' }, { taper: [0.9, 0.9] }),
+    torso: () => {
+      box(o, [0, 1.12, 0.02], [0.36, 0.4, 0.27], { front: 'jerkin', back: 'jerkin2', left: 'jerkin2', right: 'jerkin', top: 'jerkin2' }, { taper: [0.85, 0.9] });
+      box(o, [0, 1.0, -0.12], [0.37, 0.05, 0.04], { front: 'boot' });
+    },
+    head: () => {
+      box(o, [0, 1.62, -0.03], [0.34, 0.36, 0.32], { front: 'skin', left: 'skin2', right: 'skin', back: 'hood2', bottom: 'skin2' });
+      eyes(o, 1.66, -0.192, 0.08, [0.07, 0.05], 'eye');
+      limb(o, [0, 1.6, -0.18], [0, 1.52, -0.34], 0.07, 0.06, 'skin2', { taper: 0.3 });             // nose
+      box(o, [0, 1.47, -0.15], [0.3, 0.12, 0.08], { front: 'beard', left: 'beard', right: 'beard', bottom: 'beard' }, { taper: [1.2, 1] });
+      for (const s of [-1, 1]) limb(o, [s * 0.16, 1.66, -0.02], [s * 0.36, 1.78, 0.04], 0.12, 0.03, { side: 'skin2' }, { taper: 0.2, side: [0, 1, 0] });
+      // pointed hood, bent backwards
+      box(o, [0, 1.84, 0.0], [0.38, 0.14, 0.36], { top: 'hood', front: 'hood', back: 'hood2', left: 'hood2', right: 'hood' });
+      limb(o, [0, 1.9, 0.04], [0, 2.22, 0.24], 0.3, 0.3, { side: 'hood', b: 'hood2' }, { taper: 0.05 });
+    },
+    uarm: (o2, s) => box(o, [s * 0.22, 1.18, 0], [0.13, 0.22, 0.14], { front: 'jerkin', back: 'jerkin2', left: 'jerkin2', right: 'jerkin', top: 'jerkin' }),
+    larm: (o2, s) => {
+      box(o, [s * 0.22, 0.95, 0], [0.11, 0.24, 0.12], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+      box(o, [s * 0.22, 0.8, -0.01], [0.13, 0.1, 0.12], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin', bottom: 'skin2' });
+      if (s > 0) {
+        box(o, [0.22, 0.78, -0.25], [0.05, 0.05, 0.6], { left: 'wood', right: 'wood', top: 'wood', bottom: 'wood' });
+        box(o, [0.22, 0.86, -0.5], [0.05, 0.26, 0.06], { front: 'iron', back: 'iron', left: 'iron', right: 'iron', top: 'iron', bottom: 'iron' }, { taper: [0.4, 0.6] });
+      }
+    },
+    thigh: (o2, s) => box(o, [s * 0.1, 0.62, 0], [0.14, 0.32, 0.16], { front: 'jerkin2', back: 'jerkin2', left: 'jerkin2', right: 'jerkin2' }),
+    shin: (o2, s) => {
+      box(o, [s * 0.1, 0.25, 0], [0.13, 0.36, 0.15], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+      box(o, [s * 0.1, 0.05, -0.08], [0.14, 0.1, 0.3], { top: 'boot', front: 'boot', left: 'boot', right: 'boot', back: 'boot' }, { taper: [1, 0.7] });
+    },
+  });
+}
+
+/** Firedamp wisp: a bright double pyramid (the glow is drawn around it). */
+function swWisp() {
+  const o = new Obj('irrlicht').material('glow', [0.75, 0.9, 1]).material('glow2', [0.4, 0.6, 1]);
+  bipyr(o, [0, 0, 0], 0.09, 0.16, 0.16, 5, 'glow', 'glow2');
+  return o;
+}
+
+/** One of the old miners: a pale ghost in the white smock and hood of long ago, with the leather
+ *  apron behind (Arschleder), a mallet (right) and a pine torch (left). */
+function swOldMiner() {
+  const o = new Obj('alter')
+    .material('smock', [0.78, 0.84, 0.82]).material('smock2', [0.56, 0.64, 0.64]).material('leather', [0.36, 0.34, 0.3])
+    .material('face', [0.16, 0.2, 0.22]).material('eye', [0.6, 0.96, 1]).material('wood', [0.4, 0.36, 0.3]).material('iron', [0.5, 0.56, 0.58])
+    .material('flame', [0.7, 0.96, 1]);
+  const J = rpgJoints();
+  return mgFigure(o, J, 1.0, {
+    hips: () => {
+      box(o, [0, 0.82, 0], [0.32, 0.18, 0.22], { front: 'smock', back: 'smock2', left: 'smock2', right: 'smock' });
+      box(o, [0, 0.62, -0.01], [0.42, 0.42, 0.3], { front: 'smock', back: 'smock2', left: 'smock2', right: 'smock', bottom: 'smock2' }, { taper: [0.8, 0.8] });
+      box(o, [0, 0.66, 0.17], [0.36, 0.46, 0.03], { back: 'leather', left: 'leather', right: 'leather', bottom: 'leather' });       // Arschleder
+    },
+    torso: () => box(o, [0, 1.15, 0], [0.34, 0.42, 0.23], { front: 'smock', back: 'smock2', left: 'smock2', right: 'smock', top: 'smock2' }, { taper: [1.1, 1] }),
+    head: () => {
+      box(o, [0, 1.56, -0.02], [0.2, 0.23, 0.2], { front: 'face', left: 'face', right: 'face', bottom: 'face' });
+      eyes(o, 1.585, -0.121, 0.045, [0.04, 0.03], 'eye');
+      // the hood (Gugel) falls onto the shoulders
+      box(o, [0, 1.6, 0.02], [0.28, 0.34, 0.3], { top: 'smock', back: 'smock2', left: 'smock2', right: 'smock' }, { taper: [0.75, 0.8] });
+      box(o, [0, 1.42, 0.02], [0.4, 0.08, 0.34], { top: 'smock2', front: 'smock', back: 'smock2', left: 'smock2', right: 'smock' });
+      limb(o, [0, 1.74, 0.1], [0, 1.66, 0.36], 0.12, 0.1, { side: 'smock2' }, { taper: 0.2 });
+    },
+    uarm: (o2, s) => box(o, [s * 0.22, 1.2, 0], [0.12, 0.3, 0.13], { front: 'smock', back: 'smock2', left: 'smock2', right: 'smock', top: 'smock' }),
+    larm: (o2, s) => {
+      box(o, [s * 0.22, 0.95, 0], [0.1, 0.26, 0.11], { front: 'smock', back: 'smock2', left: 'smock2', right: 'smock' });
+      box(o, [s * 0.22, 0.8, -0.01], [0.08, 0.08, 0.09], 'face');
+      if (s > 0) {
+        box(o, [0.22, 0.78, -0.2], [0.04, 0.04, 0.42], { left: 'wood', right: 'wood', top: 'wood', bottom: 'wood' });
+        box(o, [0.22, 0.78, -0.42], [0.09, 0.09, 0.14], 'iron');
+      } else {
+        box(o, [-0.22, 0.78, -0.22], [0.03, 0.03, 0.42], { left: 'wood', right: 'wood', top: 'wood', bottom: 'wood' });
+        bipyr(o, [-0.22, 0.8, -0.46], 0.05, 0.12, 0.03, 4, 'flame');
+      }
+    },
+    thigh: (o2, s) => box(o, [s * 0.095, 0.62, 0], [0.12, 0.34, 0.13], { front: 'smock2', back: 'smock2', left: 'smock2', right: 'smock2' }),
+    shin: (o2, s) => {
+      box(o, [s * 0.095, 0.26, 0], [0.11, 0.38, 0.12], { front: 'leather', back: 'leather', left: 'leather', right: 'leather' });
+      box(o, [s * 0.095, 0.04, -0.04], [0.11, 0.08, 0.2], { top: 'leather', front: 'leather', left: 'leather', right: 'leather', back: 'leather' });
+    },
+  });
+}
+
+/** The mountain monk (Bergmoench): a giant in a dark cowl with a grey beard, the great lamp in the
+ *  left hand and a staff in the right. 2.4 m tall. */
+function swMonk() {
+  const o = new Obj('moench')
+    .material('robe', [0.26, 0.2, 0.17]).material('robe2', [0.16, 0.12, 0.1]).material('rope', [0.62, 0.54, 0.36])
+    .material('face', [0.08, 0.07, 0.07]).material('eye', [1, 0.8, 0.4]).material('beard', [0.7, 0.7, 0.66]).material('beard2', [0.52, 0.52, 0.5])
+    .material('brass', [0.86, 0.66, 0.3]).material('brass2', [0.56, 0.4, 0.18]).material('glass', [1, 0.9, 0.56]).material('wood', [0.34, 0.24, 0.14])
+    .material('hand', [0.5, 0.44, 0.38]);
+  const J = rpgJoints();
+  return mgFigure(o, J, 1.38, {
+    hips: () => {
+      box(o, [0, 0.47, 0.01], [0.5, 0.92, 0.42], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', bottom: 'robe2' }, { taper: [0.66, 0.7] });
+      box(o, [0, 0.9, 0], [0.36, 0.05, 0.3], { front: 'rope', back: 'rope', left: 'rope', right: 'rope' });
+      limb(o, [0.08, 0.88, -0.15], [0.1, 0.5, -0.2], 0.03, 0.03, 'rope');
+    },
+    torso: () => box(o, [0, 1.15, 0.01], [0.38, 0.48, 0.28], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', top: 'robe2' }, { taper: [1.18, 1.05] }),
+    head: () => {
+      box(o, [0, 1.56, -0.02], [0.2, 0.22, 0.2], { front: 'face', left: 'face', right: 'face', bottom: 'face' });
+      eyes(o, 1.585, -0.121, 0.05, [0.04, 0.025], 'eye');
+      // long grey beard down to the chest
+      box(o, [0, 1.38, -0.12], [0.2, 0.3, 0.06], { front: 'beard', left: 'beard2', right: 'beard2', bottom: 'beard2' }, { taper: [1.1, 1] });
+      box(o, [0, 1.2, -0.14], [0.14, 0.16, 0.05], { front: 'beard', left: 'beard2', right: 'beard2', bottom: 'beard2' }, { taper: [1.4, 1] });
+      // the cowl, deep over the face
+      box(o, [0, 1.62, 0.02], [0.32, 0.36, 0.34], { top: 'robe', back: 'robe2', left: 'robe2', right: 'robe' }, { taper: [0.7, 0.75] });
+      box(o, [0, 1.74, -0.15], [0.26, 0.1, 0.06], { top: 'robe', front: 'robe', bottom: 'robe2', left: 'robe2', right: 'robe' });
+      limb(o, [0, 1.76, 0.12], [0, 1.6, 0.4], 0.16, 0.12, { side: 'robe2' }, { taper: 0.2 });
+    },
+    uarm: (o2, s) => box(o, [s * 0.23, 1.2, 0], [0.16, 0.32, 0.17], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe', top: 'robe' }, { taper: [1.1, 1.1] }),
+    larm: (o2, s) => {
+      box(o, [s * 0.23, 0.95, 0], [0.17, 0.28, 0.18], { front: 'robe', back: 'robe2', left: 'robe2', right: 'robe' }, { taper: [0.85, 0.85] });
+      box(o, [s * 0.23, 0.79, -0.01], [0.09, 0.09, 0.1], 'hand');
+      if (s > 0) {
+        box(o, [0.23, 0.95, -0.06], [0.05, 1.7, 0.05], { left: 'wood', right: 'wood', front: 'wood', back: 'wood', top: 'wood', bottom: 'wood' });
+      } else {
+        // the great lamp hangs from the hand
+        box(o, [-0.23, 0.68, -0.06], [0.02, 0.12, 0.02], 'brass2');
+        box(o, [-0.23, 0.5, -0.06], [0.2, 0.24, 0.2], { front: 'glass', back: 'glass', left: 'glass', right: 'glass', bottom: 'brass2' });
+        pyramid(o, [-0.23, 0.62, -0.06], 0.24, 0.24, 0.1, 'brass', 'brass2');
+        box(o, [-0.23, 0.37, -0.06], [0.22, 0.03, 0.22], 'brass2');
+      }
+    },
+    thigh: (o2, s) => box(o, [s * 0.1, 0.66, 0], [0.1, 0.24, 0.1], 'robe2'),          // hidden under the robe: keeps the 11 bones
+    shin: (o2, s) => box(o, [s * 0.1, 0.04, -0.12], [0.12, 0.08, 0.2], { top: 'robe2', front: 'robe2', left: 'robe2', right: 'robe2' }),
+  });
+}
+
+/** A miner of the night shift (1897): dark jacket, black felt hat, lamp at the belt, soot. */
+function swMiner() {
+  const o = new Obj('kumpel')
+    .material('coat', [0.28, 0.25, 0.22]).material('coat2', [0.18, 0.16, 0.14]).material('shirt', [0.46, 0.44, 0.4])
+    .material('skin', [0.66, 0.5, 0.4]).material('skin2', [0.5, 0.37, 0.3]).material('beard', [0.3, 0.24, 0.2]).material('eye', [0.1, 0.08, 0.07])
+    .material('hat', [0.12, 0.11, 0.1]).material('hat2', [0.08, 0.07, 0.07]).material('boot', [0.14, 0.11, 0.09]).material('brass', [0.86, 0.68, 0.32])
+    .material('glass', [1, 0.86, 0.5]);
+  const J = rpgJoints();
+  return mgFigure(o, J, 1.0, {
+    hips: () => {
+      box(o, [0, 0.86, 0], [0.31, 0.16, 0.22], { front: 'coat2', back: 'coat2', left: 'coat2', right: 'coat2', bottom: 'coat2' });
+      box(o, [-0.18, 0.78, -0.04], [0.08, 0.12, 0.08], { front: 'glass', back: 'brass', left: 'brass', right: 'brass', bottom: 'brass', top: 'brass' });
+    },
+    torso: () => {
+      box(o, [0, 1.15, 0], [0.33, 0.42, 0.22], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', bottom: 'coat2', top: 'coat2' }, { taper: [1.1, 1] });
+      box(o, [0, 1.25, -0.112], [0.1, 0.2, 0.01], { front: 'shirt' });
+    },
+    head: () => {
+      box(o, [0, 1.55, 0], [0.2, 0.24, 0.21], { front: 'skin', left: 'skin2', right: 'skin', back: 'skin2', bottom: 'skin2' });
+      box(o, [0, 1.47, -0.08], [0.18, 0.09, 0.07], { front: 'beard', left: 'beard', right: 'beard', bottom: 'beard' });
+      eyes(o, 1.575, -0.106, 0.045, [0.03, 0.022], 'eye');
+      cylinder(o, [0, 1.69, 0], 0.17, 0.02, 8, 'y', 'hat2', 'hat');
+      cylinder(o, [0, 1.75, 0], 0.12, 0.11, 6, 'y', 'hat', 'hat', 0.11);
+    },
+    uarm: (o2, s) => box(o, [s * 0.21, 1.2, 0], [0.11, 0.3, 0.12], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', top: 'coat' }),
+    larm: (o2, s) => {
+      box(o, [s * 0.21, 0.95, 0], [0.09, 0.26, 0.1], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat' });
+      box(o, [s * 0.21, 0.8, -0.01], [0.075, 0.08, 0.08], 'skin2');
+    },
+    thigh: (o2, s) => box(o, [s * 0.095, 0.66, 0], [0.12, 0.38, 0.13], { front: 'coat2', back: 'coat2', left: 'coat2', right: 'coat2' }),
+    shin: (o2, s) => {
+      box(o, [s * 0.095, 0.27, 0], [0.115, 0.36, 0.13], { front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+      box(o, [s * 0.095, 0.04, -0.04], [0.11, 0.08, 0.21], { top: 'boot', front: 'boot', back: 'boot', left: 'boot', right: 'boot' });
+    },
+  });
+}
+
+// ---- props (a tile is 2.56 m wide and, in the galleries, 2.56 m high) ----
+
+/** Planked partition across the gallery with the door opening (the leaf is its own model). */
+function swPartition(name, wood) {
+  const o = new Obj(name).material('plank', wood).material('plank2', dim(wood, 0.72)).material('post', dim(wood, 0.85)).material('dark', [0.1, 0.08, 0.06]);
+  const W = 1.28, H = 2.56, dw = 0.62, dh = 2.06, t = 0.08;
+  const planks = (x0, x1, y0, y1) => {
+    const n = Math.max(1, Math.round((x1 - x0) / 0.22));
+    for (let i = 0; i < n; i++) {
+      const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n - 0.012;
+      box(o, [(a + b) / 2, (y0 + y1) / 2, 0], [b - a, y1 - y0, t], { front: i % 2 ? 'plank' : 'plank2', back: i % 2 ? 'plank2' : 'plank' });
+    }
+  };
+  planks(-W, -dw, 0, H);
+  planks(dw, W, 0, H);
+  planks(-dw, dw, dh, H);
+  for (const x of [-dw - 0.06, dw + 0.06]) box(o, [x, H / 2, 0], [0.12, H, 0.14], { front: 'post', back: 'post', left: 'post', right: 'post' });
+  box(o, [0, dh + 0.06, 0], [dw * 2 + 0.24, 0.12, 0.14], { front: 'post', back: 'post', bottom: 'post' });
+  box(o, [0, 0.01, 0], [dw * 2, 0.02, 0.12], { top: 'dark' });
+  return o;
+}
+
+/** Door leaf, hinge at the origin, the leaf runs along +x (1.24 m) */
+function swLeaf(name, wood, sign) {
+  const o = new Obj(name).material('plank', wood).material('plank2', dim(wood, 0.75)).material('iron', [0.18, 0.18, 0.2]).material('sign', [0.9, 0.88, 0.8]).material('sign2', [0.7, 0.16, 0.12]);
+  const w = 1.22, h = 2.04;
+  for (let i = 0; i < 5; i++) {
+    const a = (w * i) / 5, b = (w * (i + 1)) / 5 - 0.01;
+    box(o, [(a + b) / 2, h / 2, 0], [b - a, h, 0.05], { front: i % 2 ? 'plank' : 'plank2', back: i % 2 ? 'plank2' : 'plank', top: 'plank2', left: 'plank2', right: 'plank2' });
+  }
+  for (const y of [0.3, 1.74]) for (const z of [-0.03, 0.03]) box(o, [w / 2, y, z], [w, 0.12, 0.012], { front: 'plank2', back: 'plank2' });
+  for (const y of [0.3, 1.74]) box(o, [0.12, y, -0.035], [0.24, 0.05, 0.01], { front: 'iron' });
+  box(o, [w - 0.14, 1.0, -0.05], [0.05, 0.12, 0.04], 'iron');
+  if (sign) {
+    box(o, [w / 2, 1.3, -0.032], [0.36, 0.36, 0.01], { front: 'sign' });
+    box(o, [w / 2, 1.3, -0.036], [0.3, 0.06, 0.01], { front: 'sign2' });
+    box(o, [w / 2, 1.3, -0.036], [0.06, 0.3, 0.01], { front: 'sign2' });
+  }
+  return o;
+}
+
+function swPadlock() {
+  const o = new Obj('schloss').material('iron', [0.32, 0.3, 0.3]).material('iron2', [0.2, 0.19, 0.19]).material('brass', [0.86, 0.68, 0.3]);
+  box(o, [0, 0, 0], [0.14, 0.12, 0.06], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron', top: 'iron', bottom: 'iron2' });
+  box(o, [0, -0.01, -0.031], [0.03, 0.05, 0.01], { front: 'brass' });
+  limb(o, [-0.04, 0.06, 0], [-0.04, 0.13, 0], 0.025, 0.025, 'iron2');
+  limb(o, [0.04, 0.06, 0], [0.04, 0.13, 0], 0.025, 0.025, 'iron2');
+  box(o, [0, 0.14, 0], [0.105, 0.025, 0.025], 'iron2');
+  return o;
+}
+
+/** Iron grate across the whole gallery (slides up into the ceiling). */
+function swGrate() {
+  const o = new Obj('gitter').material('iron', [0.24, 0.24, 0.27]).material('iron2', [0.15, 0.15, 0.17]).material('rust', [0.42, 0.24, 0.14]);
+  const W = 1.28, H = 2.56;
+  for (let i = 0; i <= 8; i++) {
+    const x = -W + 0.08 + (i * (2 * W - 0.16)) / 8;
+    box(o, [x, H / 2, 0], [0.05, H, 0.05], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' });
+    cone(o, [x, 0.0, 0], 0.035, -0.1, 3, 'iron2', null);
+  }
+  for (const y of [0.5, 1.4, 2.3]) box(o, [0, y, 0], [2 * W, 0.08, 0.07], { front: y < 1 ? 'rust' : 'iron', back: 'iron2', top: 'iron', bottom: 'iron2' });
+  return o;
+}
+
+/** Lever stand (wooden post with an iron bearing); the arm is hebelarm. */
+function swLeverStand() {
+  const o = new Obj('hebel').material('wood', [0.42, 0.28, 0.16]).material('wood2', [0.3, 0.2, 0.11]).material('iron', [0.3, 0.3, 0.33]);
+  box(o, [0, 0.45, 0], [0.22, 0.9, 0.22], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 0.03, 0], [0.4, 0.06, 0.4], { top: 'wood2', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2' });
+  box(o, [0, 0.95, 0], [0.26, 0.12, 0.16], { top: 'iron', front: 'iron', back: 'iron', left: 'iron', right: 'iron' });
+  return o;
+}
+
+/** Lever arm, turning about x at the origin; points up (-z is the front) */
+function swLeverArm() {
+  const o = new Obj('hebelarm').material('iron', [0.4, 0.4, 0.44]).material('iron2', [0.26, 0.26, 0.3]).material('knob', [0.7, 0.16, 0.12]);
+  box(o, [0, 0.32, 0], [0.04, 0.64, 0.04], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' });
+  box(o, [0, 0.66, 0], [0.09, 0.09, 0.09], 'knob');
+  box(o, [0, 0, 0], [0.3, 0.06, 0.06], 'iron2');
+  return o;
+}
+
+/** Drainage pump: iron housing, flywheel, pipes into the floor (the lever is hebelarm). */
+function swPump() {
+  const o = new Obj('pumpe').material('iron', [0.3, 0.34, 0.32]).material('iron2', [0.18, 0.2, 0.2]).material('brass', [0.8, 0.62, 0.3]).material('red', [0.5, 0.16, 0.12]);
+  box(o, [0, 0.5, 0.15], [0.7, 1.0, 0.5], { top: 'iron', front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' });
+  cylinder(o, [0.42, 0.7, 0.15], 0.45, 0.06, 10, 'x', 'red', 'iron2');
+  cylinder(o, [0.46, 0.7, 0.15], 0.08, 0.1, 6, 'x', 'brass', 'brass');
+  cylinder(o, [-0.2, 1.3, 0.25], 0.08, 0.6, 6, 'y', 'iron2', 'iron');
+  cylinder(o, [-0.2, 1.6, 0.6], 0.08, 0.7, 6, 'z', 'iron2', 'iron');
+  box(o, [0, 1.02, 0.15], [0.72, 0.05, 0.52], 'brass');
+  return o;
+}
+
+/** Mine cart (Hunt) on four wheels, along z. */
+function swCart() {
+  const o = new Obj('hunt').material('wood', [0.4, 0.27, 0.15]).material('wood2', [0.28, 0.19, 0.1]).material('iron', [0.24, 0.24, 0.26]).material('iron2', [0.14, 0.14, 0.15]).material('ore', [0.36, 0.34, 0.33]);
+  box(o, [0, 0.62, 0], [0.82, 0.62, 1.3], { front: 'wood', back: 'wood', left: 'wood2', right: 'wood', bottom: 'wood2' }, { taper: [1.12, 1.08] });
+  box(o, [0, 0.9, 0], [0.9, 0.05, 1.38], 'iron');
+  for (const z of [-0.45, 0.45]) box(o, [0, 0.62, z], [0.86, 0.06, 0.06], { front: 'iron', back: 'iron', left: 'iron', right: 'iron' });
+  box(o, [0, 0.86, 0], [0.76, 0.04, 1.2], { top: 'ore' });
+  for (const s of [-1, 1]) for (const z of [-0.42, 0.42]) cylinder(o, [s * 0.38, 0.18, z], 0.17, 0.08, 8, 'x', 'iron2', 'iron');
+  for (const z of [-0.72, 0.72]) box(o, [0, 0.45, z], [0.2, 0.1, 0.14], 'iron2');
+  return o;
+}
+
+/** Ladder: two stringers and rungs from y0 to y1 (in the middle of the tile, along x). */
+function ladder(o, y0, y1) {
+  for (const x of [-0.26, 0.26]) box(o, [x, (y0 + y1) / 2, 0], [0.07, y1 - y0, 0.09], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (let y = y0 + 0.3; y < y1 - 0.1; y += 0.32) box(o, [0, y, 0], [0.46, 0.05, 0.05], { top: 'wood', front: 'wood', back: 'wood2', bottom: 'wood2' });
+}
+
+function swLadderDown() {
+  const o = new Obj('fahrt_ab').material('wood', [0.46, 0.32, 0.18]).material('wood2', [0.32, 0.22, 0.12]).material('beam', [0.36, 0.25, 0.14]);
+  ladder(o, -3.0, 1.0);
+  // collar of beams around the hole (the hole is 2.2 m wide)
+  for (const [x, z, w, d] of [[0, -1.12, 2.4, 0.16], [0, 1.12, 2.4, 0.16], [-1.12, 0, 0.16, 2.1], [1.12, 0, 0.16, 2.1]]) box(o, [x, 0.04, z], [w, 0.12, d], { top: 'beam', front: 'beam', back: 'beam', left: 'beam', right: 'beam' });
+  return o;
+}
+
+function swLadderUp() {
+  const o = new Obj('fahrt_auf').material('wood', [0.46, 0.32, 0.18]).material('wood2', [0.32, 0.22, 0.12]).material('beam', [0.36, 0.25, 0.14]);
+  ladder(o, 0, 4.2);
+  box(o, [0, 0.03, 0], [0.8, 0.06, 0.4], { top: 'beam', front: 'beam', back: 'beam', left: 'beam', right: 'beam' });
+  return o;
+}
+
+/** The cage of the shaft (Foerderkorb), front towards -z, with the rope going up. */
+function swCage() {
+  const o = new Obj('korb').material('iron', [0.3, 0.3, 0.33]).material('iron2', [0.17, 0.17, 0.19]).material('floor', [0.36, 0.3, 0.24]).material('rope', [0.5, 0.46, 0.4]).material('sign', [0.86, 0.7, 0.2]);
+  const W = 0.8, H = 2.4, D = 0.8;
+  for (const [x, z] of [[-W, -D], [W, -D], [-W, D], [W, D]]) box(o, [x, H / 2, z], [0.08, H, 0.08], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' });
+  box(o, [0, H, 0], [2 * W + 0.1, 0.08, 2 * D + 0.1], { top: 'iron2', bottom: 'iron', front: 'iron', back: 'iron', left: 'iron', right: 'iron' });
+  box(o, [0, 0.03, 0], [2 * W, 0.06, 2 * D], { top: 'floor', front: 'iron2', left: 'iron2', right: 'iron2' });
+  // side and back walls of bars, the gate in front with fewer bars
+  for (let i = 1; i < 6; i++) {
+    const t = -W + (i * 2 * W) / 6;
+    box(o, [t, H / 2, D], [0.035, H, 0.035], { front: 'iron2', back: 'iron' });
+    box(o, [-W, H / 2, -D + (i * 2 * D) / 6], [0.035, H, 0.035], { left: 'iron', right: 'iron2' });
+    box(o, [W, H / 2, -D + (i * 2 * D) / 6], [0.035, H, 0.035], { left: 'iron2', right: 'iron' });
+  }
+  for (const y of [0.9, 1.8]) box(o, [0, y, -D], [2 * W, 0.05, 0.04], { front: 'iron', back: 'iron2', top: 'iron', bottom: 'iron2' });
+  for (let i = 1; i < 4; i++) box(o, [-W + (i * 2 * W) / 4, 0.95, -D], [0.03, 1.8, 0.03], { front: 'iron', back: 'iron2' });
+  box(o, [0, 2.15, -D - 0.02], [0.5, 0.16, 0.01], { front: 'sign' });
+  // suspension and rope up into the dark
+  pyramid(o, [0, H + 0.04, 0], 0.8, 0.8, 0.4, 'iron', 'iron2');
+  box(o, [0, H + 3.4, 0], [0.05, 6.0, 0.05], { front: 'rope', back: 'rope', left: 'rope', right: 'rope' });
+  return o;
+}
+
+/** Notice board on a post */
+function swBoard() {
+  const o = new Obj('tafel').material('wood', [0.44, 0.3, 0.17]).material('wood2', [0.3, 0.2, 0.11]).material('paper', [0.86, 0.82, 0.7]).material('ink', [0.2, 0.18, 0.16]);
+  box(o, [0, 0.7, 0.02], [0.1, 1.4, 0.1], { front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2' });
+  box(o, [0, 1.28, 0], [0.86, 0.62, 0.05], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood2', top: 'wood2', bottom: 'wood2' });
+  box(o, [-0.12, 1.3, -0.027], [0.42, 0.48, 0.01], { front: 'paper' });
+  for (let i = 0; i < 5; i++) box(o, [-0.12, 1.46 - i * 0.075, -0.034], [0.32 - (i % 2) * 0.08, 0.02, 0.005], { front: 'ink' });
+  box(o, [0.24, 1.36, -0.027], [0.22, 0.3, 0.01], { front: 'paper' });
+  return o;
+}
+
+/** Miner's lamp hanging from a hook in the ceiling (y = 2.56) */
+function swHangingLamp() {
+  const o = new Obj('grubenlampe').material('brass', [0.86, 0.66, 0.3]).material('brass2', [0.56, 0.4, 0.18]).material('glass', [1, 0.9, 0.56]).material('iron', [0.2, 0.2, 0.22]);
+  box(o, [0, 2.32, 0], [0.02, 0.48, 0.02], 'iron');
+  cylinder(o, [0, 1.98, 0], 0.07, 0.14, 6, 'y', 'glass', 'brass');
+  cylinder(o, [0, 1.86, 0], 0.09, 0.1, 6, 'y', 'brass2', 'brass');
+  cone(o, [0, 2.05, 0], 0.08, 0.06, 6, 'brass', null);
+  return o;
+}
+
+function swCrystals() {
+  const o = new Obj('kristall').material('cryst', [0.5, 0.86, 1]).material('cryst2', [0.24, 0.5, 0.86]).material('rock', [0.2, 0.2, 0.24]);
+  box(o, [0, 0.05, 0], [0.6, 0.1, 0.5], { top: 'rock', front: 'rock', back: 'rock', left: 'rock', right: 'rock' }, { taper: [0.7, 0.7] });
+  for (const [x, z, h, r] of [[0, 0, 0.62, 0.09], [0.16, 0.08, 0.38, 0.07], [-0.15, 0.06, 0.44, 0.07], [0.05, -0.15, 0.3, 0.06], [-0.06, 0.18, 0.26, 0.05]]) bipyr(o, [x, 0.1 + h * 0.3, z], r, h * 0.7, h * 0.3, 4, 'cryst', 'cryst2');
+  return o;
+}
+
+/** Pressure plate in the floor (iron, riveted); the grate linked to it rises while it is pressed. */
+function swPlate() {
+  const o = new Obj('trittplatte').material('iron', [0.34, 0.33, 0.32]).material('iron2', [0.2, 0.2, 0.2]).material('rivet', [0.5, 0.48, 0.44]).material('frame', [0.12, 0.11, 0.1]);
+  box(o, [0, 0.005, 0], [1.2, 0.01, 1.2], { top: 'frame' });
+  box(o, [0, 0.025, 0], [1.0, 0.04, 1.0], { top: 'iron', front: 'iron2', back: 'iron2', left: 'iron2', right: 'iron2' });
+  for (const x of [-0.42, 0.42]) for (const z of [-0.42, 0.42]) box(o, [x, 0.05, z], [0.06, 0.02, 0.06], { top: 'rivet' });
+  for (const z of [-0.2, 0, 0.2]) box(o, [0, 0.046, z], [0.7, 0.008, 0.04], { top: 'iron2' });
+  return o;
+}
+
+function swRubble() {
+  const o = new Obj('truemmer').material('rock', [0.56, 0.5, 0.42]).material('rock2', [0.4, 0.36, 0.3]).material('rock3', [0.66, 0.6, 0.5]);
+  const lumps = [[-0.7, -0.5, 0.36], [-0.86, 0.3, 0.3], [0.8, -0.2, 0.34], [0.6, 0.6, 0.24], [-0.3, 0.8, 0.2], [0.2, -0.85, 0.22], [0, 0, 0.12], [0.35, 0.25, 0.14]];
+  lumps.forEach(([x, z, s], i) => box(o, [x, s * 0.4, z], [s * 1.4, s * 0.8, s * 1.2], { top: i % 2 ? 'rock3' : 'rock', front: 'rock2', back: 'rock2', left: 'rock2', right: 'rock' }, { taper: [0.6, 0.7] }));
+  return o;
+}
+
+// ---- items (lie on the floor and turn) ----
+
+function swOilCan() {
+  const o = new Obj('oelkanne').material('tin', [0.62, 0.6, 0.5]).material('tin2', [0.42, 0.4, 0.32]).material('label', [0.86, 0.66, 0.2]);
+  box(o, [0, 0.14, 0], [0.2, 0.28, 0.12], { top: 'tin', front: 'label', back: 'tin2', left: 'tin2', right: 'tin' });
+  cylinder(o, [0.05, 0.31, 0], 0.025, 0.06, 4, 'y', 'tin2', 'tin');
+  limb(o, [-0.08, 0.28, 0], [0.0, 0.36, 0], 0.02, 0.02, 'tin2');
+  return o;
+}
+
+function swDynamite() {
+  const o = new Obj('dynamit').material('red', [0.78, 0.16, 0.12]).material('red2', [0.52, 0.1, 0.08]).material('cord', [0.4, 0.3, 0.16]).material('fuse', [0.86, 0.84, 0.76]);
+  for (const [x, z] of [[-0.045, 0], [0.045, 0], [0, 0.075]]) cylinder(o, [x, 0.1, z], 0.04, 0.2, 6, 'z', 'red', 'red2');
+  for (const z of [-0.06, 0.06]) box(o, [0, 0.1, z], [0.14, 0.13, 0.02], 'cord');
+  limb(o, [0, 0.14, -0.1], [0.04, 0.24, -0.18], 0.012, 0.012, 'fuse');
+  return o;
+}
+
+function swDynamiteStick() {
+  const o = new Obj('stange').material('red', [0.8, 0.16, 0.12]).material('red2', [0.52, 0.1, 0.08]).material('fuse', [0.86, 0.84, 0.76]);
+  cylinder(o, [0, 0, 0], 0.04, 0.22, 6, 'z', 'red', 'red2');
+  limb(o, [0, 0, -0.11], [0, 0.04, -0.2], 0.012, 0.012, 'fuse');
+  return o;
+}
+
+function swBandage() {
+  const o = new Obj('verband').material('cloth', [0.9, 0.88, 0.8]).material('cloth2', [0.7, 0.68, 0.6]).material('cross', [0.76, 0.14, 0.12]);
+  cylinder(o, [0, 0.07, 0], 0.09, 0.14, 8, 'x', 'cloth', 'cloth2');
+  box(o, [0, 0.165, 0], [0.06, 0.012, 0.012], 'cross');
+  box(o, [0, 0.165, 0], [0.012, 0.012, 0.06], 'cross');
+  return o;
+}
+
+function swBread() {
+  const o = new Obj('brot').material('crust', [0.66, 0.42, 0.18]).material('crust2', [0.46, 0.28, 0.1]).material('cut', [0.86, 0.74, 0.5]);
+  box(o, [0, 0.08, 0], [0.22, 0.16, 0.34], { top: 'crust', front: 'cut', back: 'crust2', left: 'crust2', right: 'crust', bottom: 'crust2' }, { taper: [0.7, 0.85] });
+  return o;
+}
+
+function swKey() {
+  const o = new Obj('schluessel').material('brass', [0.9, 0.72, 0.3]).material('brass2', [0.6, 0.44, 0.16]);
+  cylinder(o, [0, 0.12, -0.09], 0.06, 0.02, 8, 'z', 'brass', 'brass2');
+  box(o, [0, 0.12, 0.05], [0.025, 0.025, 0.22], 'brass');
+  box(o, [0, 0.09, 0.13], [0.02, 0.05, 0.03], 'brass2');
+  box(o, [0, 0.095, 0.08], [0.02, 0.04, 0.02], 'brass2');
+  return o;
+}
+
+function swSilver() {
+  const o = new Obj('silber').material('rock', [0.36, 0.34, 0.34]).material('silver', [0.9, 0.92, 0.98]).material('silver2', [0.62, 0.64, 0.72]);
+  box(o, [0, 0.07, 0], [0.24, 0.14, 0.18], { top: 'rock', front: 'rock', back: 'rock', left: 'rock', right: 'rock' }, { taper: [0.7, 0.6] });
+  for (const [x, z, h] of [[0, 0, 0.16], [0.07, 0.04, 0.1], [-0.06, -0.03, 0.12]]) bipyr(o, [x, 0.14, z], 0.035, h, 0.02, 4, 'silver', 'silver2');
+  return o;
+}
+
+function swSalts() {
+  const o = new Obj('riechsalz').material('glass', [0.44, 0.24, 0.1]).material('glass2', [0.3, 0.16, 0.06]).material('label', [0.9, 0.88, 0.8]).material('cork', [0.72, 0.56, 0.36]);
+  cylinder(o, [0, 0.08, 0], 0.05, 0.16, 6, 'y', 'glass', 'glass2');
+  cylinder(o, [0, 0.08, 0], 0.052, 0.06, 6, 'y', 'label', null);
+  cylinder(o, [0, 0.18, 0], 0.025, 0.04, 4, 'y', 'cork', 'cork');
+  return o;
+}
+
+function swStone() {
+  const o = new Obj('stein').material('rock', [0.56, 0.52, 0.46]).material('rock2', [0.38, 0.35, 0.3]);
+  bipyr(o, [0, 0, 0], 0.05, 0.045, 0.04, 5, 'rock', 'rock2');
+  return o;
+}
+
+// ---- tools in the hands (first person; the camera looks along -z, y up) ----
+
+/** Jost's pick (Keilhaue): handle along y, the head at the top, point towards -z. */
+function swFpPick() {
+  const o = new Obj('fp_keilhaue').material('wood', [0.5, 0.34, 0.18]).material('wood2', [0.36, 0.24, 0.12]).material('iron', [0.46, 0.48, 0.52]).material('iron2', [0.28, 0.3, 0.34]).material('edge', [0.8, 0.82, 0.86]);
+  box(o, [0, 0.0, 0], [0.05, 0.9, 0.05], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 0.47, 0], [0.08, 0.1, 0.1], 'iron2');
+  limb(o, [0, 0.47, -0.04], [0, 0.4, -0.38], 0.07, 0.06, { side: 'iron', b: 'edge' }, { taper: 0.15, side: [1, 0, 0] });
+  limb(o, [0, 0.47, 0.04], [0, 0.43, 0.2], 0.08, 0.05, { side: 'iron2' }, { taper: 0.5, side: [1, 0, 0] });
+  return o;
+}
+
+/** Rieke's slingshot (Zwille): fork up, rubber bands to the pouch. */
+function swFpSling() {
+  const o = new Obj('fp_zwille').material('wood', [0.56, 0.38, 0.2]).material('wood2', [0.4, 0.26, 0.13]).material('band', [0.3, 0.22, 0.16]).material('pouch', [0.46, 0.3, 0.2]);
+  box(o, [0, -0.08, 0], [0.04, 0.2, 0.045], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  limb(o, [0, 0.02, 0], [-0.07, 0.16, 0], 0.035, 0.04, { side: 'wood' });
+  limb(o, [0, 0.02, 0], [0.07, 0.16, 0], 0.035, 0.04, { side: 'wood' });
+  limb(o, [-0.07, 0.15, 0], [-0.02, 0.1, 0.22], 0.012, 0.012, 'band');
+  limb(o, [0.07, 0.15, 0], [0.02, 0.1, 0.22], 0.012, 0.012, 'band');
+  box(o, [0, 0.1, 0.23], [0.06, 0.03, 0.03], 'pouch');
+  return o;
+}
+
+/** Anselm's axe (Barte, the Steiger's mark of office): long handle along y, the blade at the top. */
+function swFpAxe() {
+  const o = new Obj('fp_barte').material('wood', [0.3, 0.2, 0.12]).material('wood2', [0.2, 0.13, 0.08]).material('iron', [0.62, 0.64, 0.7]).material('iron2', [0.4, 0.42, 0.48]).material('brass', [0.86, 0.68, 0.3]);
+  box(o, [0, 0.0, 0], [0.04, 0.84, 0.04], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, -0.36, 0], [0.05, 0.08, 0.05], 'brass');
+  const t = 0.012;
+  const pts = [[0, 0.36, -0.02], [0, 0.48, -0.02], [0, 0.58, -0.22], [0, 0.26, -0.26]];
+  o.poly(pts.map(([x, y, z]) => [x + t, y, z]), { inside: [0, 0.4, -0.1], mat: 'iron' });
+  o.poly(pts.map(([x, y, z]) => [x - t, y, z]), { inside: [0, 0.4, -0.1], mat: 'iron2' });
+  box(o, [0, 0.42, 0.0], [0.05, 0.14, 0.06], 'iron2');
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -3738,6 +4283,44 @@ const MODELS = {
   domglocke: mgBell,
   tor: mgGate,
   ruderboot: mgBoat,
+  // SCHICHTWECHSEL (dungeon crawler): creatures, miners, props, items and tools
+  ratte: swRat,
+  assel: () => swIsopod('assel', 1.0, { plate: [0.42, 0.4, 0.36], edge: [0.6, 0.56, 0.48], under: [0.3, 0.26, 0.22], leg: [0.5, 0.44, 0.36], eye: [0.1, 0.08, 0.08] }),
+  koenigin: () => swIsopod('koenigin', 1.9, { plate: [0.38, 0.3, 0.36], edge: [0.58, 0.46, 0.5], under: [0.26, 0.2, 0.22], leg: [0.46, 0.38, 0.38], eye: [1, 0.4, 0.2], extra: [0.92, 0.84, 0.46], crown: true, eggs: true }),
+  kobold: swKobold,
+  irrlicht: swWisp,
+  alter: swOldMiner,
+  moench: swMonk,
+  kumpel: swMiner,
+  verschlag: () => swPartition('verschlag', [0.42, 0.3, 0.18]),
+  tuer: () => swLeaf('tuer', [0.46, 0.32, 0.18], false),
+  wettertuer: () => swLeaf('wettertuer', [0.4, 0.34, 0.26], true),
+  schloss: swPadlock,
+  gitter: swGrate,
+  hebel: swLeverStand,
+  hebelarm: swLeverArm,
+  pumpe: swPump,
+  hunt: swCart,
+  fahrt_ab: swLadderDown,
+  fahrt_auf: swLadderUp,
+  korb: swCage,
+  tafel: swBoard,
+  grubenlampe: swHangingLamp,
+  kristall: swCrystals,
+  truemmer: swRubble,
+  trittplatte: swPlate,
+  oelkanne: swOilCan,
+  dynamit: swDynamite,
+  stange: swDynamiteStick,
+  verband: swBandage,
+  brot: swBread,
+  schluessel: swKey,
+  silber: swSilver,
+  riechsalz: swSalts,
+  stein: swStone,
+  fp_keilhaue: swFpPick,
+  fp_zwille: swFpSling,
+  fp_barte: swFpAxe,
 };
 
 const outDir = process.argv[2];

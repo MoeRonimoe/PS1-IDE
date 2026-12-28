@@ -1,0 +1,9 @@
+# stange materials
+newmtl red
+Kd 0.800 0.160 0.120
+
+newmtl red2
+Kd 0.520 0.100 0.080
+
+newmtl fuse
+Kd 0.860 0.840 0.760

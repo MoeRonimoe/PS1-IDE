@@ -1,0 +1,9 @@
+# schloss materials
+newmtl iron
+Kd 0.320 0.300 0.300
+
+newmtl iron2
+Kd 0.200 0.190 0.190
+
+newmtl brass
+Kd 0.860 0.680 0.300

@@ -1,0 +1,12 @@
+# verschlag materials
+newmtl plank
+Kd 0.420 0.300 0.180
+
+newmtl plank2
+Kd 0.302 0.216 0.130
+
+newmtl post
+Kd 0.357 0.255 0.153
+
+newmtl dark
+Kd 0.100 0.080 0.060

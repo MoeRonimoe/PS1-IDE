@@ -1,0 +1,12 @@
+# tafel materials
+newmtl wood
+Kd 0.440 0.300 0.170
+
+newmtl wood2
+Kd 0.300 0.200 0.110
+
+newmtl paper
+Kd 0.860 0.820 0.700
+
+newmtl ink
+Kd 0.200 0.180 0.160

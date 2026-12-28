@@ -1,0 +1,15 @@
+# fp_keilhaue materials
+newmtl wood
+Kd 0.500 0.340 0.180
+
+newmtl wood2
+Kd 0.360 0.240 0.120
+
+newmtl iron
+Kd 0.460 0.480 0.520
+
+newmtl iron2
+Kd 0.280 0.300 0.340
+
+newmtl edge
+Kd 0.800 0.820 0.860

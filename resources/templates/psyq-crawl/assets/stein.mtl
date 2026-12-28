@@ -1,0 +1,6 @@
+# stein materials
+newmtl rock
+Kd 0.560 0.520 0.460
+
+newmtl rock2
+Kd 0.380 0.350 0.300

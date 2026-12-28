@@ -11,6 +11,7 @@
 
 static MATRIX  s_view;                  /* Welt -> Kamera */
 static int     s_h = 300;               /* Brennweite     */
+static int     s_cx = GFX_SCREEN_W / 2, s_cy = GFX_SCREEN_H / 2;   /* Bildmitte (r3d_set_center) */
 static int     s_near = 16;
 static int     s_far = 12000;
 static int     s_otShift = 3;
@@ -135,7 +136,7 @@ void mesh_face_uv(PsmFace *f, int u0, int v0, int u1, int v1, int u2, int v2, in
 void r3d_init(void)
 {
     InitGeom();
-    SetGeomOffset(GFX_SCREEN_W / 2, GFX_SCREEN_H / 2);
+    r3d_set_center(GFX_SCREEN_W / 2, GFX_SCREEN_H / 2);
     r3d_set_projection(300);
     r3d_set_draw_distance(12000);
     s_fogOn = 0;
@@ -147,6 +148,13 @@ void r3d_init(void)
         at.vx = at.vy = at.vz = 0;
         r3d_camera_lookat(&eye, &at);
     }
+}
+
+void r3d_set_center(int x, int y)
+{
+    s_cx = x;
+    s_cy = y;
+    SetGeomOffset(x, y);
 }
 
 void r3d_set_projection(int h)
@@ -378,12 +386,11 @@ static void transform(const SVECTOR *v, int first, int count)
 /* Liegt eine Kugel (Mittelpunkt im Kameraraum) im Sichtfeld? */
 static int sphere_in_view(const long *c, int r)
 {
-    long lim;
     if (c[2] + r < s_near || c[2] - r > s_far) return 0;
-    lim = ((c[2] + r) * (GFX_SCREEN_W / 2 + 8)) / s_h + r;
-    if (c[0] > lim || c[0] < -lim) return 0;
-    lim = ((c[2] + r) * (GFX_SCREEN_H / 2 + 8)) / s_h + r;
-    if (c[1] > lim || c[1] < -lim) return 0;
+    if (c[0] > ((c[2] + r) * (GFX_SCREEN_W - s_cx + 8)) / s_h + r) return 0;
+    if (c[0] < -(((c[2] + r) * (s_cx + 8)) / s_h + r)) return 0;
+    if (c[1] > ((c[2] + r) * (GFX_SCREEN_H - s_cy + 8)) / s_h + r) return 0;
+    if (c[1] < -(((c[2] + r) * (s_cy + 8)) / s_h + r)) return 0;
     return 1;
 }
 
@@ -393,14 +400,14 @@ static int sphere_in_view(const long *c, int r)
    4 Einheiten dazu, weil mesh_init den Radius nur ungefaehr bestimmt. */
 static int sphere_inside(const long *c, int r)
 {
-    long zmin, lim;
+    long zmin;
     r += 4;
     zmin = c[2] - r;
     if (zmin < s_near || c[2] + r >= s_far) return 0;
-    lim = (zmin * (GFX_SCREEN_W / 2 - 8)) / s_h - r;
-    if (c[0] > lim || c[0] < -lim) return 0;
-    lim = (zmin * (GFX_SCREEN_H / 2 - 8)) / s_h - r;
-    if (c[1] > lim || c[1] < -lim) return 0;
+    if (c[0] > (zmin * (GFX_SCREEN_W - s_cx - 8)) / s_h - r) return 0;
+    if (c[0] < -((zmin * (s_cx - 8)) / s_h - r)) return 0;
+    if (c[1] > (zmin * (GFX_SCREEN_H - s_cy - 8)) / s_h - r) return 0;
+    if (c[1] < -((zmin * (s_cy - 8)) / s_h - r)) return 0;
     return 1;
 }
 
@@ -480,10 +487,10 @@ static long clip_dist(const ClipV *p, int plane)
 {
     switch (plane) {
     case 0:  return p->z - s_near;
-    case 1:  return (long)(GFX_SCREEN_W / 2 + CLIP_GUARD) * p->z - (long)s_h * p->x;
-    case 2:  return (long)(GFX_SCREEN_W / 2 + CLIP_GUARD) * p->z + (long)s_h * p->x;
-    case 3:  return (long)(GFX_SCREEN_H / 2 + CLIP_GUARD) * p->z - (long)s_h * p->y;
-    default: return (long)(GFX_SCREEN_H / 2 + CLIP_GUARD) * p->z + (long)s_h * p->y;
+    case 1:  return (long)(GFX_SCREEN_W - s_cx + CLIP_GUARD) * p->z - (long)s_h * p->x;
+    case 2:  return (long)(s_cx + CLIP_GUARD) * p->z + (long)s_h * p->x;
+    case 3:  return (long)(GFX_SCREEN_H - s_cy + CLIP_GUARD) * p->z - (long)s_h * p->y;
+    default: return (long)(s_cy + CLIP_GUARD) * p->z + (long)s_h * p->y;
     }
 }
 
@@ -583,8 +590,8 @@ static int clip_face(const PsmFace *f, int nc, int flags, int sort, int bias, u_
     s = 0;
     for (k = 0; k < n; k++) {
         long z = in[k].z < s_near ? s_near : in[k].z;
-        sx[k] = GFX_SCREEN_W / 2 + (in[k].x * s_h) / z;
-        sy[k] = GFX_SCREEN_H / 2 + (in[k].y * s_h) / z;
+        sx[k] = s_cx + (in[k].x * s_h) / z;
+        sy[k] = s_cy + (in[k].y * s_h) / z;
         if (sort == R3D_SORT_FAR) { if (z > s) s = z; }
         else if (sort == R3D_SORT_NEAR) { if (k == 0 || z < s) s = z; }
         else s += z;
@@ -1166,8 +1173,8 @@ int r3d_project(const VECTOR *world, int *sx, int *sy)
     VECTOR v;
     to_view(world, &v);
     if (v.vz <= 0) return v.vz;
-    *sx = GFX_SCREEN_W / 2 + (v.vx * s_h) / v.vz;
-    *sy = GFX_SCREEN_H / 2 + (v.vy * s_h) / v.vz;
+    *sx = s_cx + (v.vx * s_h) / v.vz;
+    *sy = s_cy + (v.vy * s_h) / v.vz;
     return v.vz;
 }
 
@@ -1332,8 +1339,8 @@ static int dir_to_screen(long dx, long dy, long dz, long *sx, long *sy)
     long vy = (s_view.m[1][0] * dx + s_view.m[1][1] * dy + s_view.m[1][2] * dz) >> 12;
     long vz = (s_view.m[2][0] * dx + s_view.m[2][1] * dy + s_view.m[2][2] * dz) >> 12;
     if (vz < 16) return 0;
-    *sx = GFX_SCREEN_W / 2 + (vx * s_h) / vz;
-    *sy = GFX_SCREEN_H / 2 + (vy * s_h) / vz;
+    *sx = s_cx + (vx * s_h) / vz;
+    *sy = s_cy + (vy * s_h) / vz;
     return 1;
 }
 

@@ -1,0 +1,15 @@
+# korb materials
+newmtl iron
+Kd 0.300 0.300 0.330
+
+newmtl iron2
+Kd 0.170 0.170 0.190
+
+newmtl floor
+Kd 0.360 0.300 0.240
+
+newmtl rope
+Kd 0.500 0.460 0.400
+
+newmtl sign
+Kd 0.860 0.700 0.200

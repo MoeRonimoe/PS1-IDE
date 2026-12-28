@@ -1,0 +1,9 @@
+# verband materials
+newmtl cloth
+Kd 0.900 0.880 0.800
+
+newmtl cloth2
+Kd 0.700 0.680 0.600
+
+newmtl cross
+Kd 0.760 0.140 0.120

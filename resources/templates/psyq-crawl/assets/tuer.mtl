@@ -1,0 +1,15 @@
+# tuer materials
+newmtl plank
+Kd 0.460 0.320 0.180
+
+newmtl plank2
+Kd 0.345 0.240 0.135
+
+newmtl iron
+Kd 0.180 0.180 0.200
+
+newmtl sign
+Kd 0.900 0.880 0.800
+
+newmtl sign2
+Kd 0.700 0.160 0.120

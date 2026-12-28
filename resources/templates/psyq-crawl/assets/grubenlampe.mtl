@@ -1,0 +1,12 @@
+# grubenlampe materials
+newmtl brass
+Kd 0.860 0.660 0.300
+
+newmtl brass2
+Kd 0.560 0.400 0.180
+
+newmtl glass
+Kd 1.000 0.900 0.560
+
+newmtl iron
+Kd 0.200 0.200 0.220

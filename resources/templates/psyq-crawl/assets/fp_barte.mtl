@@ -1,0 +1,15 @@
+# fp_barte materials
+newmtl wood
+Kd 0.300 0.200 0.120
+
+newmtl wood2
+Kd 0.200 0.130 0.080
+
+newmtl iron
+Kd 0.620 0.640 0.700
+
+newmtl iron2
+Kd 0.400 0.420 0.480
+
+newmtl brass
+Kd 0.860 0.680 0.300

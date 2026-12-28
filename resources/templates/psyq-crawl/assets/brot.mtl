@@ -1,0 +1,9 @@
+# brot materials
+newmtl crust
+Kd 0.660 0.420 0.180
+
+newmtl crust2
+Kd 0.460 0.280 0.100
+
+newmtl cut
+Kd 0.860 0.740 0.500

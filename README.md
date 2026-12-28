@@ -19,6 +19,7 @@ Minigolf (neun Bahnen in 3D mit Hängen, Windmühle, Kreiseln und Schanze, Ballp
 Flipper (ein Tisch in 3D im Inneren einer Uhr mit Rampe, Fallzielen, Kuckucksuhr und Multiball, Bestenliste mit Namen),
 Tower Defense (Käferwellen auf einem Asteroiden in 3D, vier Turmarten in drei Stufen, drei Karten mit Sternen auf der Memory Card),
 Hack'n'Slash (Action in der dritten Person durch eine Hafenstadt im Nebel, Hellebarde mit Schlagkette, Rolle und Parade, zwei Endgegner, Rast am Brunnen mit Memory Card),
+Dungeon Crawler (drei Sohlen einer Silbergrube im Jahr 1897 Feld für Feld in der Ego-Perspektive, drei Bergleute mit eigenen Werkzeugen, verschollene Kumpel retten, Rast im Förderkorb mit Memory Card),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -355,6 +356,29 @@ Zielerfassung, die Kamera mit Kollision und der Trefferstopp. Eigene Kreaturen m
 Die Zusätze melden sich mit `hs_addon()` an (Haken für Start, Felder, Schritt, Zeichnen, HUD, Tasten,
 Treffer am Helden und an Kreaturen, Tod und Neustart). `hsEvents` sagt, was im Bild passiert ist, etwa für
 Klänge.
+
+## Dungeon Crawler: Sohlen, Felder und Kreaturen
+
+Die Vorlage „Dungeon Crawler (3D)“ (SCHICHTWECHSEL) spielt auf drei Sohlen einer Grube. Jede Sohle ist eine
+Text-Karte mit 24 × 24 Feldern in `src/levels.h`, ein Feld misst 2,56 m. Die Legende steht oben in der Datei:
+- Stöße: `#` Fels, `B` Mauerung, `$` Silbererz, `x` Bruchgestein.
+- Strecken: `.` Holzausbau, `,` Fels, `_` Füllort, `:` hohe Halle, `=` Gleis, `%` Schlagwetter, `~` Wasser.
+- Dinge: `l` Grubenlampe, `c` Kristall, `o` Trittplatte, `h` Hebel, `P` Pumpe, `H` Hunt, `K` Förderkorb,
+  `<` und `>` Fahrten, `n` Tafel, `M` Kumpel, `D` Tür, `W` Wettertür, `L` verschlossene Tür, `G` Gitter.
+- Funde: Ziffern `1` bis `7`.
+- Kreaturen: `r`, `a`, `k`, `i`, `A`, `Q`, `X`.
+
+Dazu kommen die Verbindungen von Hebel, Platte oder Pumpe zu Gitter oder Wasser und die Texte der Tafeln.
+Die Karten entstehen mit `tools/gen-assets/crawl-levels.js`. Das Skript prüft sie auch: geschlossener Rand,
+genug Schlüssel, jedes Feld erreichbar, jedes Ding von einem Gang aus zu benutzen, Tafelzeilen kurz genug.
+
+Beim Laden baut das Spiel daraus Sohle, Stöße und Firste als Meshes in Kacheln von 4 × 4 Feldern. Die
+Texturen kommen aus einem Atlas, das Licht von Lampen und Kristallen mit Sichtprüfung steckt in den
+Eckfarben (`chunk_build`, `light_build`). Die Kreaturen stehen in `kinds[]`: Leben, Schaden, Zeit zum
+Ausholen, Ruhe, Tempo eines Schritts und Sichtweite. Sie rücken per Breitensuche vom Trupp aus nach
+(`dist_build`). Modelle kommen aus `tools/gen-assets/models.js` (`kumpel`, `kobold`, `alter`, `moench`,
+`ratte`, `assel`, `koenigin`, `hunt`, `fp_keilhaue` …). Atlas, Porträts, Symbole und Logo kommen aus
+`tools/gen-assets/crawl-art.js`, Musik und Geräusche aus `tools/gen-assets/crawl-sound.js`.
 
 ## Debuggen
 

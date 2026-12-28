@@ -1,0 +1,15 @@
+# wettertuer materials
+newmtl plank
+Kd 0.400 0.340 0.260
+
+newmtl plank2
+Kd 0.300 0.255 0.195
+
+newmtl iron
+Kd 0.180 0.180 0.200
+
+newmtl sign
+Kd 0.900 0.880 0.800
+
+newmtl sign2
+Kd 0.700 0.160 0.120

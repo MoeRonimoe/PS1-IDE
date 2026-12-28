@@ -1,0 +1,15 @@
+# hunt materials
+newmtl wood
+Kd 0.400 0.270 0.150
+
+newmtl wood2
+Kd 0.280 0.190 0.100
+
+newmtl iron
+Kd 0.240 0.240 0.260
+
+newmtl iron2
+Kd 0.140 0.140 0.150
+
+newmtl ore
+Kd 0.360 0.340 0.330

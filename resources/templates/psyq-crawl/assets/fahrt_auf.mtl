@@ -1,0 +1,9 @@
+# fahrt_auf materials
+newmtl wood
+Kd 0.460 0.320 0.180
+
+newmtl wood2
+Kd 0.320 0.220 0.120
+
+newmtl beam
+Kd 0.360 0.250 0.140

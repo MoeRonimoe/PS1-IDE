@@ -99,6 +99,7 @@ const PS1LIB = [
   ['r3d_set_near', 'void', 'int z', 'Nahebene: Flächen mit einer Ecke näher als z fallen weg (Standard 16), außer mit r3d_set_clip(1).', 'ps1lib/r3d.h'],
   ['r3d_set_clip', 'void', 'int on', 'Flächen an der Nahebene und am Bildrand zuschneiden statt weglassen (Ego-Perspektive, enge Räume). Kostet etwas Rechenzeit.', 'ps1lib/r3d.h'],
   ['r3d_projection', 'int', 'void', 'Aktuelle Brennweite (r3d_set_projection).', 'ps1lib/r3d.h'],
+  ['r3d_set_center', 'void', 'int x, int y', 'Bildmitte der Projektion (Standard 160, 120). Z. B. für ein 3D-Bild über einer HUD-Leiste: r3d_set_center(160, 96). Zuschneiden und Sichtprüfung richten sich danach.', 'ps1lib/r3d.h'],
   ['r3d_ot_index', 'int', 'int depth', 'OT-Eintrag für eine Kameratiefe (2D-Sprites zwischen 3D-Flächen einsortieren).', 'ps1lib/r3d.h'],
   ['r3d_set_ot_range', 'void', 'int first, int last', 'Bereich der OT, in den die folgenden Flächen kommen. Z. B. die Waffe in der Ego-Perspektive vor allem anderen: r3d_set_ot_range(2, R3D_OT_FIRST - 1), zeichnen, dann r3d_set_ot_range(R3D_OT_FIRST, GFX_OT_LEN - 2).', 'ps1lib/r3d.h'],
 ].map(([name, ret, params, doc, header]) => ({ name, ret, params, doc, header, lib: true }));

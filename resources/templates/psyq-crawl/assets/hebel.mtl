@@ -1,0 +1,9 @@
+# hebel materials
+newmtl wood
+Kd 0.420 0.280 0.160
+
+newmtl wood2
+Kd 0.300 0.200 0.110
+
+newmtl iron
+Kd 0.300 0.300 0.330

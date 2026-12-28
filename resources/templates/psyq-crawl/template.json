@@ -1,0 +1,19 @@
+{
+  "name": "Dungeon Crawler (3D)",
+  "description": "SCHICHTWECHSEL: Silberbach im Erzgebirge, November 1897. Die Nachtschicht der Grube „Tiefe Hoffnung“ ist nicht ausgefahren. Jost (Hauer, Keilhaue), Rieke (Schießmeisterin, Zwille und Dynamit) und Anselm (Steiger, Barte und Verbandszeug) fahren ein, um die acht Kumpel herauszuholen. Ego-Perspektive Feld für Feld mit weichem Übergang, drei Figuren mit eigener Taste und Abklingzeit, Ohnmacht und Riechsalz. Kreaturen rücken per Breitensuche nach, holen deutlich aus und greifen auch von der Seite an: Ratten, Asseln, Kobolde mit Steinwürfen, Irrlichter, die Alten, die an der Lampe saugen, die Asselkönigin und der Bergmönch als Endgegner. Türen, Wettertüren, Gitter mit Hebeln und Trittplatte, ein Hunt zum Schieben, Bruchgestein und Silbererz zum Aufhauen, Wasser zum Abpumpen, Schlagwetter, die Feuer und Dynamit entzünden. Die Grubenlampe brennt Öl, mit dem Öl schwindet die Sicht. Drei Sohlen als Text-Karten, daraus entstehen beim Laden Stollen-Meshes in Kacheln mit Texturatlas und eingebackenem Licht von Grubenlampen und Kristallen. Grubenkarte, Tafeln, Förderkorb als Rastplatz mit Memory Card. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 24,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

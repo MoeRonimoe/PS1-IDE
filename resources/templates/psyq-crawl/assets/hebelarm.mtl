@@ -1,0 +1,9 @@
+# hebelarm materials
+newmtl iron
+Kd 0.400 0.400 0.440
+
+newmtl iron2
+Kd 0.260 0.260 0.300
+
+newmtl knob
+Kd 0.700 0.160 0.120

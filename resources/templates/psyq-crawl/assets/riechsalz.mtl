@@ -1,0 +1,12 @@
+# riechsalz materials
+newmtl glass
+Kd 0.440 0.240 0.100
+
+newmtl glass2
+Kd 0.300 0.160 0.060
+
+newmtl label
+Kd 0.900 0.880 0.800
+
+newmtl cork
+Kd 0.720 0.560 0.360
