@@ -263,6 +263,26 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - ps1lib `r3d`: Neue Funktion `r3d_set_center(x, y)` legt die Bildmitte der Projektion fest, etwa
   für ein 3D-Bild über einer HUD-Leiste. Sichtprüfung und Clipping richten sich danach. „ps1lib
   aktualisieren“ bringt das in bestehende Projekte.
+- Snippets **Dungeon Crawler (3D)**: ein Dungeon Crawler in der Ego-Perspektive ganz ohne
+  Grafik-Dateien (`ps1crawl`).
+  - Das Gewölbe ist Text mit 24 × 24 Feldern. Daraus entstehen beim Laden Boden, Wände und Decke als
+    Meshes in Kacheln. Der Fels ist rau, die Mauern bestehen aus Quadern, und das Licht der Laternen ist
+    mit Sichtprüfung eingebacken.
+  - Der Trupp geht Feld für Feld mit weichem Übergang und öffnet Türen.
+  - Drei Mitglieder haben je eine Taste und eine Abklingzeit: Streitaxt, Armbrust und Streitkolben,
+    jeweils im Bild zu sehen.
+  - Ratten und Wiedergänger rücken per Breitensuche nach, holen deutlich aus und greifen auch von der
+    Seite an. Ein Pfeil am Bildrand zeigt das.
+
+  Darauf bauen auf:
+  - Karte mit Sichtlinie (`ps1crawlmap`).
+  - Hebel, Gitter, Trittplatten, Kisten zum Schieben und Ziehen, Schlüssel und verschlossene Türen
+    (`ps1crawlswitch`).
+  - Spinne mit Netzen, Irrlicht und Steinwächter (`ps1crawlfoes`).
+  - Laterne mit Öl, das die Sichtweite bestimmt (`ps1crawllamp`).
+  - Heiltränke, Riechsalz, Tafeln und ein Altar als Rastplatz (`ps1crawlitems`).
+
+  Mit PSYQ oder PSn00bSDK.
 
 
 

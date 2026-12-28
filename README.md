@@ -380,6 +380,30 @@ Ausholen, Ruhe, Tempo eines Schritts und Sichtweite. Sie rücken per Breitensuch
 `ratte`, `assel`, `koenigin`, `hunt`, `fp_keilhaue` …). Atlas, Porträts, Symbole und Logo kommen aus
 `tools/gen-assets/crawl-art.js`, Musik und Geräusche aus `tools/gen-assets/crawl-sound.js`.
 
+Für einen eigenen Dungeon Crawler gibt es die Snippets der Kategorie „Dungeon Crawler (3D)“, ganz ohne
+Grafik-Dateien. Die Grundlage ist `ps1crawl`:
+- Ein Gewölbe aus 24 Zeilen Text: `#` Fels, `B` Mauer, `.` Platten, `,` Erde, `D` Tür, `l` Laterne,
+  `S` Start und Buchstaben für Kreaturen.
+- Daraus entstehen Boden, Wände und Decke als Meshes in Kacheln. Der Fels ist rau, die Mauern bestehen aus
+  Quadern, und das Licht der Laternen ist mit Sichtprüfung in die Eckfarben eingebacken.
+- Der Trupp geht Feld für Feld und hat drei Mitglieder mit eigener Taste und Abklingzeit.
+- Ratten und Wiedergänger sind Figuren aus Quadern (`dc_model`). Sie rücken per Breitensuche nach und
+  greifen auch von der Seite an.
+- Eigene Arten meldet man mit `dc_kind()` an.
+
+Darauf bauen auf:
+- `ps1crawlmap`: Karte mit Sichtlinie, klein oben rechts, groß mit SELECT.
+- `ps1crawlswitch`: Hebel, Gitter, Trittplatten, Kisten zum Schieben und Ziehen, Schlüssel und
+  verschlossene Türen.
+- `ps1crawlfoes`: Spinne mit Netzen, Irrlicht, das zerplatzt, und Steinwächter, der nur beim Ausholen
+  verwundbar ist.
+- `ps1crawllamp`: Laterne mit Öl, das die Sichtweite bestimmt, und Ölflaschen.
+- `ps1crawlitems`: Heiltränke, Riechsalz, Tafeln mit Text und ein Altar als Rastplatz.
+
+Die Zusätze melden sich mit `dc_addon()` an. Es gibt Haken für Start, Felder, Schritt, Zeichnen, HUD,
+Tasten, Benutzen, Hinweis, versperrte Felder, Ankunft, Treffer, Tod und Neustart. `dcEvents` sagt, was im
+Bild passiert ist, etwa für Klänge.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.
