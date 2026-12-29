@@ -1,0 +1,18 @@
+# kuebel materials
+newmtl pot
+Kd 0.620 0.560 0.480
+
+newmtl pot2
+Kd 0.440 0.400 0.340
+
+newmtl soil
+Kd 0.200 0.140 0.100
+
+newmtl leaf
+Kd 0.200 0.400 0.180
+
+newmtl leaf2
+Kd 0.130 0.270 0.120
+
+newmtl stem
+Kd 0.360 0.280 0.180

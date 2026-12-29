@@ -1,0 +1,9 @@
+# tisch materials
+newmtl cloth
+Kd 0.860 0.840 0.780
+
+newmtl cloth2
+Kd 0.700 0.680 0.620
+
+newmtl wood
+Kd 0.360 0.220 0.120

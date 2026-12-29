@@ -1,0 +1,15 @@
+# schrank materials
+newmtl wood
+Kd 0.400 0.260 0.150
+
+newmtl wood2
+Kd 0.280 0.180 0.100
+
+newmtl wood3
+Kd 0.500 0.340 0.200
+
+newmtl brass
+Kd 0.900 0.740 0.340
+
+newmtl dark
+Kd 0.080 0.050 0.040

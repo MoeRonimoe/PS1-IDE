@@ -283,6 +283,33 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   - Heiltränke, Riechsalz, Tafeln und ein Altar als Rastplatz (`ps1crawlitems`).
 
   Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Schleichspiel (3D)** „Katzensprung“: Herbst 1928, die Villa des Konsuls Kaspar Brack am
+  See. Ida Fink, früher „die Katze“ im Zirkus Fink, holt das Bild ihrer Großmutter zurück: durch den Park,
+  durch die Villa, hinauf in die Galerie und über die Dächer davon.
+  - Kamera: schräg von oben und in Vierteln drehbar. Wände zwischen Kamera und Ida werden durchsichtig.
+  - Wachen: Sie laufen Runden aus Wegpunkten mit Wartezeit und Blickrichtung. Ihre Sichtkegel liegen auf
+    dem Boden und enden an Wänden. Wie weit eine Wache sieht, hängt vom Licht ab, in dem Ida steht, und
+    davon, ob sie sich duckt oder rennt. Der Kegel zeigt genau diese Weite.
+  - Entdecken: Erst füllt sich der Verdacht („?“), dann kommt Alarm („!“) mit Suchen, Pfiff und Glocke.
+    Die Wachen gehen per Breitensuche zu Geräuschen, zu ausgeschalteten Lampen und zu betäubten
+    Kollegen.
+  - Geräusche: Kies und knarrende Dielen sind laut, Teppich ist leise. Kieselsteine lenken ab, und ein
+    Ring auf dem Boden zeigt, wie weit ein Geräusch trägt.
+  - Werkzeuge: Verstecke in Schränken und Büschen, Äther von hinten, der Dietrich als Zeitspiel und ein
+    Tresor mit Zahlenschloss. Dazu Lichtschalter und ein Sicherungskasten.
+  - Gegenspieler: ein Wachhund, der riecht, ein Diener, der läutet, und Oberwachtmeister Kroll mit
+    Taschenlampe.
+  - Karten: Drei Ebenen sind Text-Karten aus `tools/gen-assets/sneak-levels.js`, das sie auch prüft.
+    Daraus entstehen beim Laden Böden, Wände, Hecken und Mauern in Kacheln mit Texturatlas und
+    eingebackenem Licht, das sich beim Schalten nur neu färbt.
+  - Außerdem: Standuhren sichern den Stand, es gibt eine Wertung je Ebene, die Memory Card und einen
+    Abspann vor dem Mond. Neue Musik und Geräusche.
+
+  Mit PSYQ oder PSn00bSDK.
+- ps1lib `r3d`: Neue Funktion `r3d_set_shade(amount, r, g, b)` zieht alles, was danach gezeichnet wird,
+  gleichmäßig um amount/4096 zu einer Farbe hin, unabhängig von der Tiefe. So lassen sich etwa Figuren und
+  Möbel im Schatten abdunkeln. Die Funktion nutzt den Nebel und ersetzt ihn, 0 schaltet beides aus.
+  „ps1lib aktualisieren“ bringt das in bestehende Projekte.
 
 
 

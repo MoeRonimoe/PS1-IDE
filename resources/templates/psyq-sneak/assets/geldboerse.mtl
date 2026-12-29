@@ -1,0 +1,12 @@
+# geldboerse materials
+newmtl leather
+Kd 0.360 0.200 0.100
+
+newmtl leather2
+Kd 0.240 0.130 0.060
+
+newmtl brass
+Kd 0.900 0.740 0.340
+
+newmtl note
+Kd 0.600 0.700 0.520

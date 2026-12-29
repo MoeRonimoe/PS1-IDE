@@ -1,0 +1,12 @@
+# taschenuhr materials
+newmtl gold
+Kd 0.940 0.760 0.300
+
+newmtl gold2
+Kd 0.660 0.500 0.180
+
+newmtl face
+Kd 0.940 0.920 0.840
+
+newmtl ink
+Kd 0.100 0.080 0.060

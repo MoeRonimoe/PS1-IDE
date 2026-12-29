@@ -1,0 +1,15 @@
+# sicherung materials
+newmtl box
+Kd 0.400 0.420 0.420
+
+newmtl box2
+Kd 0.260 0.280 0.280
+
+newmtl lever
+Kd 0.100 0.100 0.100
+
+newmtl red
+Kd 0.800 0.140 0.100
+
+newmtl porcelain
+Kd 0.900 0.880 0.820

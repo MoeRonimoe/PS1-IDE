@@ -1,0 +1,18 @@
+# gemaelde materials
+newmtl gold
+Kd 0.900 0.700 0.300
+
+newmtl gold2
+Kd 0.600 0.440 0.160
+
+newmtl canvas
+Kd 0.120 0.140 0.320
+
+newmtl moth
+Kd 0.900 0.840 0.680
+
+newmtl moth2
+Kd 0.700 0.560 0.420
+
+newmtl dot
+Kd 0.600 0.200 0.300

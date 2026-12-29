@@ -1,0 +1,19 @@
+{
+  "name": "Schleichspiel (3D)",
+  "description": "KATZENSPRUNG: Herbst 1928, die Villa des Konsuls Kaspar Brack am See. Ida Fink, früher „die Katze“ im Zirkus Fink, holt das Bild ihrer Großmutter zurück: durch den Park, durch die Villa, hinauf in die Galerie und über die Dächer davon. Kamera schräg von oben, in Vierteln drehbar, Wände zwischen Kamera und Ida werden durchsichtig. Wachen laufen Runden aus Wegpunkten mit Wartezeit und Blickrichtung; ihre Sichtkegel liegen auf dem Boden und enden an Wänden. Wie weit eine Wache sieht, hängt vom Licht ab, in dem Ida steht, und davon, ob sie sich duckt oder rennt. Verdacht füllt sich langsam („?“), dann Alarm („!“), Suchen, Pfiff und Glocke. Wachen gehen per Breitensuche zu Geräuschen, zu ausgeschalteten Lampen und zu betäubten Kollegen. Kies und knarrende Dielen sind laut, Teppich leise, Kieselsteine lenken ab, ein Ring auf dem Boden zeigt, wie weit ein Geräusch trägt. Verstecke in Schränken und Büschen, Äther von hinten, Dietrich als Zeitspiel, ein Tresor mit Zahlenschloss, Lichtschalter und Sicherungskasten, ein Wachhund, der riecht, ein Diener, der läutet, und Oberwachtmeister Kroll mit Taschenlampe. Drei Ebenen als Text-Karten; daraus entstehen beim Laden Böden, Wände, Hecken und Mauern in Kacheln mit Texturatlas und eingebackenem Licht, das sich beim Schalten nur neu färbt. Standuhren sichern den Stand, Wertung je Ebene, Memory Card. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 25,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

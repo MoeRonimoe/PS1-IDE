@@ -197,6 +197,10 @@ void r3d_matrix_compose(const MATRIX *parent, const MATRIX *child, MATRIX *out);
 /* Nebel: ab Tiefe near einblenden, ab far volle Nebelfarbe (near >= far: aus).
    Setzt auch die Hintergrundfarbe auf die Nebelfarbe. */
 void r3d_set_fog(int near, int far, u_char r, u_char g, u_char b);
+/* Abdunkeln: alles danach Gezeichnete gleichmaessig um amount/4096 Richtung (r, g, b) ziehen,
+   unabhaengig von der Tiefe - z. B. Figuren und Moebel im Schatten (4096 = ganz die Farbe).
+   Nutzt den Nebel und ersetzt ihn; 0 schaltet beides aus. Die Hintergrundfarbe bleibt. */
+void r3d_set_shade(int amount, u_char r, u_char g, u_char b);
 /* Alles hinter far wird nicht gezeichnet (Standard 12000) */
 void r3d_set_draw_distance(int far);
 /* LOD-System: texturierte Flaechen hinter dist werden einfarbig (mittlere Texturfarbe)

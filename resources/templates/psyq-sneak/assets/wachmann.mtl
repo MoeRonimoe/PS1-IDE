@@ -1,0 +1,57 @@
+# wachmann materials
+newmtl coat
+Kd 0.160 0.200 0.320
+
+newmtl coat2
+Kd 0.106 0.132 0.211
+
+newmtl pants
+Kd 0.120 0.140 0.220
+
+newmtl pants2
+Kd 0.084 0.098 0.154
+
+newmtl skin
+Kd 0.800 0.600 0.480
+
+newmtl skin2
+Kd 0.640 0.460 0.360
+
+newmtl stache
+Kd 0.300 0.220 0.160
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl cap
+Kd 0.140 0.170 0.280
+
+newmtl cap2
+Kd 0.084 0.102 0.168
+
+newmtl band
+Kd 0.100 0.100 0.120
+
+newmtl badge
+Kd 0.900 0.760 0.360
+
+newmtl belt
+Kd 0.160 0.120 0.080
+
+newmtl boot
+Kd 0.080 0.070 0.060
+
+newmtl button
+Kd 0.860 0.720 0.360
+
+newmtl glass
+Kd 1.000 0.860 0.500
+
+newmtl iron
+Kd 0.240 0.240 0.260
+
+newmtl club
+Kd 0.200 0.140 0.100
+
+newmtl lens
+Kd 1.000 0.960 0.800

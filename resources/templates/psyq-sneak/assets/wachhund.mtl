@@ -1,0 +1,18 @@
+# wachhund materials
+newmtl fur
+Kd 0.420 0.300 0.180
+
+newmtl fur2
+Kd 0.140 0.110 0.090
+
+newmtl fur3
+Kd 0.560 0.420 0.260
+
+newmtl eye
+Kd 0.160 0.100 0.060
+
+newmtl nose
+Kd 0.050 0.050 0.050
+
+newmtl collar
+Kd 0.600 0.120 0.100

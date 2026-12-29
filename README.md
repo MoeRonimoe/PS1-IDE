@@ -20,6 +20,7 @@ Flipper (ein Tisch in 3D im Inneren einer Uhr mit Rampe, Fallzielen, Kuckucksuhr
 Tower Defense (Käferwellen auf einem Asteroiden in 3D, vier Turmarten in drei Stufen, drei Karten mit Sternen auf der Memory Card),
 Hack'n'Slash (Action in der dritten Person durch eine Hafenstadt im Nebel, Hellebarde mit Schlagkette, Rolle und Parade, zwei Endgegner, Rast am Brunnen mit Memory Card),
 Dungeon Crawler (drei Sohlen einer Silbergrube im Jahr 1897 Feld für Feld in der Ego-Perspektive, drei Bergleute mit eigenen Werkzeugen, verschollene Kumpel retten, Rast im Förderkorb mit Memory Card),
+Schleichspiel (Park, Villa und Galerie im Jahr 1928 schräg von oben, Wachen mit Sichtkegeln und Runden, Licht und Schatten, Geräusche, Verstecke, Dietrich und Tresor),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -403,6 +404,40 @@ Darauf bauen auf:
 Die Zusätze melden sich mit `dc_addon()` an. Es gibt Haken für Start, Felder, Schritt, Zeichnen, HUD,
 Tasten, Benutzen, Hinweis, versperrte Felder, Ankunft, Treffer, Tod und Neustart. `dcEvents` sagt, was im
 Bild passiert ist, etwa für Klänge.
+
+## Schleichspiel: Ebenen, Wachen und Licht
+
+Die Vorlage „Schleichspiel (3D)“ (KATZENSPRUNG) hat drei Ebenen: Park, Villa und Galerie. Jede ist eine
+Text-Karte mit 32 × 32 Feldern in `src/levels.h`, ein Feld misst 1,28 m. Die Legende steht oben in der Datei:
+- Hoch (halten Weg und Sicht auf): `#` Wand, `M` Gartenmauer, `H` Hecke, `B` Bücherregal, `c` Statue,
+  `U` Springbrunnen, `S` Schrank und `G` Gebüsch als Verstecke, `C` Standuhr, `D` Tür, `Q` verschlossene
+  Tür, `E` Ausgang.
+- Niedrig (verdecken nur, wer sich duckt): `h` Beet, `T` Tisch, `O` Sofa, `k` Kiste, `o` Kübel, `X` Tresor,
+  `P` Gemälde.
+- Böden: `.` Rasen oder Parkett, `,` Kies (laut), `_` Teppich (leise), `:` Stein, `=` Dielen (knarren),
+  `w` Bretter, `~` Wasser.
+- Licht: `l` Lampe, `p` Laterne, `m` Mondlicht durchs Fenster, `s` Lichtschalter, `F` Sicherungskasten.
+- Funde: Ziffern `1` bis `9` (Kiesel, Äther, Schlüssel, Notiz und Beute), `@` ist der Start.
+
+Darunter stehen die Wachen: Art (`w` Wachmann, `d` Hund, `b` Diener, `k` Oberwachtmeister mit
+Taschenlampe) und Wegpunkte mit Wartezeit und Blickrichtung. Die Karten entstehen mit
+`tools/gen-assets/sneak-levels.js`. Das Skript prüft sie auch: geschlossener Rand, jedes Feld erreichbar,
+Türen in Wänden, Schalter an Wänden, Wegpunkte auf freien Feldern mit Weg dazwischen, keine Wache zu nah am
+Start, Notizen kurz genug.
+
+Beim Laden baut das Spiel daraus Böden, Wände, Hecken und Mauern als Meshes in Kacheln von 4 × 4 Feldern
+(`chunk_build`). Das Licht von Lampen und Mond steckt in den Eckfarben. Jede Lampe merkt sich, welche Ecken
+sie erhellt, und beim Schalten färbt `light_update` die Flächen nur neu, ohne neu zu bauen. Stehen Wände
+zwischen Kamera und Ida, werden sie durchsichtig (`cutaway_update`).
+
+Die Wachen sind Zustandsautomaten (`guard_update`): Runde, Warten, Verdacht, Nachsehen, Umsehen, Alarm,
+Suchen, Rückweg, Schlaf, Erwachen, Licht anmachen und Kollegen wecken. Die Werte je Art stehen in
+`gkRange`, `gkWalk` und `gkRun`. Wie weit eine Wache Ida gerade sieht, rechnet `guard_range` aus Licht,
+Ducken, Rennen, Zustand und Alarmstufe; genau so lang ist auch der Sichtkegel am Boden. Geräusche
+(`noise`) breiten sich per Breitensuche aus, geschlossene Türen dämpfen sie. Die Wachen laufen per
+Breitensuche zum Ziel (`path_build`). Modelle kommen aus `tools/gen-assets/models.js` (`ida`, `wachmann`,
+`kroll`, `diener`, `wachhund`, `tresor`, `standuhr` …), Atlas, Symbole und Logo aus
+`tools/gen-assets/sneak-art.js`, Musik und Geräusche aus `tools/gen-assets/sneak-sound.js`.
 
 ## Debuggen
 

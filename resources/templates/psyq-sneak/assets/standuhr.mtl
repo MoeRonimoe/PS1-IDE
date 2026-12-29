@@ -1,0 +1,18 @@
+# standuhr materials
+newmtl wood
+Kd 0.360 0.200 0.100
+
+newmtl wood2
+Kd 0.240 0.130 0.070
+
+newmtl face
+Kd 0.900 0.860 0.740
+
+newmtl brass
+Kd 0.860 0.700 0.300
+
+newmtl glass
+Kd 0.300 0.280 0.240
+
+newmtl ink
+Kd 0.100 0.080 0.060

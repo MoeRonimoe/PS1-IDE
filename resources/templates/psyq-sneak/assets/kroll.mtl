@@ -1,0 +1,57 @@
+# kroll materials
+newmtl coat
+Kd 0.300 0.320 0.240
+
+newmtl coat2
+Kd 0.198 0.211 0.158
+
+newmtl pants
+Kd 0.200 0.220 0.170
+
+newmtl pants2
+Kd 0.140 0.154 0.119
+
+newmtl skin
+Kd 0.800 0.600 0.480
+
+newmtl skin2
+Kd 0.640 0.460 0.360
+
+newmtl stache
+Kd 0.660 0.640 0.620
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl cap
+Kd 0.260 0.280 0.200
+
+newmtl cap2
+Kd 0.156 0.168 0.120
+
+newmtl band
+Kd 0.600 0.120 0.100
+
+newmtl badge
+Kd 0.900 0.760 0.360
+
+newmtl belt
+Kd 0.160 0.120 0.080
+
+newmtl boot
+Kd 0.080 0.070 0.060
+
+newmtl button
+Kd 0.860 0.720 0.360
+
+newmtl glass
+Kd 1.000 0.860 0.500
+
+newmtl iron
+Kd 0.240 0.240 0.260
+
+newmtl club
+Kd 0.200 0.140 0.100
+
+newmtl lens
+Kd 1.000 0.960 0.800

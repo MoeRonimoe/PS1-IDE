@@ -17,6 +17,7 @@ static int     s_far = 12000;
 static int     s_otShift = 3;
 static int     s_lod;
 static int     s_fogOn, s_fogNear, s_fogFar, s_fogMul;
+static int     s_fogConst = -1;         /* >= 0: fester Anteil statt Nebel nach Tiefe (r3d_set_shade) */
 static long    s_eyeY, s_groundY;       /* Kamerahoehe und Bodenhoehe fuer r3d_horizon */
 static u_char  s_fogR, s_fogG, s_fogB;
 static int     s_faces, s_facesLast, s_tested, s_testedLast, s_statFrame = -1;
@@ -140,6 +141,7 @@ void r3d_init(void)
     r3d_set_projection(300);
     r3d_set_draw_distance(12000);
     s_fogOn = 0;
+    s_fogConst = -1;
     s_lod = 0;
     {
         VECTOR eye, at;
@@ -278,6 +280,7 @@ void r3d_set_ground_level(long y)
 
 void r3d_set_fog(int near, int far, u_char r, u_char g, u_char b)
 {
+    s_fogConst = -1;
     if (near >= far) {
         s_fogOn = 0;
         return;
@@ -289,6 +292,22 @@ void r3d_set_fog(int near, int far, u_char r, u_char g, u_char b)
     s_fogR = r; s_fogG = g; s_fogB = b;
     SetFarColor(r, g, b);                   /* Zielfarbe fuer GTE-Depth-Cueing (DPCS) */
     gfx_set_clear_color(r, g, b);
+}
+
+void r3d_set_shade(int amount, u_char r, u_char g, u_char b)
+{
+    s_fogConst = -1;
+    if (amount <= 0) {
+        s_fogOn = 0;
+        return;
+    }
+    s_fogOn = 1;
+    s_fogConst = amount > 4096 ? 4096 : amount;
+    s_fogNear = -1;                         /* jede Flaeche bekommt den festen Anteil */
+    s_fogFar = 0x7fffffff;
+    s_fogMul = 0;
+    s_fogR = r; s_fogG = g; s_fogB = b;
+    SetFarColor(r, g, b);
 }
 
 void r3d_set_draw_distance(int far)
@@ -334,6 +353,7 @@ int r3d_ot_index(int depth)
 /* Nebelanteil 0..4096 fuer eine Tiefe */
 static int fog_amount(int z)
 {
+    if (s_fogConst >= 0) return s_fogConst;
     if (z <= s_fogNear) return 0;
     if (z >= s_fogFar) return 4096;
     return ((z - s_fogNear) * s_fogMul) >> 8;
@@ -1404,7 +1424,7 @@ void r3d_horizon(u_char skyR, u_char skyG, u_char skyB, u_char groundR, u_char g
     if (spanDown < 120) spanDown = 120;
     if (nu >= 3) horizon_poly(up, nu, 1, 0, spanUp, &hz, &sky);
     if (nd < 3) return;
-    if (s_fogOn && s_groundY > s_eyeY) {
+    if (s_fogOn && s_fogConst < 0 && s_groundY > s_eyeY) {
         /* Boden y = s_groundY im Abstand d erscheint s_h * Hoehe / d Pixel unter dem Horizont:
            bis zur Nebel-Ferne reiner Dunst, bis zur Nebel-Naehe Verlauf, danach Bodenfarbe */
         HPoint a[HPOLY_MAX], b[HPOLY_MAX], c[HPOLY_MAX], e[HPOLY_MAX];

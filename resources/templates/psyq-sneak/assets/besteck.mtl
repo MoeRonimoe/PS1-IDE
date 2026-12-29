@@ -1,0 +1,12 @@
+# besteck materials
+newmtl box
+Kd 0.400 0.220 0.120
+
+newmtl velvet
+Kd 0.200 0.180 0.400
+
+newmtl silver
+Kd 0.900 0.920 0.960
+
+newmtl silver2
+Kd 0.600 0.620 0.680

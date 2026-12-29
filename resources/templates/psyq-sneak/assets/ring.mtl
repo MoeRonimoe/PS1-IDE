@@ -1,0 +1,15 @@
+# ring materials
+newmtl box
+Kd 0.300 0.100 0.200
+
+newmtl box2
+Kd 0.200 0.060 0.130
+
+newmtl velvet
+Kd 0.500 0.120 0.180
+
+newmtl gold
+Kd 0.960 0.780 0.320
+
+newmtl gem
+Kd 0.500 0.860 1.000

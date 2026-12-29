@@ -1,0 +1,9 @@
+# statue materials
+newmtl stone
+Kd 0.820 0.800 0.760
+
+newmtl stone2
+Kd 0.600 0.580 0.550
+
+newmtl base
+Kd 0.460 0.440 0.420

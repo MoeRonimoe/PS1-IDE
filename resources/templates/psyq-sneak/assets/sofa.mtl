@@ -1,0 +1,9 @@
+# sofa materials
+newmtl fabric
+Kd 0.400 0.120 0.140
+
+newmtl fabric2
+Kd 0.280 0.080 0.100
+
+newmtl wood
+Kd 0.300 0.180 0.100

@@ -1,0 +1,15 @@
+# aether materials
+newmtl glass
+Kd 0.420 0.240 0.100
+
+newmtl glass2
+Kd 0.280 0.150 0.060
+
+newmtl label
+Kd 0.920 0.900 0.840
+
+newmtl cork
+Kd 0.740 0.580 0.380
+
+newmtl cloth
+Kd 0.880 0.880 0.940

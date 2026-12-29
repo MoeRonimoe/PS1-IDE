@@ -1,0 +1,12 @@
+# tresor materials
+newmtl steel
+Kd 0.200 0.300 0.260
+
+newmtl steel2
+Kd 0.130 0.200 0.170
+
+newmtl brass
+Kd 0.860 0.700 0.320
+
+newmtl dark
+Kd 0.040 0.050 0.050

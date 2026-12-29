@@ -1,0 +1,12 @@
+# perlen materials
+newmtl cushion
+Kd 0.160 0.120 0.300
+
+newmtl cushion2
+Kd 0.100 0.080 0.200
+
+newmtl pearl
+Kd 0.960 0.940 0.900
+
+newmtl pearl2
+Kd 0.800 0.780 0.760

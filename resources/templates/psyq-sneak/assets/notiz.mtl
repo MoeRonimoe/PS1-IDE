@@ -1,0 +1,6 @@
+# notiz materials
+newmtl paper
+Kd 0.920 0.900 0.820
+
+newmtl ink
+Kd 0.200 0.220 0.340
