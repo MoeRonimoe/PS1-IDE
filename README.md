@@ -439,6 +439,35 @@ Breitensuche zum Ziel (`path_build`). Modelle kommen aus `tools/gen-assets/model
 `kroll`, `diener`, `wachhund`, `tresor`, `standuhr` …), Atlas, Symbole und Logo aus
 `tools/gen-assets/sneak-art.js`, Musik und Geräusche aus `tools/gen-assets/sneak-sound.js`.
 
+Für ein eigenes Schleichspiel gibt es die Snippets der Kategorie „Schleichspiel (3D)“, ganz ohne
+Grafik-Dateien. Die Grundlage ist `ps1sneak`:
+- Ein Lager aus 24 Zeilen Text: `#` Mauer, `B` Regal, `k` Kisten, `f` Fass, `T` Tisch, `l` Laterne,
+  `D` Tür, `S` Start, `E` Ausgang. Böden: `.` Dielen, `,` Kies, `_` Teppich, `=` knarrende Dielen,
+  `:` Pflaster.
+- Daraus entstehen Boden, Mauern, Regale und Kisten als Meshes in Kacheln. Das Licht der Laternen ist mit
+  Sichtprüfung in die Eckfarben eingebacken, `sn_lamp_set` färbt beim Schalten nur neu.
+- Die Kamera schaut schräg von oben und dreht sich mit L1/R1 in Vierteln. Mauern zwischen Kamera und
+  Heldin werden durchsichtig.
+- Die Wachen (`SnGuardDef`) laufen Runden aus Wegpunkten mit Wartezeit und Blickrichtung. Ihr Sichtkegel
+  ist so lang, wie `sn_guard_range` aus Licht, Haltung, Zustand und Alarm ergibt.
+- Verdacht, Alarm mit Pfiff, Suchen und Rückweg. Geräusche (`sn_noise`) tragen um Ecken, geschlossene
+  Türen dämpfen sie.
+- Eigene Arten von Wachen meldet man mit `sn_kind()` an.
+
+Darauf bauen auf:
+- `ps1sneakthrow`: Kieselsteine zum Ablenken mit Zielring, Wurfbogen und Aufprall, den die Wachen hören.
+- `ps1sneakhide`: Schrank (`W`) und offene Kiste (`C`) als Verstecke, Äther von hinten (Viereck). Wer
+  zusieht, wie die Heldin hineinschlüpft, zieht sie heraus, und Wachen wecken betäubte Kollegen.
+- `ps1sneaklights`: Laternen löschen und anzünden. Wachen bemerken gelöschte Laternen und zünden sie
+  wieder an.
+- `ps1sneakloot`: Geldbeutel (`$`) und Schmuck (`*`), eine verschlossene Tür (`Q`) mit dem Dietrich als
+  Zeitspiel, genug Beute als Bedingung für den Ausgang und eine Wertung.
+- `ps1sneakdog`: Wachhund (Art `d`), der rundherum riecht, weiter hört, schneller rennt und bellt.
+
+Die Zusätze melden sich mit `sn_addon()` an. Es gibt Haken für Start, Felder, Schritt, Zeichnen, HUD,
+Tasten, Benutzen, Hinweis, Wachen und Erwischtwerden; eigene Zustände für Wachen beginnen bei `SG_USER`.
+`snEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

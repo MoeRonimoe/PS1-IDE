@@ -310,6 +310,25 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   gleichmäßig um amount/4096 zu einer Farbe hin, unabhängig von der Tiefe. So lassen sich etwa Figuren und
   Möbel im Schatten abdunkeln. Die Funktion nutzt den Nebel und ersetzt ihn, 0 schaltet beides aus.
   „ps1lib aktualisieren“ bringt das in bestehende Projekte.
+- Snippets **Schleichspiel (3D)**: ein Schleichspiel schräg von oben ganz ohne Grafik-Dateien
+  (`ps1sneak`).
+  - Das Lager ist Text mit 24 × 24 Feldern. Daraus entstehen beim Laden Boden, Mauern, Regale und Kisten
+    als Meshes in Kacheln, mit eingebackenem Licht der Laternen.
+  - Die Kamera dreht sich in Vierteln, Mauern vor der Heldin werden durchsichtig.
+  - Wachen laufen Runden mit Wartezeit und Blickrichtung und öffnen Türen. Ihr Sichtkegel endet an
+    Wänden und ist so lang, wie die Wache die Heldin gerade sähe: im Licht weit, im Dunkeln kurz.
+  - Verdacht („?“), Alarm („!“) mit Pfiff, Suchen und Rückkehr auf die Runde. Kies und knarrende Dielen
+    sind laut, Teppich ist leise, und ein Ring zeigt, wie weit ein Geräusch trägt.
+
+  Darauf bauen auf:
+  - Kieselsteine zum Ablenken mit Zielring und Wurfbogen (`ps1sneakthrow`).
+  - Schrank und Kiste als Verstecke, Äther von hinten, Wachen wecken betäubte Kollegen
+    (`ps1sneakhide`).
+  - Laternen löschen, Wachen zünden sie wieder an (`ps1sneaklights`).
+  - Beute, Dietrich als Zeitspiel und eine Wertung (`ps1sneakloot`).
+  - Ein Wachhund, der riecht und bellt (`ps1sneakdog`).
+
+  Mit PSYQ oder PSn00bSDK.
 
 
 
