@@ -13,6 +13,7 @@
  *   material with transparency (d < 1) visible and solid, does not hide anything
  */
 const objconv = require('./obj');
+const { tr } = require('../i18n');
 
 const DEFAULT_LEVEL_OPTIONS = {
   scale: 128, // OBJ unit -> PS1 units (1 m = 128)
@@ -152,7 +153,7 @@ function collisionGeometry(cpolys, W, wpolys, W0, sectorOf, warnings) {
       walls.push(w);
     }
   }
-  if (!floors.some((f) => !f.ceiling)) warnings.push('Keine Bodenflächen gefunden (Flächen, deren Normale nach oben zeigt) – man kann nirgends stehen.');
+  if (!floors.some((f) => !f.ceiling)) warnings.push(tr('Keine Bodenflächen gefunden (Flächen, deren Normale nach oben zeigt) – man kann nirgends stehen.'));
   return { floors, walls };
 }
 
@@ -490,7 +491,7 @@ async function computePvs(nsec, occluders, targets, floors, walls, grid, sectorB
       }
       samples++;
       if (Date.now() - last > 40) {
-        if (ctx.signal && ctx.signal.aborted) throw new Error('Abgebrochen');
+        if (ctx.signal && ctx.signal.aborted) throw new Error(tr('Abgebrochen'));
         await tick();
         last = Date.now();
       }
@@ -516,7 +517,7 @@ async function buildLevel(obj, options = {}, ctx = {}) {
   const materials = ctx.materials || {};
   const scale = Number(o.scale) || 1;
   const flip = o.axis !== 'none';
-  if (!obj.faces.length) throw new Error('Die OBJ-Datei enthält keine Flächen.');
+  if (!obj.faces.length) throw new Error(tr('Die OBJ-Datei enthält keine Flächen.'));
   const t0 = Date.now();
 
   const polys = splitPolys(obj.faces);
@@ -529,8 +530,8 @@ async function buildLevel(obj, options = {}, ctx = {}) {
     }
   }
   const nsec = names.length;
-  if (nsec > 255) throw new Error(`Zu viele Sektoren (${nsec}, höchstens 255).`);
-  if (nsec > 64) warnings.push(`${nsec} Sektoren – ps1lib/level lädt standardmäßig höchstens 64 (LEVEL_MAX_SECTORS erhöhen).`);
+  if (nsec > 255) throw new Error(tr('Zu viele Sektoren ({nsec}, höchstens 255).', { nsec }));
+  if (nsec > 64) warnings.push(tr('{nsec} Sektoren – ps1lib/level lädt standardmäßig höchstens 64 (LEVEL_MAX_SECTORS erhöhen).', { nsec }));
   const sectorOf = (p) => sectorIndex.get(p.group);
   const kind = (p) => kindOf(p.material, materials);
 
@@ -538,7 +539,7 @@ async function buildLevel(obj, options = {}, ctx = {}) {
   const toInt = (v) => conv(v).map((x) => Math.round(x));
   const W0 = obj.positions.map(toInt);
   if (W0.some((v) => v.some((x) => x > 32767 || x < -32768))) {
-    throw new Error('Der Level ist zu groß: Koordinaten außerhalb von ±32767 – „Skalierung“ verkleinern.');
+    throw new Error(tr('Der Level ist zu groß: Koordinaten außerhalb von ±32767 – „Skalierung“ verkleinern.'));
   }
 
   // ---- drawn faces (subdivided) ----
@@ -564,7 +565,7 @@ async function buildLevel(obj, options = {}, ctx = {}) {
   }
   const WC = cobj.positions.map(toInt);
   const { floors, walls } = collisionGeometry(cpolys, WC, solid, W0, sectorOf, warnings);
-  if (floors.length > 0xffff || walls.length > 0xffff) throw new Error('Zu viele Boden- oder Wandflächen für die Kollision.');
+  if (floors.length > 0xffff || walls.length > 0xffff) throw new Error(tr('Zu viele Boden- oder Wandflächen für die Kollision.'));
   const grid = buildGrid(floors, walls);
 
   // ---- sectors: centre, box, mesh ----
@@ -635,14 +636,14 @@ async function buildLevel(obj, options = {}, ctx = {}) {
       sec.vertices = Math.max(sec.vertices, info.vertices);
       sec.radius = Math.max(sec.radius, Math.ceil(Math.hypot(cc[0] - centre[0], cc[1] - centre[1], cc[2] - centre[2]) + info.radius));
       for (const w of info.warnings) {
-        const msg = `Sektor ${names[s]}: ${w}`;
-        if (!warnings.includes(msg) && !/Modell ist sehr (klein|groß)/.test(w)) warnings.push(msg);
+        const msg = tr('Sektor {name}: {warning}', { name: names[s], warning: w });
+        if (!warnings.includes(msg) && w !== info.sizeWarning) warnings.push(msg);
       }
     }
     sectors.push(sec);
   }
-  if (chunks.length > 0xffff) throw new Error(`Zu viele Teilstücke (${chunks.length}) – „Teilstücke“ größer wählen.`);
-  if (chunks.length > 256) warnings.push(`${chunks.length} Teilstücke – ps1lib/level lädt standardmäßig höchstens 256 (LEVEL_MAX_CHUNKS erhöhen oder „Teilstücke“ größer wählen).`);
+  if (chunks.length > 0xffff) throw new Error(tr('Zu viele Teilstücke ({n}) – „Teilstücke“ größer wählen.', { n: chunks.length }));
+  if (chunks.length > 256) warnings.push(tr('{n} Teilstücke – ps1lib/level lädt standardmäßig höchstens 256 (LEVEL_MAX_CHUNKS erhöhen oder „Teilstücke“ größer wählen).', { n: chunks.length }));
   // the same texture warnings for every sector are noise: keep one
   const dedup = [];
   for (const w of warnings) {
@@ -797,7 +798,7 @@ async function buildLevel(obj, options = {}, ctx = {}) {
 
 /** Read an LVL1 buffer back (tests and preview). */
 function readLevel(buf) {
-  if (buf.toString('latin1', 0, 4) !== 'LVL1') throw new Error('Keine LVL1-Datei');
+  if (buf.toString('latin1', 0, 4) !== 'LVL1') throw new Error(tr('Keine LVL1-Datei'));
   const nsec = buf.readUInt16LE(8);
   const pvsBytes = buf.readUInt16LE(10);
   const nfloors = buf.readUInt16LE(12);

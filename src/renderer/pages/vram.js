@@ -3,6 +3,7 @@ import { h, icon } from '../dom.js';
 import { api, bus, state, errorMessage } from '../api.js';
 import { openPage } from '../workbench.js';
 import { openAssetPage } from './asset.js';
+import { tr, trn } from '../i18n.js';
 
 const COLORS = {
   fb: ['rgba(90,120,255,0.25)', '#6f8cff'],
@@ -14,7 +15,7 @@ const COLORS = {
 };
 
 export function openVramPage() {
-  openPage('vram', 'VRAM', render, 'vram');
+  openPage('vram', tr('VRAM'), render, 'vram');
 }
 
 function render(el) {
@@ -23,11 +24,11 @@ function render(el) {
   const info = h('div', { class: 'muted' });
   el.append(
     h('div', { class: 'page' },
-      h('div', { class: 'page-head' }, h('h1', null, 'VRAM-Belegung'), h('div', { class: 'spacer' }),
-        h('button', { class: 'btn', onclick: () => bus.emit('command', 'convertAssets') }, icon('refresh'), 'Assets konvertieren')),
-      h('p', { class: 'muted' }, 'Die PS1 hat 1 MB Video-RAM (1024 × 512 Halbwörter). Darin liegen die Bildpuffer, Texturen und Farbtabellen (CLUTs). Texturen mit automatischer Platzierung verteilt die IDE beim Bauen selbst. Raster = Texture Pages (64 × 256).'),
+      h('div', { class: 'page-head' }, h('h1', null, tr('VRAM-Belegung')), h('div', { class: 'spacer' }),
+        h('button', { class: 'btn', onclick: () => bus.emit('command', 'convertAssets') }, icon('refresh'), tr('Assets konvertieren'))),
+      h('p', { class: 'muted' }, tr('Die PS1 hat 1 MB Video-RAM (1024 × 512 Halbwörter). Darin liegen die Bildpuffer, Texturen und Farbtabellen (CLUTs). Texturen mit automatischer Platzierung verteilt die IDE beim Bauen selbst. Raster = Texture Pages (64 × 256).')),
       h('div', { class: 'legend' },
-        [['fb', 'Bildpuffer'], ['reserved', 'Reserviert (Debug-Font)'], [4, '4-bpp-Textur'], [8, '8-bpp-Textur'], [16, '16-bpp-Textur'], ['clut', 'CLUT']].map(([k, l]) =>
+        [['fb', tr('Bildpuffer')], ['reserved', tr('Reserviert (Debug-Font)')], [4, tr('4-bpp-Textur')], [8, tr('8-bpp-Textur')], [16, tr('16-bpp-Textur')], ['clut', 'CLUT']].map(([k, l]) =>
           h('span', null, h('i', { style: { background: COLORS[k][0], borderColor: COLORS[k][1] } }), l))),
       h('div', { class: 'vram-wrap' }, canvas, tip),
       info),
@@ -62,7 +63,7 @@ function render(el) {
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, Math.max(hh, 1) - 1);
       if (it.kind !== 'clut' && w > 24 && hh > 14) {
         ctx.fillStyle = '#fff';
-        const label = it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Font' : it.others && it.others.length ? `${it.id} +${it.others.length}` : it.id;
+        const label = it.kind === 'fb' ? tr('Bildpuffer') : it.kind === 'reserved' ? 'Font' : it.others && it.others.length ? `${it.id} +${it.others.length}` : it.id;
         ctx.fillText(label, x + 4, y + 14, w - 8);
       }
     }
@@ -84,8 +85,8 @@ function render(el) {
       return;
     }
     const [x, y, w, hh] = it.rect;
-    const shared = it.others && it.others.length ? `${[it.id, ...it.others].join(', ')} (teilen sich die Stelle, immer nur eines geladen)` : it.id;
-    tip.textContent = `${it.kind === 'fb' ? 'Bildpuffer' : it.kind === 'reserved' ? 'Reserviert' : shared}${it.kind === 'tim' ? ` · ${it.bpp} bpp` : it.kind === 'clut' ? ' · CLUT' : ''} · x ${x}, y ${y}, ${w} × ${hh}`;
+    const shared = it.others && it.others.length ? tr('{list} (teilen sich die Stelle, immer nur eines geladen)', { list: [it.id, ...it.others].join(', ') }) : it.id;
+    tip.textContent = `${it.kind === 'fb' ? tr('Bildpuffer') : it.kind === 'reserved' ? tr('Reserviert') : shared}${it.kind === 'tim' ? ` · ${it.bpp} bpp` : it.kind === 'clut' ? ' · CLUT' : ''} · x ${x}, y ${y}, ${w} × ${hh}`;
     tip.style.display = 'block';
     const wr = canvas.parentElement.getBoundingClientRect();
     tip.style.left = Math.max(0, Math.min(e.clientX - wr.left + 12, wr.width - tip.offsetWidth - 4)) + 'px';   // nicht ueber den Rand
@@ -112,8 +113,8 @@ function render(el) {
       }
       const tims = items.filter((i) => i.kind === 'tim').flatMap((i) => [i.id, ...i.others]);
       const used = items.reduce((s, i) => s + i.rect[2] * Math.max(1, i.rect[3]), 0);
-      info.textContent = `${tims.length} Texturen · ca. ${Math.round((used / (1024 * 512)) * 100)} % belegt. Klick auf eine Textur öffnet sie.` +
-        (state.project.config.assets.some((a) => a.type === 'tim') && !tims.length ? ' Noch nichts konvertiert – baue das Projekt einmal.' : '');
+      info.textContent = trn('{n} Textur · ca. {percent} % belegt. Klick auf eine Textur öffnet sie.', '{n} Texturen · ca. {percent} % belegt. Klick auf eine Textur öffnet sie.', tims.length, { percent: Math.round((used / (1024 * 512)) * 100) }) +
+        (state.project.config.assets.some((a) => a.type === 'tim') && !tims.length ? ' ' + tr('Noch nichts konvertiert – baue das Projekt einmal.') : '');
       draw();
     } catch (err) {
       info.textContent = errorMessage(err);

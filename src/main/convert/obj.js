@@ -13,6 +13,7 @@
 //
 // Faces are stored so that front faces have a positive GTE NCLIP value, quads in PS1 vertex order
 // (0 1 / 2 3, i.e. the second triangle is 1 2 3).
+const { tr } = require('../i18n');
 
 const FACE_QUAD = 1;
 const FACE_TEX = 2;
@@ -104,7 +105,7 @@ function parseObj(text) {
         }
         if (corners.length >= 3) {
           for (const c of corners) {
-            if (c.p < 0 || c.p >= positions.length) throw new Error(`Zeile ${ln + 1}: Vertex-Index außerhalb des Bereichs`);
+            if (c.p < 0 || c.p >= positions.length) throw new Error(tr('Zeile {line}: Vertex-Index außerhalb des Bereichs', { line: ln + 1 }));
           }
           faces.push({ corners, material, group, line: ln + 1 });
         }
@@ -302,10 +303,10 @@ function buildPsm(frames, options = {}, ctx = {}) {
   const ambient = clamp(Number(o.ambient) / 100, 0, 1);
   const missingMaterials = new Set();
 
-  if (!obj.faces.length) throw new Error('Die OBJ-Datei enthält keine Flächen.');
+  if (!obj.faces.length) throw new Error(tr('Die OBJ-Datei enthält keine Flächen.'));
   for (let f = 1; f < frames.length; f++) {
     if (frames[f].positions.length !== obj.positions.length) {
-      throw new Error(`Animationsbild ${f + 1} hat ${frames[f].positions.length} statt ${obj.positions.length} Vertices. Alle Bilder brauchen dieselbe Topologie.`);
+      throw new Error(tr('Animationsbild {frame} hat {count} statt {n} Vertices. Alle Bilder brauchen dieselbe Topologie.', { frame: f + 1, count: frames[f].positions.length, n: obj.positions.length }));
     }
   }
 
@@ -335,7 +336,7 @@ function buildPsm(frames, options = {}, ctx = {}) {
       if (b < 0) b = boneNames.push(p.group) - 1;
       for (const c of p.corners) if (!vertexBone.has(c.p)) vertexBone.set(c.p, b);
     }
-    if (boneNames.length > 32) warnings.push(`${boneNames.length} Bones – ps1lib unterstützt höchstens 32 (SKEL_MAX_BONES).`);
+    if (boneNames.length > 32) warnings.push(tr('{n} Bones – ps1lib unterstützt höchstens 32 (SKEL_MAX_BONES).', { n: boneNames.length }));
   }
 
   // ---- used vertices, remapped (sorted by bone when bones are on) ----
@@ -350,9 +351,9 @@ function buildPsm(frames, options = {}, ctx = {}) {
     }
   }
   if (o.bones) used.sort((a, b) => vertexBone.get(a) - vertexBone.get(b) || a - b);
-  if (used.length > MAX_VERTS) throw new Error(`Zu viele Vertices (${used.length}, maximal ${MAX_VERTS}).`);
+  if (used.length > MAX_VERTS) throw new Error(tr('Zu viele Vertices ({n}, maximal {MAX_VERTS}).', { n: used.length, MAX_VERTS }));
   if (used.length > RUNTIME_MAX_VERTS) {
-    warnings.push(`${used.length} Vertices – r3d puffert standardmäßig höchstens ${RUNTIME_MAX_VERTS} pro Mesh (R3D_MAX_VERTS erhöhen oder Modell teilen).`);
+    warnings.push(tr('{n} Vertices – r3d puffert standardmäßig höchstens {RUNTIME_MAX_VERTS} pro Mesh (R3D_MAX_VERTS erhöhen oder Modell teilen).', { n: used.length, RUNTIME_MAX_VERTS }));
   }
   const remap = new Map(used.map((p, i) => [p, i]));
 
@@ -389,9 +390,12 @@ function buildPsm(frames, options = {}, ctx = {}) {
       return r;
     }),
   );
-  if (overflow) warnings.push('Koordinaten außerhalb von ±32767 wurden abgeschnitten – „Skalierung“ verkleinern.');
-  else if (radius > 8192) warnings.push(`Das Modell ist sehr groß (Radius ${Math.round(radius)}). Über ±8000 Einheiten wird die GTE ungenau.`);
-  else if (radius < 16) warnings.push(`Das Modell ist sehr klein (Radius ${Math.round(radius)}) – „Skalierung“ erhöhen.`);
+  // a level's chunks are small pieces of a big model: it leaves these two notes out (sizeWarning)
+  let sizeWarning = null;
+  if (overflow) warnings.push(tr('Koordinaten außerhalb von ±32767 wurden abgeschnitten – „Skalierung“ verkleinern.'));
+  else if (radius > 8192) sizeWarning = tr('Das Modell ist sehr groß (Radius {radius}). Über ±8000 Einheiten wird die GTE ungenau.', { radius: Math.round(radius) });
+  else if (radius < 16) sizeWarning = tr('Das Modell ist sehr klein (Radius {radius}) – „Skalierung“ erhöhen.', { radius: Math.round(radius) });
+  if (sizeWarning) warnings.push(sizeWarning);
 
   // ---- normals (in OBJ space) for baked lighting ----
   const faceNormal = (corners) => {
@@ -437,7 +441,7 @@ function buildPsm(frames, options = {}, ctx = {}) {
       uv = uv.map(([u, v]) => [u - fu, v - fv]);
       if (!wrapWarned && uv.some(([u, v]) => u > 1.001 || v > 1.001)) {
         wrapWarned = true;
-        warnings.push('Einige Flächen wiederholen die Textur (UV > 1). Das kann die PS1 nicht – die Koordinaten werden abgeschnitten.');
+        warnings.push(tr('Einige Flächen wiederholen die Textur (UV > 1). Das kann die PS1 nicht – die Koordinaten werden abgeschnitten.'));
       }
     }
 
@@ -499,14 +503,14 @@ function buildPsm(frames, options = {}, ctx = {}) {
     buf[34] = clamp(Math.round(lodColor[2]), 0, 255);
     faceBufs.push(buf);
   }
-  if (polys.length > 0xffff) throw new Error(`Zu viele Flächen (${polys.length}).`);
-  if (missingMaterials.size) warnings.push(`Material nicht gefunden: ${[...missingMaterials].join(', ')} (MTL-Datei fehlt?) – grau verwendet.`);
-  if (tex && !texturedFaces) warnings.push('Textur gewählt, aber das Modell hat keine Texturkoordinaten (vt).');
+  if (polys.length > 0xffff) throw new Error(tr('Zu viele Flächen ({n}).', { n: polys.length }));
+  if (missingMaterials.size) warnings.push(tr('Material nicht gefunden: {list} (MTL-Datei fehlt?) – grau verwendet.', { list: [...missingMaterials].join(', ') }));
+  if (tex && !texturedFaces) warnings.push(tr('Textur gewählt, aber das Modell hat keine Texturkoordinaten (vt).'));
   if (!tex && obj.uvs.length && obj.faces.some((f) => f.corners.some((c) => c.t >= 0))) {
     const maps = Object.values(materials).filter((m) => m.map);
-    if (maps.length) warnings.push(`Das Modell nutzt die Textur ${maps[0].map}. Füge sie als TIM-Asset hinzu und wähle sie unter „Textur“ aus.`);
+    if (maps.length) warnings.push(tr('Das Modell nutzt die Textur {file}. Füge sie als TIM-Asset hinzu und wähle sie unter „Textur“ aus.', { file: maps[0].map }));
   }
-  if (texW > 256 || texH > 256) warnings.push('Texturen für Modelle dürfen höchstens 256×256 Pixel groß sein.');
+  if (texW > 256 || texH > 256) warnings.push(tr('Texturen für Modelle dürfen höchstens 256×256 Pixel groß sein.'));
 
   // ---- bone table ----
   const bones = [];
@@ -573,13 +577,14 @@ function buildPsm(frames, options = {}, ctx = {}) {
       bbox: [bmin, bmax],
       texture: tex ? { width: texW, height: texH } : null,
       warnings,
+      sizeWarning,
     },
   };
 }
 
 /** Read a PSM1 buffer back (used by the asset preview and the tests). */
 function readPsm(buf) {
-  if (buf.toString('latin1', 0, 4) !== 'PSM1') throw new Error('Keine PSM1-Datei');
+  if (buf.toString('latin1', 0, 4) !== 'PSM1') throw new Error(tr('Keine PSM1-Datei'));
   const nverts = buf.readUInt16LE(8);
   const nfaces = buf.readUInt16LE(10);
   const nframes = buf.readUInt16LE(12);

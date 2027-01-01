@@ -370,6 +370,12 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   - Flaschenwerfer, Raufbold mit Anlauf und Klammerer (`ps1brawlfoes`).
   - Endgegner mit Stampfer, Druckwelle und Verstärkung (`ps1brawlboss`).
   - Zu zweit: Spieler 2 steigt mit START ein (`ps1brawl2p`).
+- **Die IDE spricht jetzt auch Englisch, Französisch, Spanisch und Japanisch.** Sie folgt der Sprache von
+  Windows, in den Einstellungen unter „IDE › Sprache“ lässt sie sich fest einstellen. Übersetzt sind Menüs,
+  Dialoge, Meldungen, Build-Ausgabe und Kommandozeile, Namen und Beschreibungen aller Vorlagen und Snippets
+  und die Hilfe zu ps1lib. Der Code der Vorlagen mit seinen Kommentaren bleibt Deutsch. Die Umgebungsvariable
+  `PS1IDE_LANG` wählt die Sprache für einen einzelnen Start. `node tools/i18n.js` prüft die Kataloge in
+  `resources/i18n` und zeigt, was für eine neue Sprache fehlt.
 
 
 

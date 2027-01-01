@@ -5,6 +5,7 @@ const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
 const { exists, ensureDir, discName } = require('./util');
+const { tr } = require('./i18n');
 
 const PROJECT_FILE = 'ps1project.json';
 
@@ -74,7 +75,7 @@ async function findProjectFile(p) {
 
 async function loadProject(p) {
   const file = await findProjectFile(p);
-  if (!file) throw new Error(`Kein ${PROJECT_FILE} in ${p} gefunden.`);
+  if (!file) throw new Error(tr('Kein {file} in {path} gefunden.', { file: PROJECT_FILE, path: p }));
   const raw = JSON.parse(await fsp.readFile(file, 'utf8'));
   return { dir: path.dirname(file), file, config: withDefaults(raw) };
 }
@@ -136,10 +137,10 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
   const dir = path.join(parentDir, folder);
   if (await exists(dir)) {
     const entries = await fsp.readdir(dir);
-    if (entries.length) throw new Error(`Der Ordner ${dir} existiert bereits und ist nicht leer.`);
+    if (entries.length) throw new Error(tr('Der Ordner {dir} existiert bereits und ist nicht leer.', { dir }));
   }
   const tdir = path.join(resourcesDir, 'templates', template);
-  if (!(await exists(tdir))) throw new Error(`Vorlage nicht gefunden: ${template}`);
+  if (!(await exists(tdir))) throw new Error(tr('Vorlage nicht gefunden: {template}', { template }));
   let meta = {};
   try {
     meta = JSON.parse(await fsp.readFile(path.join(tdir, 'template.json'), 'utf8'));
@@ -148,7 +149,7 @@ async function createProject({ resourcesDir, parentDir, name, template = 'psyq-h
   }
   const sdks = meta.sdks && meta.sdks.length ? meta.sdks : [meta.sdk || 'psyq'];
   if (sdk && !sdks.includes(sdk)) {
-    throw new Error(`Die Vorlage „${meta.name || template}“ gibt es nur für ${sdks.map((s) => SDK_NAMES[s] || s).join(' und ')}.`);
+    throw new Error(tr('Die Vorlage „{name}“ gibt es nur für {list}.', { name: meta.name || template, list: sdks.map((s) => SDK_NAMES[s] || s).join(' / ') }));
   }
   const useSdk = sdk || sdks[0];
   await copyDir(tdir, dir, (n) => n === 'template.json' || n === TEMPLATE_PREVIEW || n === PROJECT_FILE);
@@ -176,7 +177,7 @@ async function addModules(resourcesDir, projectDir, modules) {
   const want = new Set();
   const add = (m) => {
     if (want.has(m)) return;
-    if (!MODULE_DEPS[m]) throw new Error(`Unbekanntes Modul: ${m}`);
+    if (!MODULE_DEPS[m]) throw new Error(tr('Unbekanntes Modul: {name}', { name: m }));
     want.add(m);
     MODULE_DEPS[m].forEach(add);
   };

@@ -1,0 +1,110 @@
+{
+  "psn00b-hello": {
+    "name": "Hello World (PSn00bSDK)",
+    "description": "Como «Hello World», pero con el PSn00bSDK libre en lugar del PSYQ de Sony: texto, un rectángulo que se mueve y lectura del mando en un main.c comentado. Requiere el componente PSn00bSDK (página «Toolchain»). Sin biblioteca auxiliar; las plantillas de juego con ps1lib también se pueden crear con PSn00bSDK (selección «SDK»)."
+  },
+  "psyq-3d-flight": {
+    "name": "Juego de vuelo 3D",
+    "description": "Un recorrido de anillos sobre una isla: terreno a partir de un mapa de alturas creado por código (colores según la altura, iluminación, textura de detalle, sistema de LOD y niebla), mar y cielo como fondo de horizonte, avión con hélice giratoria (encadenamiento de matrices), cámara que se inclina, nubes como billboards, flecha hacia el siguiente anillo, velocímetro y altímetro. Usa ps1lib (r3d, hud, sound)."
+  },
+  "psyq-3d-platformer": {
+    "name": "Plataformas 3D",
+    "description": "Islas flotantes: héroe con huesos (animaciones de correr, reposo y salto, mezcladas), física de salto con colisión contra plataformas y cajas, plataformas móviles, gemas para recoger, bandera de meta que ondea (animación de vértices), cámara que se gira con los gatillos, sombra, niebla y LOD. Usa ps1lib (r3d, skel, hud, sound)."
+  },
+  "psyq-3d-race": {
+    "name": "Juego de carreras 3D",
+    "description": "Un circuito con tres coches a partir de modelos OBJ: pista generada por código (texturizada, sistema de LOD y niebla), cámara de persecución, rivales con IA, vueltas y tiempos, velocímetro, minimapa y sonido de motor según las revoluciones. Usa ps1lib (r3d, hud, sound)."
+  },
+  "psyq-adventure": {
+    "name": "Acción y aventura (3D)",
+    "description": "WURZELTEMPEL: Fenn baja con una espada corta al viejo templo bajo el cual la Dornwurz (raíz espinosa) se bebe el agua del pueblo. Nueve salas a partir de mapas de texto con muros, fosos y luz de antorchas, una cámara oblicua que se desliza por las puertas a la sala vecina, combate en tiempo real con tajo de espada, voltereta y bola de fuego, enemigos con pequeñas máquinas de estados, puzles con bloques, placas de presión y antorchas, llaves, cofres y rejas que se cierran tras Fenn. Al final espera un jefe de zarcillos y flor. Con mapa del templo, gotas de vida, ventana de texto, guardado en la Memory Card, música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, HUD, menús, sonido, música, Memory Card)."
+  },
+  "psyq-arena": {
+    "name": "Shooter de arena (neón)",
+    "description": "Un shooter rápido en una arena hecha solo de líneas luminosas: gráficos vectoriales con rotación y fundido aditivo, fuente vectorial propia, cámara con anticipación, oleadas con cuatro tipos de enemigos, mejoras, bomba, explosiones de partículas y récord en la Memory Card. La cruceta mueve la nave y los botones de símbolos disparan en cuatro direcciones (ocho en diagonal). La música y los sonidos vienen incluidos en el proyecto. Usa la biblioteca auxiliar ps1lib (gráficos, mando, sonido, música, Memory Card)."
+  },
+  "psyq-battle": {
+    "name": "RPG por turnos (3D)",
+    "description": "MONDKLINGE: Runa, Elio e Ilva siguen al Caballero de las Sombras en seis combates desde el linde del bosque hasta el Templo de la Luna. Orden de turnos por velocidad con barra de previsión, menú de combate con técnicas, hechizos y objetos, elementos con debilidades y resistencias, veneno, sueño y protección, experiencia y subida de nivel con nuevas habilidades, campamentos para descansar y guardar en la Memory Card. Los héroes y los jefes son figuras con huesos y poses, los hechizos brillan como efectos aditivos y la cámara se acerca a la acción. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, HUD, menús, sonido, música, Memory Card)."
+  },
+  "psyq-brawl": {
+    "name": "Beat 'em up (3D)",
+    "description": "FAUSTREGEL: Möwenhafen, en el mar del Norte, verano de 1986. La banda «Die Krähen» (los Cuervos) se ha adueñado del puerto, del viejo mercado cubierto y de la feria; su jefe, Konrad Rabe, cobra a cada caseta. Jule y Ben Hartmann, cuyos padres llevan la caseta de la tómbola, recuperan la ciudad, solos o a dos jugadores (el jugador 2 entra en cualquier momento con START). La cámara mira la calle de frente y las figuras con huesos se mueven en su profundidad; en cada zona la cámara se detiene hasta que caen todos los enemigos, y luego una flecha indica «LOS!» (¡adelante!). Combos (Jule patea, Ben boxea), ataque en salto, carrera con ataque en carrera, ataque especial que cuesta vida, agarre con rodillazo o cabezazo y lanzamiento que derriba también a otros. Parón al golpear, chispas y sacudidas; quien encaja demasiado cae al suelo. Como mucho atacan dos enemigos a la vez; los demás acechan en semicírculo. Los cuervos flanquean, los gorriones patean y desaparecen, las urracas lanzan botellas, los brutos cargan y agarran; los jefes son Hinnerk con pisotón y carga, los gemelos Pit y Pat (uno sujeta, el otro pega) y Rabe con bastón, salto, guardia y bandada de cuervos. Cajas, barriles y cajas de pescado se rompen, con manzanas, bocadillos de pescado, salchichas, monedas y el cerdito de la suerte dentro. Tres tramos como franjas de texto (tools/gen-assets/brawl-stages.js), convertidos en adoquines, muelle, agua, paredes del mercado y carpas en bloques con atlas de texturas y luz de farolas horneada; los pesqueros se mecen y el tiovivo y la noria giran. Vidas, continuaciones, puntos, Memory Card. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, HUD, sonido, música, Memory Card)."
+  },
+  "psyq-crawl": {
+    "name": "Dungeon crawler (3D)",
+    "description": "SCHICHTWECHSEL: Silberbach, en los Montes Metálicos, noviembre de 1897. El turno de noche de la mina «Tiefe Hoffnung» (Honda Esperanza) no ha salido. Jost (picador, pico), Rieke (artillera, tirachinas y dinamita) y Anselm (capataz, hacha y vendas) bajan para sacar a los ocho mineros. Primera persona casilla a casilla con transición suave, tres personajes con su propio botón y tiempo de recarga, desmayo y sales. Las criaturas persiguen por búsqueda en anchura, toman impulso de forma visible y atacan también de lado: ratas, cochinillas, kobolds que lanzan piedras, fuegos fatuos, los Antiguos que chupan la lámpara, la reina cochinilla y el monje de la montaña como jefe final. Puertas, puertas de ventilación, rejas con palancas y placa de presión, una vagoneta para empujar, escombros y mineral de plata para picar, agua para bombear, grisú que prenden el fuego y la dinamita. La lámpara de minero quema aceite, y con el aceite se reduce la vista. Tres niveles como mapas de texto que al cargar se convierten en mallas de galerías en bloques con atlas de texturas y luz horneada de lámparas y cristales. Mapa de la mina, lápidas, jaula de extracción como lugar de descanso con Memory Card. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, HUD, sonido, música, Memory Card)."
+  },
+  "psyq-defense": {
+    "name": "Tower defense (3D)",
+    "description": "KERNWACHT: una estación minera en un asteroide defiende su núcleo de energía de escarabajos de chatarra. Cuatro tipos de torre en tres niveles (láser de pulsos, mortero con trayectoria y anticipación, campo criogénico que frena y bobina de rayos cuyo rayo salta de escarabajo en escarabajo) con selección de objetivo (primero, último, más fuerte, más cercano). Reptadores, veloces, escarabajos blindados, drones que vuelan directos al núcleo, escarabajos madre que revientan en larvas y el Rompedor como jefe final. El campo sale de mapas de texto, el camino de una búsqueda en anchura desde el núcleo (también con dos entradas) y las oleadas son un texto corto en el mapa. Dinero y bonus de oleada, adelantar oleadas, velocidad x2, cámara giratoria, tres mapas con estrellas en la Memory Card, demostración tras la pantalla de título, música y sonidos. Usa ps1lib (gráficos, mando, 3D, HUD, menús, sonido, música, Memory Card)."
+  },
+  "psyq-fighter": {
+    "name": "Juego de lucha (3D)",
+    "description": "Dos luchadores en un círculo de piedras sobre una meseta al atardecer: figuras con 11 huesos y poses mezcladas con suavidad, impactos geométricos (puño o pie contra esferas de impacto), bloqueo alto y bajo, combos, contraataques, agarres y pasos laterales. El fondo es un panorama de 360° hecho en Blender que gira con la cámara. Rival controlado por el ordenador en tres niveles, 2 jugadores, entrenamiento; incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, panorama, sonido, música)."
+  },
+  "psyq-football": {
+    "name": "Fútbol (3D)",
+    "description": "Fútbol en jaula 5 contra 5 bajo los focos en una ciudad minera: jugadores con 9 huesos y poses mezcladas con suavidad, física del balón con botes, valla, postes y red, IA de equipo con formación, portero que se lanza, pase, pase al hueco, vaselina, disparo con fuerza y entrada deslizante. Tras cada gol, una repetición a cámara lenta. El fondo es un panorama de 360° hecho en Blender. 4 equipos, 3 niveles, 2 jugadores; incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, panorama, sonido, música)."
+  },
+  "psyq-fps": {
+    "name": "Shooter en primera persona (3D)",
+    "description": "Desembarcas solo en la fortaleza costera de Kap Morra: volar el cañón y el depósito de munición, enviar el mensaje desde la sala de radio y escapar en barco. El nivel es un asset de sectores con colisión y visibilidad precalculada (PVS); las caras delante de la cámara se recortan. Carabina, subfusil y granadas de mano con trayectoria; 21 enemigos con 12 huesos e IA (centinela, patrulla, oído, de rodillas, búsqueda), modelos simplificados a distancia, fogonazos, explosiones, humo, alarma, brújula y tres niveles de dificultad. Cielo y mar como panorama de 360°; incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, nivel, huesos, HUD, panorama, sonido, música)."
+  },
+  "psyq-game": {
+    "name": "Estructura básica de juego",
+    "description": "Un pequeño juego jugable con vídeo de introducción, menú de título, opciones, pausa, créditos, sprites a partir de archivos PNG, efectos de sonido, música XA a partir de archivos WAV y partida guardada en la Memory Card (récord y opciones). Usa la biblioteca auxiliar ps1lib (gráficos, mando, menús, sonido, música, vídeo, Memory Card)."
+  },
+  "psyq-golf": {
+    "name": "Minigolf (3D)",
+    "description": "SOMMERBAHN: nueve hoyos en el parque municipal para hasta cuatro jugadores: un codo con banda oblicua, una colina, un estanque con un puente estrecho, el molino cuyas aspas bloquean una y otra vez el túnel, un embudo, una serpiente con postes, una rampa sobre el agua y dos molinetes delante del green superior. Los hoyos son mapas de texto con una altura por esquina de casilla; el juego construye con ellos una malla por piezas. Física de la bola en coma fija con pendiente, rozamiento de rodadura, arena, rebotes en bandas y postes, saltos y un hoyo que hace saltar por encima del borde a las bolas demasiado rápidas. Apuntar con línea, barra de fuerza, cámara detrás de la bola, vista general y vuelo sobre el recorrido, tarjeta de puntuación, récords en la Memory Card, música y sonidos. Usa ps1lib (gráficos, mando, 3D, HUD, menús, sonido, música, Memory Card)."
+  },
+  "psyq-hello": {
+    "name": "Hello World",
+    "description": "Un único main.c comentado con detalle: texto, un rectángulo que se mueve y lectura del mando. Ideal para empezar."
+  },
+  "psyq-horror": {
+    "name": "Survival horror (cámaras fijas)",
+    "description": "Exploración con control tipo tanque delante de fondos prerrenderizados en Blender: cámaras fijas con zonas de cámara, muebles y escaleras como oclusores, salas con puertas (las imágenes de cámara vienen del CD), objetos, puzles y enemigos. La escena se incluye como blender/level.blend; «Build › Escena de Blender › Exportar» la vuelve a renderizar. Usa ps1lib (gráficos, mando, 3D, huesos, sonido, decorado)."
+  },
+  "psyq-jumpnrun": {
+    "name": "Plataformas (2D)",
+    "description": "NACHTLICHT: las sombras han apagado los faroles de la ciudad. Mira corre por los callejones, sobre los tejados y hasta lo alto de la torre del reloj para volver a encenderlos. Tres niveles como mapas de texto con casillas (sólido, tablones, pinchos, agua), física de salto en coma fija con altura variable, carrera, coyote time y búfer de salto; plataformas móviles, piedras que se desmoronan, muelles, faroles como puntos de control, chispas y estrellas ocultas. Enemigos: escarabajos para saltarles encima, escarabajos con pinchos, murciélagos y fantasmas que huyen de la luz. Fondo con parallax, resplandor con transparencia aditiva; incluye música y sonidos. Usa ps1lib (gráficos, mando, menús, sonido, música)."
+  },
+  "psyq-pinball": {
+    "name": "Pinball (3D)",
+    "description": "UHRWERK: una mesa de pinball dentro de un viejo reloj: tres bumpers de ruedas dentadas, los carriles Z E I T, cuatro dianas abatibles, dos campanas, el volante en el carril derecho, una rampa de alambre sobre los bumpers y el reloj de cuco con su platillo. Cada diana adelanta el reloj una hora: a las seis hay una bola extra y a medianoche empieza la multibola con jackpot. La mesa es un archivo de segmentos, círculos, contactos y lámparas (src/table.h), la física de la bola calcula en coma fija con subpasos y los flippers son segmentos giratorios cuya velocidad entra en el golpe. Lámparas como manchas de luz aditivas, pantalla de matriz de puntos, skill shot, multiplicador de bonus, salvabolas, sacudidas y TILT, hasta cuatro jugadores, tabla de récords con nombres en la Memory Card, música y sonidos. Usa ps1lib (gráficos, mando, 3D, HUD, menús, sonido, música, Memory Card)."
+  },
+  "psyq-puzzle": {
+    "name": "Puzle (2D)",
+    "description": "LICHTWEG: en el viejo observatorio se han apagado los cristales. Dirige la luz de las lámparas con espejos, divisores de haz y prismas para que cada cristal reciba exactamente su color: el rojo y el verde se mezclan en amarillo, y los tres en blanco. Doce niveles como mapas de texto (comprobados por un solucionador, con un objetivo de movimientos mínimos), filtros de color, abismos, piezas fijas y propias, deshacer, selección de nivel con progreso en la Memory Card. Rayos de luz con transparencia aditiva, sprites teñidos, partículas, música tranquila y sonidos. Usa ps1lib (gráficos, mando, menús, sonido, música, Memory Card)."
+  },
+  "psyq-rhythm": {
+    "name": "Juego de ritmo (2D)",
+    "description": "PULSAR: un radiotelescopio capta señales de las profundidades y tienes que descifrarlas al ritmo. Las notas llegan de lejos por cuatro carriles y se aciertan cuando alcanzan el objetivo. El reloj del juego es la propia música: ps1lib lee la posición de la pista XA en el CD, así notas y música siguen exactamente juntas incluso durante minutos. Tres temas con tres dificultades cada uno (LEICHT, NORMAL, SCHWER), notas largas para mantener, valoración de PERFEKT a DANEBEN, combo y multiplicador, indicador de señal, velocidad de notas y desfase ajustables, medición del desfase con pista de clics, notas de S a D y récords en la Memory Card. Carril en pseudo-3D con punto de fuga, estrella que palpita, vuelo entre estrellas y anillos de luz al ritmo. La música, las partituras y los gráficos se generan con scripts. Usa ps1lib (gráficos, mando, menús, sonido, música, Memory Card)."
+  },
+  "psyq-rpg": {
+    "name": "RPG cenital",
+    "description": "Una pequeña aventura vista desde arriba: tilemap con desplazamiento a partir de mapas de texto, héroe con espada, limos con IA sencilla, aldeanos con diálogos y marcadores de historia, cofres, cambio de mapa a una mina, indicador de corazones y partida guardada en la Memory Card. Los gráficos, la música y los sonidos vienen incluidos en el proyecto. Usa la biblioteca auxiliar ps1lib (gráficos, mando, menús, sonido, música, Memory Card)."
+  },
+  "psyq-shmup": {
+    "name": "Shoot 'em up (2D)",
+    "description": "NORDWIND: un enjambre de máquinas ha caído sobre el norte. Con el caza «Möwe» (gaviota) vuelas a lo largo de la costa, a través del fiordo y hasta la fortaleza. Suelo con desplazamiento vertical como mapa de texto con costas automáticas (dual grid), oleadas de ataque en una tabla, cañones, tanques y cruceros en tierra, patrones de balas (dirigidas, abanico, anillo, espiral, cortina), niveles de arma con misiles guiados, modo de precisión y bombas, tres jefes de varias piezas con fases. Sombras, nubes, explosiones aditivas, temblor de pantalla, cadena de medallas, vidas extra y tabla de récords con nombres en la Memory Card. Incluye música de fase y de jefe y sonidos. Usa ps1lib (gráficos, mando, menús, sonido, música, Memory Card)."
+  },
+  "psyq-slash": {
+    "name": "Hack and slash (3D)",
+    "description": "MORGENGRAUEN: Nebelfurt en una noche maldita. Wendel, el sereno, parte con alabarda y farol desde el puerto, a través del casco antiguo, hasta la catedral para tocar la gran campana al alba. Acción en tercera persona: cámara con fijación de objetivo y colisión, combo, golpe pesado y barrido, voltereta de esquiva, bloqueo con parada y golpe de gracia, aguante, parón al golpear, estela de la hoja y aceite de lámpara ardiente. Desterrados, perros, murciélagos y engendros del pantano que toman impulso de forma visible, dos jefes con arena (el Carnicero del mercado de pescado y la gárgola del tejado de la catedral), fuentes como lugares de descanso con Memory Card. Tres zonas como assets de nivel con sectores y PVS, luz de luna, faroles y ventanas iluminadas horneados en las esquinas, niebla. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, nivel, huesos, HUD, sonido, música, Memory Card)."
+  },
+  "psyq-sneak": {
+    "name": "Juego de sigilo (3D)",
+    "description": "KATZENSPRUNG: otoño de 1928, la villa del cónsul Kaspar Brack junto al lago. Ida Fink, antes «la Gata» del circo Fink, recupera el cuadro de su abuela: por el parque, por la villa, hasta la galería y huyendo por los tejados. Cámara oblicua desde arriba, giratoria en cuartos; las paredes entre la cámara e Ida se vuelven transparentes. Los guardias hacen rondas de puntos de paso con tiempo de espera y dirección de la mirada; sus conos de visión están en el suelo y terminan en las paredes. Lo lejos que ve un guardia depende de la luz en la que está Ida y de si se agacha o corre. La sospecha se llena despacio («?»), luego alarma («!»), búsqueda, silbato y campana. Los guardias van por búsqueda en anchura hacia los ruidos, las lámparas apagadas y los compañeros inconscientes. La grava y los tablones que crujen hacen ruido, la alfombra no; las piedrecitas distraen, y un anillo en el suelo muestra hasta dónde llega un ruido. Escondites en armarios y arbustos, éter por la espalda, ganzúa como juego de precisión, una caja fuerte con cerradura de combinación, interruptores y caja de fusibles, un perro guardián que olfatea, un criado que toca la campanilla y el sargento mayor Kroll con su linterna. Tres plantas como mapas de texto que al cargar se convierten en suelos, paredes, setos y muros en bloques con atlas de texturas y luz horneada que solo cambia de color al accionar un interruptor. Los relojes de pie guardan la partida, valoración por planta, Memory Card. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, huesos, HUD, sonido, música, Memory Card)."
+  },
+  "psyq-story": {
+    "name": "Juego en dos CD (historia ilustrada)",
+    "description": "LEUCHTFEUER: una historia ilustrada sobre una farera, una tormenta y un pequeño barco, repartida en dos CD. El capítulo 1 está en el CD 1, el capítulo 2 en el CD 2, y la imagen y la música del título en ambos. Muestra cómo se construye un juego en varios CD: ajuste del proyecto «Número de CD», assets con «En CD», una pantalla «Inserta el CD 2» que reconoce el CD por su nombre (disc_poll) y el arranque desde el CD 2 directamente en el capítulo 2 (disc_number). Las imágenes se cargan del CD con disc_load y cada capítulo tiene su propia música (XA). El haz del faro, estrellas, lluvia, relámpagos y truenos, destellos en el agua y gaviotas como efectos sobre las imágenes. En el emulador del IDE se cambia de CD con Build › Cambiar de CD. Las imágenes y la música se generan con scripts. Usa ps1lib (gráficos, mando, menús, sonido, música, CD)."
+  },
+  "psyq-strategy": {
+    "name": "Estrategia por turnos (3D)",
+    "description": "ZINNFELD: azules contra rojos en un tablero con figuras 3D pintadas. Infantería, arqueros, caballería, cañones y el general avanzan turno a turno por prados, bosques, colinas, aldeas y puentes. El tablero se construye en tiempo de ejecución como malla a partir de mapas de texto con niveles de altura; alcance de movimiento con Dijkstra, daño según el terreno, la altura y la ventaja de arma, contraataque y vista previa, IA enemiga con centinelas, cámara giratoria, zona de peligro y tres batallas con progreso en la Memory Card. Incluye música y sonidos. Usa ps1lib (gráficos, mando, 3D, HUD, menús, sonido, música, Memory Card)."
+  }
+}

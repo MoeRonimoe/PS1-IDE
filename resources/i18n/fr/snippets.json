@@ -1,0 +1,772 @@
+{
+  "pn-main": {
+    "label": "Boucle principale (PSn00bSDK)",
+    "description": "main.c complet : double tampon, ordering table, police de débogage, manette et boucle d'images. Les autres snippets PSn00bSDK utilisent ot, db et nextpri d'ici.",
+    "category": "Squelette"
+  },
+  "pn-pad": {
+    "label": "Manette : maintenu et nouvellement appuyé (PSn00bSDK)",
+    "description": "Démarre le pilote de manette du BIOS et lit les boutons. pad_pressed() ne signale un bouton qu'à la première image (pour les menus, les sauts …). Appeler pad_init() une fois, pad_update() à chaque image.",
+    "category": "Entrées"
+  },
+  "pn-texture": {
+    "label": "Charger une texture (TIM) en VRAM (PSn00bSDK)",
+    "description": "Charge une image TIM de tes assets (p. ex. ASSET_PLAYER) en VRAM et retient la texture page, la palette et la taille pour les sprites. L'asset fixe la position en VRAM. load_image_safe contourne le fait que LoadImage de PSn00bSDK envoie des octets au-delà des données pour certaines tailles d'image.",
+    "category": "Graphismes"
+  },
+  "pn-sprite": {
+    "label": "Dessiner un sprite (PSn00bSDK)",
+    "description": "Dessine une texture chargée comme sprite (SPRT) en x/y. Nécessite Texture de « Charger une texture (TIM) en VRAM » et ot/db/nextpri de la boucle principale.",
+    "category": "Graphismes"
+  },
+  "pn-text": {
+    "label": "Texte n'importe où (PSn00bSDK)",
+    "description": "Ajoute du texte avec la police de débogage directement dans l'ordering table (FntSort), indépendamment de la zone FntOpen. FntLoad(960, 0) doit avoir été appelé avant.",
+    "category": "Graphismes"
+  },
+  "pn-sound": {
+    "label": "Charger et jouer un effet sonore VAG (PSn00bSDK)",
+    "description": "Charge un son VAG de tes assets dans la mémoire sonore (SPU) et le joue. Appeler SpuInit() une fois, puis sound_upload() par son, sound_play() dans le jeu.",
+    "category": "Son"
+  },
+  "pn-cdfile": {
+    "label": "Charger un fichier depuis le CD (PSn00bSDK)",
+    "description": "Lit un fichier de l'image disque dans un tampon (taille en secteurs entiers de 2048 octets). Appeler CdInit() une fois. Les fichiers arrivent sur le CD via « Sur le CD » dans la fenêtre d'asset ou disc.files dans le projet.",
+    "category": "CD"
+  },
+  "pn-3d": {
+    "label": "Triangle 3D avec la GTE (PSn00bSDK)",
+    "description": "Transforme un triangle avec le moteur géométrique (GTE), rejette les faces arrière et le trie par profondeur dans l'ordering table. Une fois : InitGeom(); gte_SetGeomOffset(SCREEN_W / 2, SCREEN_H / 2); gte_SetGeomScreen(SCREEN_W / 2);",
+    "category": "3D"
+  },
+  "pn-printf": {
+    "label": "Sortie de débogage dans le journal de l'émulateur (PSn00bSDK)",
+    "description": "printf écrit dans la console TTY ; l'IDE l'affiche dans l'onglet « Émulateur ». Ne pas oublier #include <stdio.h>.",
+    "category": "Débogage"
+  },
+  "jump-physics": {
+    "label": "Courir et sauter avec la gravité",
+    "description": "Le personnage d'un jeu de plateforme : physique en virgule fixe (256 = 1 pixel) avec accélération et freinage, hauteur de saut variable (maintenir X = plus haut), « coyote time » (sauter encore juste après le bord), tampon de saut (X juste avant l'atterrissage compte) et collision avec des tuiles pleines et des planches qu'on traverse par en dessous (bas + X : passer au travers). Fournit une carte d'exemple ; adapter jump_tile() pour sa propre carte. Les autres snippets de plateforme s'appuient dessus. Un jeu complet avec est le modèle Jeu de plateforme (2D).",
+    "category": "Plateforme (2D)"
+  },
+  "jump-camera": {
+    "label": "Caméra avec anticipation",
+    "description": "Caméra pour jeux de plateforme : regarde un peu en avant dans le sens de la course (glisse en douceur au demi-tour), suit avec un retard et garde la hauteur pendant le saut pour que l'image ne tremble pas à chaque saut. Elle ne rattrape qu'à l'atterrissage ou quand le personnage monte très haut ou descend sous le dernier atterrissage. Reste dans la carte. S'appuie sur ps1jump (fixe ses camX/camY).",
+    "category": "Plateforme (2D)"
+  },
+  "jump-parallax": {
+    "label": "Fond en parallaxe par couches",
+    "description": "Un fond de couches qui défilent plus lentement que la carte : un dégradé pour le ciel, derrière une couche lointaine au quart et une proche à la moitié de la vitesse. Chaque couche est une TIM de 256 pixels de large au plus dont les bords gauche et droit se raccordent sans couture ; elle est répétée côte à côte. La couleur 0 est transparente, la couche arrière transparaît donc. Avec ps1camplat, utiliser camX comme valeur de défilement.",
+    "category": "Plateforme (2D)"
+  },
+  "jump-platform": {
+    "label": "Plateforme mobile qui emporte",
+    "description": "Une plateforme fait la navette entre deux points (horizontalement, verticalement ou en diagonale) avec une courte pause aux extrémités. Qui atterrit dessus est emporté – même le long des murs sans être poussé dedans – et peut en sauter. S'appuie sur ps1jump ; placer le corps AVANT celui de ps1jump (il vérifie l'atterrissage du dernier pas puis déplace la plateforme et le passager).",
+    "category": "Plateforme (2D)"
+  },
+  "jump-stomp": {
+    "label": "Écraser les ennemis par le dessus",
+    "description": "Un ennemi va et vient et fait demi-tour aux murs et aux bords. Si le personnage lui saute dessus, il est vaincu et le personnage rebondit (plus haut avec X maintenu) ; touché de côté, le personnage est repoussé et invulnérable un moment. S'appuie sur ps1jump ; placer le corps APRÈS jumper_step.",
+    "category": "Plateforme (2D)"
+  },
+  "jump-glow": {
+    "label": "Halo lumineux sans texture",
+    "description": "Un halo doux et rond autour d'un point, p. ex. autour de lanternes, de torches ou de tirs : un éventail de triangles Gouraud, clair au centre et noir au bord, mélangé de façon additive (le noir n'ajoute rien, la lumière s'estompe donc en douceur). Aucune texture nécessaire. Dans l'exemple, il pulse légèrement.",
+    "category": "Plateforme (2D)"
+  },
+  "jump-anim": {
+    "label": "Animer le personnage : immobile, course, saut",
+    "description": "Dessine le personnage de ps1jump avec une planche de sprites au lieu d'un rectangle : l'image dépend de l'état (immobile avec une respiration lente, course avec les jambes au rythme de la vitesse, montée, chute). Rangée du haut tournée vers la droite, rangée du bas les mêmes images vers la gauche – les sprites ne peuvent pas être retournés sur la PS1. L'image est centrée au-dessus de la boîte de collision, pieds alignés en bas. S'appuie sur ps1jump ; y remplace le gfx_rect du personnage.",
+    "category": "Plateforme (2D)"
+  },
+  "puzzle-grid": {
+    "label": "Grille de jeu avec curseur",
+    "description": "Base pour les puzzles sur grille : un plateau de GRID_W x GRID_H cases (grid[y][x], 0 = vide), chargé depuis du texte ('.' = vide, '1'..'9' = type de pierre). Le curseur se déplace avec répétition des touches (maintenir = continuer, au choix passage de l'autre côté au bord) et glisse en douceur de case en case. Dessiné sans texture : sol en damier avec cadre et pierres à bord clair et sombre. Les autres snippets de puzzle s'appuient dessus.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-undo": {
+    "label": "Annuler et rétablir (instantanés)",
+    "description": "Annuler et refaire des coups : undo_push() mémorise avant chaque coup toute la grille avec le compteur de coups et le curseur dans un tampon circulaire (UNDO_MAX étapes, la plus ancienne disparaît). Triangle annule, R1 rétablit ; un nouveau coup efface ce qui pouvait être rétabli. « Recommencer » peut aussi être annulé ainsi. S'appuie sur ps1grid : dans l'exemple de ps1grid, undo_push(); va en première ligne de la branche X.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-match": {
+    "label": "Trouver des pierres identiques : groupes et lignes",
+    "description": "Trouve les pierres connexes du même type : match_group(x, y) marque par remplissage tous les voisins reliés (sans récursion, avec sa propre liste), match_lines(3) toutes les lignes horizontales et verticales d'au moins trois pierres identiques comme dans les puzzles d'échange. match_remove() supprime ce qui est marqué, qui luit brièvement en carré qui rétrécit. Dans l'exemple, le groupe sous le curseur s'allume, X le supprime à partir de trois pierres. S'appuie sur ps1grid et remplace son bloc d'exemple ; avec ps1fall, les pierres descendent.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-fall": {
+    "label": "Les pierres tombent, de nouvelles arrivent d'en haut",
+    "description": "Gravité pour la grille : fall_settle() comble les trous colonne par colonne (les pierres glissent vers le bas) et remplit le haut de nouvelles pierres aléatoires qui tombent dans le plateau. fall_update() les fait tomber à leur place en accélérant (gridDrop, ps1grid le dessine déjà) et indique dans fallLanded combien viennent d'atterrir. Quand tout est immobile, c'est le moment du contrôle suivant, p. ex. des réactions en chaîne avec match_lines(). fall_fill() remplit tout le plateau à neuf. S'appuie sur ps1grid ; placer le bloc avant l'exemple de ps1match.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-beam": {
+    "label": "Rayon lumineux à travers la grille (miroirs et séparateurs)",
+    "description": "Puzzle de lumière sur grille : des lampes éclairent case par case, des miroirs (/ et \\) dévient, des séparateurs envoient une partie tout droit, des murs absorbent, des cibles s'allument. beam_trace() suit tous les rayons (les boucles s'arrêtent d'elles-mêmes, car chaque case retient dans quelles directions la lumière est déjà passée) et renvoie 1 quand toutes les cibles sont allumées. La lumière est dessinée de façon additive, les croisements sont plus clairs. Niveau en texte : '#' mur, '/' '\\' miroir, '%' '&' séparateur, 'o' cible, '>' 'v' '<' '^' lampe. Dans l'exemple, X pose des miroirs et les tourne (trois miroirs suffisent). S'appuie sur ps1grid et remplace son bloc d'exemple.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-push": {
+    "label": "Pousser des caisses",
+    "description": "Puzzle de caisses sur grille : le personnage marche avec la croix directionnelle (maintenir = continuer) et pousse une caisse devant lui s'il y a de la place derrière ; tirer est impossible. Personnage et caisse glissent en douceur vers la case suivante. push_check() indique si toutes les caisses sont sur des cases cibles. Niveau au format texte habituel : '#' mur, ' ' ou '-' sol, '.' cible, '$' caisse, '*' caisse sur cible, '@' personnage, '+' personnage sur cible ; ce que le personnage ne peut atteindre reste sombre. Le personnage se tient sur gridCurX/gridCurY, ps1undo annule donc aussi ses pas. S'appuie sur ps1grid et remplace son bloc d'exemple ; le niveau d'exemple demande 37 pas.",
+    "category": "Puzzle et grille"
+  },
+  "puzzle-levelsel": {
+    "label": "Sélection de niveau avec déblocage et records",
+    "description": "Sélection de niveau en grille de tuiles : le niveau 1 est ouvert, ainsi que chaque niveau résolu et le suivant ; les niveaux verrouillés montrent un cadenas. Les niveaux résolus reçoivent une coche et le plus petit nombre de coups. Les numéros sont des chiffres à sept segments faits de rectangles et ne demandent pas de texte. La progression est sur la carte mémoire : lsel_load() au démarrage, lsel_solved(niveau, coups) après la résolution (n'écrit que s'il y a du nouveau). lsel_update() renvoie le niveau choisi, -2 pour un niveau verrouillé. Ajoute le module ps1lib/card.",
+    "category": "Puzzle et grille"
+  },
+  "tilemap": {
+    "label": "Tilemap depuis une carte texte",
+    "description": "La carte en texte dans le code source : un caractère = une tuile 16x16 d'une TIM de tileset (8 tuiles par ligne). Ne dessine que la partie visible – un SPRT_16 par tuile, mais un seul DR_TPAGE pour toutes. tilemap_solid() indique quelles tuiles bloquent le passage.",
+    "category": "2D / vue de dessus"
+  },
+  "camera-2d": {
+    "label": "La caméra suit le joueur (2D)",
+    "description": "Garde le joueur au centre de l'écran sans regarder au-delà du bord de la carte. Tout est dessiné à la position dans le monde moins la caméra.",
+    "category": "2D / vue de dessus"
+  },
+  "move-2d": {
+    "label": "Marcher avec collision contre les murs (vue de dessus)",
+    "description": "La croix directionnelle déplace un rectangle dans huit directions. X et Y sont vérifiés séparément, on glisse donc le long des murs ; pixel par pixel, pour s'arrêter pile contre le mur. Adapter wall_at() à sa propre carte (p. ex. tilemap_solid de ps1tilemap).",
+    "category": "2D / vue de dessus"
+  },
+  "overlap-2d": {
+    "label": "Chevauchement de rectangles (collision 2D)",
+    "description": "Vérifie si deux rectangles (x, y, largeur, hauteur) se chevauchent – pour les touches, les ramassages ou le contact avec des ennemis.",
+    "category": "2D / vue de dessus"
+  },
+  "dialog": {
+    "label": "Boîte de dialogue avec texte machine à écrire",
+    "description": "Une zone de texte en bas de l'écran, lettre par lettre. X affiche la page entière tout de suite, puis la page suivante. Séparer les pages par \\f, les lignes par \\n (jusqu'à 3 lignes de 32 caractères). Tant que dialog_update() renvoie 1, le jeu est en pause.",
+    "category": "2D / vue de dessus"
+  },
+  "chase-ai": {
+    "label": "Ennemi : errer et poursuivre",
+    "description": "IA d'ennemi simple pour les jeux vus de dessus : si le joueur est proche, l'ennemi va vers lui, sinon il choisit de temps en temps une nouvelle direction ou se repose. Position en 1/16 de pixel pour un mouvement lent et régulier.",
+    "category": "2D / vue de dessus"
+  },
+  "hurt-blink": {
+    "label": "Touché : recul et clignotement",
+    "description": "Après une touche, le joueur est invulnérable une seconde et clignote ; il est aussi repoussé loin de l'attaquant. player_hit() renvoie 1 si la touche compte.",
+    "category": "2D / vue de dessus"
+  },
+  "y-sort": {
+    "label": "Profondeur selon Y (vue de dessus)",
+    "description": "En vue plongeante, est devant celui qui se trouve plus bas à l'écran : la profondeur dans l'ordering table vient du point des pieds du personnage.",
+    "category": "2D / vue de dessus"
+  },
+  "scene-fade": {
+    "label": "Changement de scène avec fondu",
+    "description": "Fond au noir, appelle une fonction au moment sombre (p. ex. charger une nouvelle carte) et revient en fondu. Tant que fade_update() renvoie 1, le joueur ne devrait pas bouger.",
+    "category": "2D / vue de dessus"
+  },
+  "walk-4dir": {
+    "label": "Personnage à 4 directions avec animation de marche",
+    "description": "Dessine un personnage depuis une planche de sprites avec une ligne par orientation (bas, haut, gauche, droite) et trois images chacune : immobile, pas 1, pas 2.",
+    "category": "2D / vue de dessus"
+  },
+  "r3d-main": {
+    "label": "Base 3D (caméra, mesh, brouillard)",
+    "description": "main() avec r3d : caméra, un mesh OBJ des assets, brouillard et ciel. Ajoute les modules gfx, pad et r3d.",
+    "category": "3D"
+  },
+  "r3d-mesh": {
+    "label": "Charger et dessiner un mesh OBJ",
+    "description": "Dessine un modèle OBJ des assets (l'IDE convertit OBJ/MTL au format PSM lors du build). Position en unités du monde, rotation 4096 = 360 degrés.",
+    "category": "3D"
+  },
+  "r3d-mesh-textured": {
+    "label": "Mesh texturé (OBJ + TIM)",
+    "description": "Mesh OBJ avec texture : choisir la texture (asset TIM) dans l'asset du mesh, puis charger la même TIM à l'exécution et l'assigner.",
+    "category": "3D"
+  },
+  "r3d-vertex-anim": {
+    "label": "Animation de sommets (séquence OBJ)",
+    "description": "Un mesh fait de plusieurs fichiers OBJ (flag_01.obj, flag_02.obj, … – choisir « Séquence d'images » dans l'asset). Deux images sont fondues en douceur.",
+    "category": "3D"
+  },
+  "r3d-skeleton": {
+    "label": "Personnage avec os (animation squelettique)",
+    "description": "Un OBJ avec un groupe par partie du corps (option d'asset « Objets/groupes OBJ comme os »). Articulations et une animation de marche à partir de deux poses ; debout et marche se mélangent avec skel_play_blend.",
+    "category": "3D"
+  },
+  "r3d-lod": {
+    "label": "Niveaux de détail (LOD)",
+    "description": "De près le modèle détaillé, de loin un modèle simple, très loin rien. r3d_set_lod dessine en plus les faces texturées d'une seule couleur au-delà d'une distance – elles se fondent ainsi proprement dans le brouillard.",
+    "category": "3D"
+  },
+  "r3d-fog": {
+    "label": "Brouillard, distance de vue et ciel",
+    "description": "Brouillard par depth cueing de la GTE, une distance de vue (rien n'est dessiné au-delà) et un fond ciel/sol qui suit l'inclinaison et le roulis de la caméra.",
+    "category": "3D"
+  },
+  "r3d-panorama": {
+    "label": "Panorama à 360° en fond",
+    "description": "Montagnes lointaines et ciel en une seule image à 360 degrés qui tourne avec la caméra (comme dans beaucoup de jeux de combat 3D). L'asset TIM est rangé en bandes les unes sous les autres (p. ex. 1536 x 128 en 2 bandes = 768 x 256, 8 bpp, placement manuel à y = 0 ou 256). Le modèle Jeu de combat (3D) en est un exemple.",
+    "category": "3D"
+  },
+  "r3d-chase-camera": {
+    "label": "Caméra de poursuite",
+    "description": "Caméra derrière un objet (position + direction), qui suit en douceur. À appeler avant de dessiner les meshes.",
+    "category": "3D"
+  },
+  "r3d-orbit-camera": {
+    "label": "Tourner la caméra avec la manette (orbite)",
+    "description": "Tourne autour d'un point avec la croix directionnelle, L1/R1 zooment. Pratique pour regarder des modèles.",
+    "category": "3D"
+  },
+  "r3d-attach": {
+    "label": "Attacher une pièce à un objet (hélice, roue, arme)",
+    "description": "Chaînage de matrices : la pièce tourne localement (p. ex. une hélice autour de l'axe longitudinal) et se déplace avec l'objet parent. Position de la pièce en coordonnées du modèle parent.",
+    "category": "3D"
+  },
+  "r3d-procedural": {
+    "label": "Créer un mesh par le code (grille de sol)",
+    "description": "Construit une grille texturée de quadrilatères – base pour terrains, circuits et sols. Coins vus d'en haut : v0 en haut à gauche, v1 en haut à droite, v2 en bas à gauche, v3 en bas à droite.",
+    "category": "3D"
+  },
+  "r3d-billboard": {
+    "label": "Billboard (nuage, explosion, arbre)",
+    "description": "Une texture toujours tournée vers la caméra ; taille en unités du monde. Couleur 128 = texture inchangée, 255 = deux fois plus claire – on peut ainsi teinter une texture blanche (feu, fumée).",
+    "category": "3D"
+  },
+  "r3d-shadow": {
+    "label": "Ombre ronde sous un personnage",
+    "description": "Un cercle sombre au sol sous le personnage – plus il est haut, plus l'ombre est petite et pâle. Aide énormément à évaluer les sauts.",
+    "category": "3D"
+  },
+  "r3d-sort": {
+    "label": "Tri en profondeur pour sols et plateformes",
+    "description": "La PS1 n'a pas de Z-buffer : sinon une grande surface de sol est peinte par-dessus un personnage qui se tient au fond. Trie le mesh selon son coin le plus éloigné – à appeler une fois après mesh_load/mesh_init.",
+    "category": "3D"
+  },
+  "r3d-project": {
+    "label": "Point du monde vers l'écran (étiquette, marqueur de cible)",
+    "description": "Convertit un point 3D en coordonnées d'écran, p. ex. pour du texte au-dessus d'un personnage ou un cadre de visée. À appeler après avoir placé la caméra.",
+    "category": "3D"
+  },
+  "r3d-collision": {
+    "label": "Collision : sphères et boîtes",
+    "description": "Tests simples en virgule fixe sans racine carrée : distance de deux sphères (au carré) et point/sphère dans une boîte alignée sur les axes. Résultat 1 = touché.",
+    "category": "3D"
+  },
+  "r3d-move-heading": {
+    "label": "Avancer dans la direction du regard (virgule fixe)",
+    "description": "Tourner avec gauche/droite, avancer avec X – position avec 8 bits après la virgule pour que même un mouvement lent soit fluide. isin/icos renvoient -4096..4096 (= -1..1).",
+    "category": "3D"
+  },
+  "r3d-turn-to": {
+    "label": "Se tourner vers une cible (atan2, différence d'angle)",
+    "description": "Détermine l'angle vers un point cible et tourne par le chemin le plus court – pour l'IA, les tourelles ou une boussole.",
+    "category": "3D"
+  },
+  "hud-speedometer": {
+    "label": "Compteur de vitesse (cadran + chiffres)",
+    "description": "Un cadran rond avec graduation, une zone rouge à partir d'une valeur, de grands chiffres à 7 segments en dessous. z = entrée de l'OT (petit = devant).",
+    "category": "HUD"
+  },
+  "hud-compass": {
+    "label": "Flèche de direction vers la cible",
+    "description": "Une flèche montre où se trouve une cible par rapport à la direction du regard (haut = tout droit), avec la distance en mètres.",
+    "category": "HUD"
+  },
+  "hud-bar": {
+    "label": "Barre d'énergie/de turbo",
+    "description": "Une barre avec cadre et fond sombre, p. ex. pour la vie ou le turbo.",
+    "category": "HUD"
+  },
+  "loop-vblanks": {
+    "label": "Logique de jeu indépendante de la fréquence d'images",
+    "description": "La logique tourne autant de fois que de VBlanks écoulés : si le jeu tombe à 30 fps avec beaucoup de polygones, la vitesse reste la même. Dans la boucle principale à la place d'un seul update().",
+    "category": "Squelette"
+  },
+  "debug-perf": {
+    "label": "Affichage des performances (faces, temps CPU)",
+    "description": "Montre les faces dessinées/testées, le tampon de primitives utilisé et le temps CPU en lignes d'image (263 = une image NTSC entière). À insérer juste avant gfx_frame_end().",
+    "category": "Débogage"
+  },
+  "sound-engine": {
+    "label": "Son de moteur avec régime",
+    "description": "Un son de moteur en boucle (asset VAG avec « boucle ») sur sa propre voix ; la hauteur suit la vitesse. 4096 = hauteur d'origine.",
+    "category": "Audio"
+  },
+  "adv-room": {
+    "label": "Pièce depuis une carte texte, héros et caméra oblique",
+    "description": "Base pour un jeu d'action-aventure vu en oblique d'en haut : une pièce de 13 x 9 tuiles en carte texte (murs, sol, fosses, portes, plaques de pression, torches, blocs, coffres, colonnes, grilles). adv_room_load() en construit un mesh avec des murs de trois hauteurs et cuit la lumière des torches allumées dans les couleurs des coins. Le héros (un personnage simple fait de pavés, remplaçable par son propre modèle) marche dans huit directions, glisse le long des bords et contourne les coins ; la caméra le suit en douceur. En plus : adv_front_obj() pour l'objet devant le héros, adv_glow() pour des taches de lumière, adv_fx_add() pour des étincelles qui s'estompent. Dans l'exemple, X allume ou éteint la torche devant le héros. Les autres snippets d'action-aventure s'appuient dessus ; placer leur code après celui de ce snippet.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-doors": {
+    "label": "Plusieurs pièces, portes et travelling",
+    "description": "Plusieurs pièces dans une grille (advRoomDefs : carte, position, lumière, couleur des pierres, nom). Les portes avec un voisin sont ouvertes, les autres restent fermées ; adv_door_set() les ouvre et les ferme (elles s'enfoncent dans le sol). Si le héros franchit une porte ouverte, adv_doors_update() charge la pièce voisine dans le second emplacement, le héros passe et la caméra glisse en douceur pendant que les deux pièces sont dessinées ; ensuite la voisine devient la pièce actuelle. En entrant, le nom apparaît en haut ; advVisited retient les pièces visitées. Dans l'exemple, les portes mènent à l'ouest et à l'est vers deux autres pièces. Nécessite ps1advroom ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-sword": {
+    "label": "Épée, roulade et ennemis sautillants",
+    "description": "Combat en temps réel pour ps1advroom : carré frappe avec l'épée en arc devant le héros (traînée claire, une seule touche par coup), rond fait une roulade vers l'avant et rend brièvement invulnérable. Les ennemis sont des « k » dans la carte et sont rechargés pour chaque pièce : des bulbes sautillent vers le héros, reculent et clignotent quand ils sont touchés, et disparaissent après trois touches. Les contacts coûtent des points de vie (en haut à gauche) ; le héros est alors repoussé et clignote. Quand tous les points sont perdus, il recommence au départ de la pièce. Nécessite ps1advroom ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-block": {
+    "label": "Pousser des blocs, plaques de pression et grilles",
+    "description": "Énigmes avec des blocs : si le héros marche un moment droit contre un bloc, celui-ci glisse d'une tuile (le héros suit), mais pas dans les murs, les portes ou d'autres objets. S'il tombe dans une fosse, il s'enfonce et la comble : on peut alors passer dessus. S'il y a un bloc sur chaque plaque de pression de la pièce ou si le héros s'y tient, les grilles s'ouvrent ; si une plaque se libère, elles se referment. Dans l'exemple, le bloc sur la plaque ouvre la grille devant la porte nord, le second bloc comble la fosse. Nécessite ps1advroom ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-fire": {
+    "label": "Boule de feu et énigme des torches",
+    "description": "Triangle lance une boule de feu dans la direction du regard ; elle survole les fosses, s'éteint contre les murs et les objets et allume les torches qu'elle touche. La lumière de la pièce est alors recalculée. Les torches allumées s'éteignent après dix secondes (elles vacillent avant) ; celles de la carte (« t ») brûlent toujours. Si toutes les torches d'une pièce brûlent en même temps, elles restent allumées, advTorchesDone passe à 1 et « ALLE FACKELN BRENNEN! » s'affiche en haut : une énigme à associer à une récompense. Nécessite ps1advroom ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-chest": {
+    "label": "Coffre avec la trouvaille au-dessus de la tête et fenêtre de texte",
+    "description": "X devant un coffre : le couvercle s'ouvre sur sa charnière, la trouvaille (clé, pierre de braise ou pièces en forme de pavés) en sort, flotte en brillant au-dessus de la tête du héros, qui se tourne vers la caméra. Puis un texte s'écrit caractère par caractère dans une fenêtre en bas ; X l'affiche en entier ou la ferme. Ce que contient chaque coffre est dans advItems (le premier coffre d'une carte la première entrée, etc.) ; advFound compte les trouvailles. adv_msg() affiche n'importe quel texte, p. ex. pour des panneaux. Nécessite ps1advroom ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "adv-map": {
+    "label": "Carte des pièces pendant la pause",
+    "description": "START ouvre et ferme une carte : chaque pièce visitée de advRoomDefs est une case à sa place dans la grille, les portes vers les voisines sont de courts couloirs, la pièce actuelle est dorée avec un point clignotant pour le héros. En dessous figurent « KARTE » et le nom de la pièce. Tant que la carte est ouverte, le héros reste immobile (les autres snippets continuent ; pour une vraie pause, sauter leurs mises à jour tant que advMapOpen vaut 1). Nécessite ps1advdoors ; placer le code après le sien.",
+    "category": "Action-aventure (3D)"
+  },
+  "battle-ctb": {
+    "label": "Ordre des tours selon la vitesse avec barre d'aperçu",
+    "description": "Base pour des combats au tour par tour où les rapides jouent plus souvent : chaque combattant (BtUnit dans btUnits, créé avec bt_add et bt_look) a un temps d'attente, bt_next() donne le tour à celui qui a le plus petit. Ce qu'il fait décide quand il rejoue : bt_end_turn(60) pour une action rapide, 140 pour une forte. bt_order_draw() montre les huit prochains tours sous forme de barre, avec une flèche indiquant quand l'acteur rejouerait avec l'action sous le curseur. S'y ajoutent des événements (bt_event, bt_event_next) par lesquels règles, champ de bataille, popups et effets communiquent. Dans l'exemple, on choisit une action avec haut/bas et on voit l'ordre changer ; X l'exécute. Les autres snippets de combat au tour par tour s'appuient dessus.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-rules": {
+    "label": "Règles de combat, compétences et IA ennemie",
+    "description": "Règles pour BtUnit : table de compétences btSkills (attaque, défense, feu, givre, foudre sur tous, soin, protection, tourbillon, poison, sommeil) avec coût en PM, cible et délai. bt_use() calcule les dégâts physiques (attaque contre défense, coups critiques, ratés) et magiques (faiblesse double, résistance moitié) et signale tout par des événements ; bt_turn_start() fait agir le poison et fait passer le tour aux endormis ; bt_ai() choisit compétence et cible pour les ennemis. bt_log_draw() écrit un journal de combat. Dans l'exemple, les deux camps s'affrontent par IA, X recommence. Nécessite ps1ctb.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-menu": {
+    "label": "Menu de combat avec choix de la cible",
+    "description": "Le menu des héros : ANGRIFF (attaque), FÄHIGKEIT (compétence : liste avec coût en PM, « -- » s'il ne suffit pas, et description en haut) et ABWEHR (défense). Ensuite on choisit la cible ; le soin commence par le plus gravement blessé, les compétences de groupe les marquent tous. Rond revient en arrière. Pendant le choix, la barre montre déjà quand le héros rejouera (bt_menu_delay). L'exemple est un combat complet : héros par menu, ennemis par IA, courte pause après chaque action, victoire ou défaite avec X pour recommencer. En bas à droite figurent les PV et PM du groupe. Nécessite ps1btrules.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-field": {
+    "label": "Champ de bataille 3D avec caméra par-dessus l'épaule",
+    "description": "Un champ de bataille en 3D : prairie avec brouillard et ciel, pour chaque combattant un personnage simple (à remplacer par ses propres modèles) avec une ombre. Celui dont c'est le tour avance ; celui qui agit prend son élan et se tourne vers la cible ; les touchés vacillent (les coups critiques secouent l'image), les vaincus tombent. La caméra pivote en douceur : vue d'ensemble, regard sur l'acteur et, pendant la visée, par-dessus son épaule vers la cible. L1/R1 la font tourner. Des flèches montrent l'acteur et les cibles, de petites barres les PV. Sans ps1btrules, l'exemple génère des touches pour la démonstration. Nécessite ps1ctb ; avec ps1btmenu, cela donne un combat complet.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-popup": {
+    "label": "Chiffres de dégâts et mots en popups",
+    "description": "Des chiffres et des mots qui s'élèvent au-dessus des personnages : dégâts en jaune, poison en violet, soin en vert avec « + », plus VERFEHLT (raté), KRITISCH! (critique), SCHWACH! (faible), RESISTENT et des états comme GIFT (poison) ou SCHLAF (sommeil). Ils viennent des événements, n'apparaissent que quand le coup porte, s'empilent en cas de plusieurs touches, restent à l'écran et clignotent à la fin. Dessinés avec une police propre de 3x5 pixels faite de rectangles (bt_pix_text), donc sans texture ni flux de texte. Nécessite ps1btfield.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-fx": {
+    "label": "Effets de sorts et de coups sans texture",
+    "description": "Des effets pour les événements, faits uniquement de taches de lumière additives (éventails de triangles, clairs au centre, noirs au bord) : un éclair lumineux à l'élan dans la couleur de l'élément, du feu qui monte, des éclats de glace qui tombent, la foudre qui frappe d'en haut en éclaircissant toute l'image, des étincelles aux coups, des lumières vertes au soin, un anneau pour la protection et la défense, poison et sommeil, de la poussière à la chute. Appeler bt_fx_draw() après bt_field_draw(), car il a besoin de la caméra. Nécessite ps1btfield.",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "battle-levelup": {
+    "label": "Expérience, montée de niveau et nouvelles compétences",
+    "description": "Des niveaux pour un groupe : valeurs de base et gain par niveau pour chaque héros (lvHeroes), une table de l'expérience nécessaire au niveau suivant (lvNext) et des compétences apprises à chaque niveau (lvLearn). lv_gain() donne de l'expérience et renvoie les nouveaux niveaux et la compétence apprise, lv_stats() calcule les valeurs, lv_progress() la barre. Dans l'exemple, X donne 12 points d'expérience à tous ; après une montée de niveau, « ST 2>3 NEU: WIRBEL » s'affiche ; rond recommence. Autonome, mais s'accorde avec ps1ctb (reprendre les valeurs dans bt_add).",
+    "category": "Combat au tour par tour (RPG)"
+  },
+  "br-base": {
+    "label": "Beat 'em up : rue, zones, enchaînement et voyous",
+    "description": "Base pour un beat 'em up en 3D vu de face, entièrement sans fichiers graphiques. La rue est du texte, un caractère par case (2,56 m) pour les maisons (# mur, F vitrine, D porte d'entrée, T porche, Z palissade de chantier avec friche et ville au loin), le sol (a asphalte, g rails de tram, p pavés) et les objets devant (L réverbère). Au chargement, chaussée, bordure, trottoir et maisons à deux étages en sont construits comme meshes en tuiles ; la lumière des réverbères et des vitrines est cuite dans les couleurs des coins, et les personnages s'assombrissent dans le noir. La caméra avance avec l'héroïne et s'arrête dans des zones (BrZone) jusqu'à ce que tous les ennemis soient à terre, puis « LOS! » (en avant) clignote. Les ennemis arrivent l'un après l'autre par la gauche, la droite ou la porte suivante (« S> S<50 S^40 »). TILDA (un personnage de pavés avec os et poses) va aussi en profondeur avec la croix ; carré enchaîne deux directs et un uppercut qui renverse, X saute, carré donne un coup de pied en l'air. Les coups figent brièvement l'action, font jaillir des étincelles et renversent après assez de dégâts ; les renversés restent au sol, se relèvent et sont brièvement invulnérables. Les voyous attaquent avec des jetons d'attaque : au plus deux à la fois, les autres guettent en demi-cercle. Vies, vie supplémentaire à partir de 20 000 points, affichage avec barre de vie et dernier ennemi touché, pause avec START. On déclare ses propres ennemis avec br_kind() (lettre, vie, vitesse, endurance, attaque, personnage, IA), les autres snippets de beat 'em up avec br_addon() (crochets pour démarrage, objets, pas, dessin, HUD, joueur, boutons, touche, vaincu, apparition et zones). brEvents signale chaque événement pour les sons.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-grab": {
+    "label": "Beat 'em up : saisie, genou et projection",
+    "description": "Saisie pour ps1brawl. En avançant quelques pas dans un ennemi, on le saisit, de face ou de dos. Carré donne alors un coup de genou dans le ventre, le troisième le renverse ; rond le projette par-dessus l'épaule vers l'arrière, carré avec la croix dans la direction opposée à l'ennemi le projette dans cette direction, X lâche. L'ennemi projeté est d'abord soulevé, vole par-dessus l'héroïne, retombe lourdement (dégâts et 300 points) et renverse d'autres ennemis au passage. Au bout d'un moment, l'ennemi saisi se libère tout seul. En bas est indiqué quel bouton fait quoi. Les ennemis avec BRK_NOGRAB (comme le boss) ne peuvent pas être saisis. BRE_GRAB et BRE_THROW signalent saisie et projection.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-moves": {
+    "label": "Beat 'em up : course, coup d'épaule, attaque tournoyante et coup de pied retourné",
+    "description": "Plus d'attaques pour ps1brawl. Deux pressions rapides à gauche ou à droite font courir l'héroïne ; en courant, carré charge épaule en avant et renverse tous ceux sur le chemin, X saute plus loin. Triangle est l'attaque tournoyante : elle fait un tour complet, touche devant et derrière, est invulnérable pendant ce temps et le paie en vie (brSpecialCost, 6 par défaut ; impossible avec trop peu de vie). Elle libère aussi d'une prise. Rond est un coup de pied retourné vers l'arrière contre celui qui s'approche par derrière. BRE_RUN et BRE_SPECIAL signalent la course et l'attaque tournoyante.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-props": {
+    "label": "Beat 'em up : caisses, tonneaux, poubelles et nourriture",
+    "description": "Des objets à casser pour ps1brawl. k, f et m dans BrStage.things sont une caisse en bois, un tonneau et une poubelle sur le trottoir, faits de pavés et, comme les personnages, plus sombres dans le noir. Coups de poing et de pied les font vaciller ; après deux (caisse), trois (tonneau) ou une touche (poubelle), ils se brisent, même quand un ennemi renversé vole dedans. En sort une pomme (+20 de vie), un poulet rôti (+60) ou de l'argent (1000 points) qui tourne lentement ; qui passe dessus le prend, et ce qu'il a rapporté s'élève au-dessus de l'endroit. Après un redémarrage, tout est de nouveau intact. brHealApple, brHealChicken et brCoinScore règlent les valeurs ; BRE_BREAK, BRE_EAT et BRE_COIN signalent tout pour les sons.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-foes": {
+    "label": "Beat 'em up : lanceur de bouteilles, brute et agrippeur",
+    "description": "Trois ennemis de plus pour ps1brawl, des voyous transformés avec leur propre IA (lettres pour BrZone.spawns). W porte une parka et un bonnet à pompon, garde ses distances à la même profondeur et lance des bouteilles en cloche qui touchent à hauteur de poitrine ou éclatent au sol ; qui s'approche trop prend son poing. R est large, chauve et coriace : il gratte le sol du pied (le temps d'esquiver en profondeur), puis charge épaule en avant à travers l'écran et renverse qui il attrape, après quoi il est un moment essoufflé ; sinon il frappe de grands crochets. K en survêtement est vif, contourne l'héroïne par derrière et la retient pendant que les autres frappent ; chaque bouton aide à se libérer (une indication s'affiche en bas), une touche du second joueur ou l'attaque tournoyante libèrent aussitôt. BRE_BOTTLE, BRE_GLASS, BRE_CHARGE et BRE_CLINCH signalent tout pour les sons.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-boss": {
+    "label": "Beat 'em up : boss avec piétinement et renforts",
+    "description": "Un boss pour ps1brawl (lettre B, idéalement seul dans la dernière zone). BOLLE, en long manteau avec chapeau, lunettes de soleil et moustache, est bien un quart plus grand que tous les autres, se présente d'abord par son nom et ne peut pas être saisi. Il frappe de lourds crochets, ne se laisse interrompre que par de gros coups et piétine sans cesse : une onde de choc parcourt le sol en anneau et renverse qui ne saute pas. À mi-vie, il appelle deux voyous à l'aide. Sa barre de vie est en bas de l'écran. Une fois vaincu, tout s'immobilise un instant et ses hommes tombent avec lui. brBossName et brBossTitle sont les textes de la présentation ; BRE_BOSS et BRE_STOMP signalent l'entrée et le piétinement.",
+    "category": "Beat 'em up (3D)"
+  },
+  "br-duo": {
+    "label": "Beat 'em up : à deux",
+    "description": "Un second joueur pour ps1brawl. En haut à droite clignote « JOSCH: START » : avec START sur la seconde manette, JOSCH (veste en jean, sweat à capuche, barbe) entre à tout moment, avec ses propres vies, sa barre de vie et ses points. Qui n'a plus de vies revient avec START (avec de nouveaux points). À deux, les ennemis viennent par cinq, chaque joueur a au plus deux attaquants avec jeton, et la caméra ne laisse personne sortir de l'image par l'arrière. Les deux peuvent rosser le même ennemi, par exemple pendant que l'une le tient. brHeroName[1] et brHeroMesh[1] sont le nom et le personnage ; BRE_JOIN signale l'arrivée.",
+    "category": "Beat 'em up (3D)"
+  },
+  "dc-base": {
+    "label": "Dungeon crawler : voûtes, groupe, cases et créatures",
+    "description": "Base pour un dungeon crawler à la première personne, entièrement sans fichiers graphiques. La voûte est du texte de 24 × 24 cases (# roche, B maçonnerie, . dalles, , terre, D porte, l lanterne, S départ, lettres pour les créatures). Au chargement, sol, murs et plafond en sont construits comme meshes en tuiles : roche brute aux coins décalés, murs en pierres de taille, dalles, plus la lumière des lanternes avec test de visibilité dans les couleurs des coins et un brouillard noir. Le groupe avance case par case avec une transition douce (croix, L1/R1 de côté), tourne par quarts et ouvre les portes avec X. Trois membres ont chacun un bouton et un temps de recharge : carré la hache de guerre, triangle l'arbalète (touche sur quatre cases), rond la masse. Qui n'a plus de vie perd connaissance et revient à lui après le combat. Rats et revenants remarquent le groupe, le suivent par parcours en largeur, prennent nettement leur élan et frappent aussi de côté ou de dos (flèche au bord de l'écran). Qui recule à temps n'est pas touché. On déclare ses propres espèces avec dc_kind(), avec sa propre IA et son propre modèle fait de pavés (dc_model). Les autres snippets de dungeon crawler s'enregistrent avec dc_addon() (crochets pour démarrage, cases, pas, dessin, HUD, boutons, utilisation, indice, arrivée, touche, mort et redémarrage). dcEvents signale chaque événement pour les sons.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "dc-map": {
+    "label": "Dungeon crawler : carte avec ligne de vue",
+    "description": "Carte pour ps1crawl. Le groupe découvre les cases jusqu'à quatre cases de distance, mais seulement si la vue est dégagée. Les murs apparaissent dès qu'une case voisine est connue. En haut à droite, une petite carte montre les cases autour du groupe ; SELECT ouvre la carte complète avec portes, lanternes et une flèche pour la position et la direction du regard. Tant qu'elle est ouverte, le jeu est en pause. SELECT ou X la ferme ; dcMapMini = 0 désactive la petite carte.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "dc-switch": {
+    "label": "Dungeon crawler : leviers, grilles, plaques, caisses et clés",
+    "description": "Énigmes pour ps1crawl. Dans la carte, h est un levier, G une grille, o une plaque de pression, C une caisse, k une clé et L une porte verrouillée. X actionne un levier. Une plaque est enfoncée tant qu'une caisse ou le groupe s'y trouve. Chaque levier et chaque plaque actionne la grille la plus proche, sauf si dc_switch_link() la relie autrement. Une grille ne se ferme pas tant que quelqu'un se tient dessous. En marchant contre une caisse, on la pousse d'une case. X la tire d'un pas en arrière pour qu'aucune caisse ne reste coincée dans un coin. Le groupe prend la clé en marchant dessus et ouvre une porte verrouillée avec X. Les clés apparaissent en haut à gauche. DCE_LEVER, DCE_GRATE, DCE_PLATE, DCE_PUSH, DCE_KEY et DCE_UNLOCK signalent tout pour les sons.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "dc-foes": {
+    "label": "Dungeon crawler : araignée, feu follet et gardien de pierre",
+    "description": "Trois créatures pour ps1crawl, faites de pavés et déclarées avec dc_kind(). L'araignée (s) mord de près. Si le groupe se tient en ligne à deux à quatre cases, elle crache une toile : celui qu'elle touche met plus de temps pour sa prochaine action. Le feu follet (i) s'approche en flottant, prend son élan en rougeoyant et éclate. Cela touche tous les membres, sauf si le groupe recule à temps ou l'abat de loin à l'arbalète. Le gardien de pierre (W) encaisse presque tous les coups. Son cœur ne luit que lorsqu'il prend son élan ou reprend son souffle ensuite, et les coups portent alors pleinement. Un coup sur trois frappe le sol et touche tout le monde. DCE_WEB, DCE_BOOM et DCE_SLAM signalent la toile, l'explosion et la frappe au sol.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "dc-lamp": {
+    "label": "Dungeon crawler : lanterne à huile",
+    "description": "Lanterne pour ps1crawl. L'huile se consume en huit minutes environ, et la vue diminue avec elle : le brouillard noir se rapproche, sous un quart la flamme vacille, et sans huile le groupe voit à peine à deux cases. O dans la carte est une fiole d'huile que le groupe prend en marchant dessus. En haut à gauche, une flamme et une barre montrent l'huile restante. DCE_OIL et DCE_DARK signalent la fiole et la lanterne éteinte.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "dc-items": {
+    "label": "Dungeon crawler : potions de soin, sels, tablettes et autel",
+    "description": "Provisions et repos pour ps1crawl. Des potions de soin (+) et des sels (*) gisent au sol ; le groupe les prend en marchant dessus. L2 réveille un membre évanoui avec des sels, sinon une potion soigne celui à qui il manque le plus de vie. Les évanouis ne reviennent désormais à eux que de cette façon. Des tablettes (n) se dressent contre le mur ; X les lit. Les textes sont dans dcNotes, par tablette avec une position ou dans l'ordre de la carte. À l'autel éclairé de bougies (R), le groupe se repose avec X si aucune créature n'est à proximité : tous sont à nouveau soignés et éveillés. Si le groupe tombe ensuite, il se réveille là et les créatures l'oublient. Potions et sels sont affichés en haut à droite. DCE_PICKUP, DCE_HEAL, DCE_READ et DCE_REST signalent tout pour les sons.",
+    "category": "Dungeon crawler (3D)"
+  },
+  "td-field": {
+    "label": "Tower defense : terrain, chemin, vagues, scarabées et tours",
+    "description": "Base pour un tower defense en 3D, entièrement sans fichiers graphiques. La carte est du texte de 12 × 12 cases (. emplacement, = chemin, S entrée, K noyau, # rocher). On en construit un mesh de terrain avec chemin en creux, bandes d'avertissement sur les bords, rochers et tunnels. Un parcours en largeur depuis le noyau trouve le chemin. Les vagues sont de courts textes comme « 8K - 6F » ; la vie des ennemis augmente de vague en vague. Les types d'ennemis et de tours se déclarent avec td_enemy_kind() et td_tower_kind(), chacun avec coût, portée, dégâts et temps de recharge sur trois niveaux. Inclus : deux scarabées (rampeur, fonceur) et un laser à impulsions ; tous les modèles sont créés par le code. Les tours ne choisissent leur cible que parmi les ennemis vivants, avec un ciblage au choix (premier, dernier, plus fort, plus proche). Les scarabées se dandinent en marchant, les coups les repoussent brièvement, et les blessés reçoivent une barre de vie. Commandes : le curseur suit la caméra, X ouvre le menu de construction ou de tour (améliorer, vendre avec confirmation, ciblage), triangle appelle la vague suivante plus tôt (argent pour le temps gagné), carré passe en vitesse double, L1/R1 tournent, L2/R2 zooment, SELECT montre toutes les portées, START met en pause. Les autres snippets de tower defense s'enregistrent avec td_addon() (crochets pour démarrage, pas, dessin, HUD, touche, destruction, tir, touche du noyau, vague et fin de partie). tdEvents signale chaque événement pour les sons.",
+    "category": "Tower defense (3D)"
+  },
+  "td-towers": {
+    "label": "Tower defense : mortier, champ cryo et bobine à éclairs",
+    "description": "Trois types de tours de plus pour ps1td, chacun avec son propre modèle sur trois niveaux. Le mortier lance des obus en cloche et vise l'endroit où l'ennemi sera après le temps de vol. Il touche tout dans un rayon (plein au centre, moitié au bord), mais rien près de lui et rien qui vole. Le champ cryo envoie une impulsion de froid en anneau croissant : tous les ennemis à portée ralentissent et subissent des dégâts qui traversent le blindage (les boss ne sont ralentis que de moitié). La bobine à éclairs tire un éclair en zigzag qui saute deux à quatre fois vers l'ennemi suivant selon le niveau, chaque saut avec trois quarts des dégâts. Les impacts secouent brièvement la caméra et signalent TDE_BOOM.",
+    "category": "Tower defense (3D)"
+  },
+  "td-enemies": {
+    "label": "Tower defense : blindés, drones, scarabées-mères et boss",
+    "description": "Cinq types d'ennemis de plus pour ps1td, avec leurs propres modèles créés par le code. Les blindés (P) sont lents et portent un blindage qui retire quelque chose à chaque touche. Les drones (D) aux ailes translucides volent droit vers le noyau et projettent une ombre ; seules les tours avec air peuvent les toucher. La mère (M) éclate en trois larves (L) qui filent rapidement. Le briseur (B) à cornes et piquants est le boss : il s'annonce par un message et une secousse et a sa propre barre de vie en haut de l'écran. La carte de base reçoit dix vagues où figurent tous les types.",
+    "category": "Tower defense (3D)"
+  },
+  "td-fx": {
+    "label": "Tower defense : lumières, étincelles, ferraille et chiffres",
+    "description": "Effets pour ps1td sans fichiers graphiques : une texture de lumière douce et de petits chiffres sont écrits en VRAM au démarrage (emplacement au choix avec TD_FX_X/TD_FX_Y). On en tire des taches de lumière additives aux canons, rayons et impulsions de froid, et une lueur autour du noyau qui rougit quand il est touché. Les touches projettent des étincelles de la couleur de la tour. Les scarabées détruits se désagrègent en étincelles et en morceaux de ferraille qui rebondissent, restent au sol et s'estompent en clignotant. Des chiffres s'élèvent aussi (+prime, −noyau). td_glow(), td_spark(), td_scrap() et td_pop() peuvent aussi s'utiliser seuls.",
+    "category": "Tower defense (3D)"
+  },
+  "td-maps": {
+    "label": "Tower defense : cartes, choix de carte, difficulté et étoiles",
+    "description": "Trois cartes pour ps1td avec leurs propres vagues : Carrière avec une entrée, Jumeaux avec deux entrées dont les chemins se rejoignent, et une spirale où les drones prennent le raccourci. S'y ajoutent un écran titre avec choix de carte, au-dessus duquel tourne la caméra, et trois difficultés (argent de départ et vie des ennemis). À la fin, il y a jusqu'à trois étoiles selon l'état du noyau. Une étoile débloque la carte suivante. Ensuite, X rejoue ou rond revient au choix de carte ; en pause, SELECT termine la carte. tdStars[] peut être sauvegardé sur la carte mémoire avec « Sauvegarder et charger la partie » (ps1card).",
+    "category": "Tower defense (3D)"
+  },
+  "neon-lines": {
+    "label": "Lignes néon : formes tournées, additives",
+    "description": "Graphismes vectoriels comme dans le modèle « Shooter d'arène » : une forme faite de points est tournée et dessinée comme une ligne brisée. Les lignes sont semi-transparentes ; neon_layer() active le mélange additif pour leur couche, si bien que les croisements brillent davantage.",
+    "category": "Action et effets"
+  },
+  "sparks": {
+    "label": "Explosion de particules (étincelles)",
+    "description": "Des étincelles volent dans toutes les directions, ralentissent et s'assombrissent. Un tampon circulaire de taille fixe : quand il est plein, l'étincelle la plus ancienne est réutilisée.",
+    "category": "Action et effets"
+  },
+  "screen-shake": {
+    "label": "Tremblement de l'écran",
+    "description": "Fait trembler l'image quelques images lors d'explosions ou de touches, de plus en plus faiblement vers la fin. Ajouter le décalage à toutes les positions à l'écran (ou à la caméra).",
+    "category": "Action et effets"
+  },
+  "vector-font": {
+    "label": "Police vectorielle (16 segments)",
+    "description": "Du texte de n'importe quelle taille fait de lignes, comme un afficheur 16 segments : lettres A–Z, chiffres, - et +. N'a pas besoin de texture de police et peut briller de façon additive avec ps1neon.",
+    "category": "Action et effets"
+  },
+  "aim-8dir": {
+    "label": "Tirer dans 8 directions (boutons symboles)",
+    "description": "« Twin stick » avec des boutons numériques : triangle, rond, X et carré donnent la direction du tir, deux à la fois en diagonale. ratan2() de libgte fournit l'angle, sinus et cosinus la vitesse.",
+    "category": "Action et effets"
+  },
+  "bullet-pool": {
+    "label": "Projectiles en pool d'objets",
+    "description": "Un nombre fixe d'emplacements au lieu de malloc : bullet_fire() cherche un emplacement libre (life = 0), bullets_update_draw() déplace tous les projectiles actifs et les libère au bord de l'écran.",
+    "category": "Action et effets"
+  },
+  "golf-course": {
+    "label": "Parcours depuis une carte texte avec reliefs et physique de balle",
+    "description": "Base pour un jeu de minigolf : un trou est une carte texte (bandes, moquette, sable, eau, poteaux, murs, bandes obliques dans les coins, départ et trou) avec une hauteur pour chaque coin de tuile. golf_hole_load() en construit un mesh en morceaux avec un éclairage selon la pente et des bandes de tonte. La physique de balle en virgule fixe fait rouler la balle dans les pentes, la freine sur la moquette et dans le sable, la fait rebondir sur les bandes et les poteaux, décoller d'un tremplin et atterrir avec une ombre ; l'eau coûte un coup de pénalité. Au trou, le bord attire un peu ; trop rapide, la balle saute par-dessus. La balle est une sphère de 80 triangles avec une bande colorée qui roule visiblement. Le déroulement comprend la visée, le roulement, l'eau, la balle rentrée (avec ASS!, BIRDIE!, PAR, etc.) et la limite de coups ; deux trous d'exemple (pente avec colline, tremplin au-dessus de l'étang) alternent. Dans l'exemple, on vise avec gauche/droite, maintenir X donne de la force, relâcher frappe. Des crochets (golfCamHook, golfCollideHook, golfStepHook, golfDoneHook) et golfEvents pour les sons relient les autres snippets de minigolf ; placer leur code après celui de ce snippet.",
+    "category": "Minigolf (3D)"
+  },
+  "golf-aim": {
+    "label": "Viser avec flèches, barre de force et putter",
+    "description": "Viser comme dans un vrai jeu de minigolf : des pointes de flèche au sol montrent la direction du coup (plus nombreuses et plus rouges avec plus de force, un reflet court vers l'avant, elles s'arrêtent à la bande). Gauche/droite tournent, L1/R1 tournent finement. Maintenir X fait monter puis redescendre la force dans la barre de droite ; relâcher arme le putter et frappe après six pas ; rond annule. Un trait blanc sur la barre retient la force du dernier coup. Remplace la visée simple de ps1golf (golfAimCustom = 1). Nécessite ps1golf ; placer le code après le sien.",
+    "category": "Minigolf (3D)"
+  },
+  "golf-cam": {
+    "label": "Caméra de balle : vue d'ensemble, survol et orbite autour du trou",
+    "description": "Une caméra de minigolf via golfCamHook : pendant la visée, elle est derrière la balle ; pendant le roulement, elle la suit et se tourne lentement dans sa direction. Elle reste au-dessus du parcours (elle se rapproche et monte plutôt que de partir loin au-dessus de la pelouse) et passe au-dessus des collines, des maisons et des murs. Au début de chaque trou, elle vole du trou au départ (golfIntroFrames, X passe) ; quand la balle rentre, elle tourne autour du trou ; après le trou, elle montre tout le parcours. Triangle passe à la vue d'ensemble et revient pendant la visée. Nécessite ps1golf ; placer le code après le sien.",
+    "category": "Minigolf (3D)"
+  },
+  "golf-obst": {
+    "label": "Tourniquet et moulin comme obstacles mobiles",
+    "description": "Des obstacles mobiles pour ps1golf : sur chaque « K » de la carte tourne un tourniquet (une barre autour d'un moyeu, alternativement à gauche et à droite). Les « H » de la carte deviennent une maison avec tunnel et toit, devant le mur sud de laquelle tournent les quatre ailes d'un moulin ; quand l'une pointe vers le bas, elle bloque le tunnel. La balle rebondit et prend la vitesse de l'obstacle à cet endroit, si bien qu'un tourniquet peut aussi l'envoyer au loin. Si la maison se trouve entre la caméra et la balle, elle devient transparente. Les crochets golfStepHook (rotation) et golfCollideHook (rebond) sont posés dans le setup ; dans l'exemple, deux trous propres (KREISEL, WINDMUEHLE) remplacent ceux de ps1golf. Nécessite ps1golf ; placer le code après le sien.",
+    "category": "Minigolf (3D)"
+  },
+  "golf-card": {
+    "label": "Carte de score pour quatre joueurs au plus",
+    "description": "Plusieurs joueurs et la carte de score : via golfDoneHook, jusqu'à quatre joueurs jouent chaque trou à tour de rôle, chacun avec sa couleur sur la balle ; en haut figure qui joue. Après le trou, une carte montre tous les trous avec le par, les coups de chaque joueur et le total ; X passe au trou suivant. Après le dernier trou, le classement final apparaît trié par coups (les ex aequo partagent la place) ; X lance une nouvelle partie. golfPlayers contient noms, couleurs et coups, golfNumPlayers le nombre de joueurs (dans l'exemple, SELECT choisit de 1 à 4, ce qui redémarre). Nécessite ps1golf ; placer le code après le sien.",
+    "category": "Minigolf (3D)"
+  },
+  "golf-preview": {
+    "label": "Aperçu de la trajectoire de la balle",
+    "description": "Une aide à la visée : pendant la visée, des points au sol montrent où roulerait un coup dans la direction choisie avec la force du dernier coup (au début, à mi-force) – avec la vraie physique, donc avec pentes, bandes, sable et sauts. Un point vert au bout signifie trou, un rouge eau ou hors limites. L'aperçu ne calcule qu'un peu plus loin à chaque image (GOLF_PV_PER_FRAME) pour que le jeu reste fluide, et recommence dès que la direction, la force ou la balle changent ; tant que X est maintenu, il reste figé. Les obstacles mobiles sont immobiles pour lui. Carré l'active et le désactive. Nécessite ps1golf ; placer le code après le sien.",
+    "category": "Minigolf (3D)"
+  },
+  "level-walk": {
+    "label": "Niveau en secteurs : charger et parcourir",
+    "description": "Vue à la première personne dans un asset de niveau (type « Niveau (OBJ avec secteurs) ») : le charger, se poser au sol, marcher avec la croix (glisse le long des murs, monte les marches, tombe des bords) et ne dessiner que les secteurs visibles d'ici. Les autres snippets de niveau s'appuient dessus. Un jeu complet avec ce système est le modèle FPS (3D).",
+    "category": "Première personne et niveaux"
+  },
+  "level-shot": {
+    "label": "Tir dans le niveau : rayon jusqu'au mur",
+    "description": "Un rayon partant de la caméra tout droit contre les murs, sols et plafonds du niveau (level_raycast). La direction du regard est la ligne 2 de la matrice de caméra. Fournit le point d'impact pour de la poussière ou des étincelles. S'appuie sur ps1level (lvl, eye).",
+    "category": "Première personne et niveaux"
+  },
+  "level-sight": {
+    "label": "L'ennemi voit-il le joueur ? (visibilité + rayon)",
+    "description": "D'abord les tests bon marché (distance, visibilité précalculée des secteurs, qui ne coûte rien), puis le rayon d'œil à œil (level_line_of_sight). Mieux vaut ne tester le rayon que pour un ou deux ennemis par image (à tour de rôle). S'appuie sur ps1level (lvl, player).",
+    "category": "Première personne et niveaux"
+  },
+  "r3d-viewmodel": {
+    "label": "Arme devant la caméra",
+    "description": "L'arme (ou les mains, une lampe torche) à la première personne : la dessiner après le monde avec sa propre caméra (matrice identité) pour qu'elle reste fixe à l'écran, et la trier dans des entrées de l'OT devant tout le reste (r3d_set_ot_range) pour qu'aucun mur ne la traverse. Position en coordonnées de caméra : x à droite, y en bas, z en avant.",
+    "category": "Première personne et niveaux"
+  },
+  "skel-lod": {
+    "label": "Personnage avec os : modèle simplifié au loin",
+    "description": "Un second modèle avec les mêmes groupes (os) dans le même ordre, mais avec moins de faces. Les matrices des os sont calculées une fois, et selon la distance on dessine l'un ou l'autre modèle. N'appeler skel_update que si la pose a changé – avec beaucoup de personnages, cela fait gagner beaucoup de temps. S'appuie sur ps1bones.",
+    "category": "Première personne et niveaux"
+  },
+  "pin-table": {
+    "label": "Table de flipper avec physique de bille, flippers et lampes",
+    "description": "Base pour un flipper en 3D, entièrement sans fichiers graphiques : la table est faite de données saisies dans le setup – murs comme segments avec épaisseur (pin_seg, pin_wall), poteaux et bumpers comme cercles (pin_circle), contacts au sol (pin_trigger) et lampes (pin_lamp). Chaque mur a un type (bois, caoutchouc, métal, slingshot, portillon, cible…) avec son propre rebond. Le code en construit à la première image des meshes avec éclairage cuit. La table de base a un arc en haut, un couloir de lancement avec lanceur et portillon à sens unique, trois bumpers, deux slingshots ainsi que des couloirs de retour et des sorties en bas. La physique de bille en virgule fixe calcule par sous-pas. Les flippers sont des segments tournants qui frappent la bille différemment selon le moment du coup. Il y a jusqu'à trois billes qui se heurtent, un mesh chromé avec ombre, et des lampes en taches de lumière douces et additives qui s'allument et s'éteignent comme des ampoules. Déroulement : trois billes, secouer avec triangle (trop souvent : TILT), SELECT passe de la caméra qui suit à la table entière, après la partie X en lance une nouvelle. Commandes : L1/L2/gauche et R1/R2/rond frappent, maintenir X tend le lanceur. Les autres snippets de flipper s'enregistrent avec pin_addon() (crochets pour touches, contacts, pas, dessin, perte de bille et fin de partie). pin_add(), pinBonus, pinMult, pin_say() et pinEvents (pour les sons) sont des valeurs partagées.",
+    "category": "Flipper (3D)"
+  },
+  "pin-targets": {
+    "label": "Couloirs du haut, cibles tombantes et multiplicateur de bonus",
+    "description": "Des cibles pour la table de ps1pin : en haut, quatre couloirs entre des guides métalliques, chacun avec un contact et une lampe. Quand la bille y passe, le couloir s'allume. À chaque coup de flipper, les lumières se décalent à gauche ou à droite, ce qui permet d'amener un couloir éteint sous la bille. Quand les quatre sont allumés, le multiplicateur de bonus augmente (2x à 5x, avec ses propres lampes au-dessus de l'écoulement). Au milieu se dressent quatre cibles tombantes : une cible touchée s'escamote (son mur est désactivé, la bille roule par-dessus) ; quand toutes sont tombées, il y a des points et la rangée se relève après un court moment. Les cibles sont des meshes créés par le code. Tout s'enregistre avec pin_addon() ; pinEvents & PE_TOPLANE, PE_DROP et PE_BANK servent aux sons. Nécessite ps1pin ; placer le code après le sien.",
+    "category": "Flipper (3D)"
+  },
+  "pin-ramp": {
+    "label": "Rampe en fil et spinner dans deux couloirs",
+    "description": "Une rampe en fil et un spinner pour la table de ps1pin : en haut à droite se trouvent deux couloirs obliques. Si la bille monte assez vite par celui de gauche, la rampe la prend en charge (état PB_HELD) et la fait rouler sur un chemin doux : vers le haut, en arc vers la gauche en haut, puis le long du mur gauche jusqu'au couloir de retour gauche. Elle ralentit en montée et accélère en descente. Si elle est trop lente, elle rebondit en haut et redescend. Le chemin compte 15 points d'appui ; entre eux, le code calcule une courbe de Catmull-Rom, et les fils et supports de la rampe sont un mesh créé par le code. Dans le couloir de droite pend un spinner qui tourne aussi vite que la bille passe ; chaque demi-tour compte. Le couloir mène dans l'arc (une orbite). pinEvents & PE_RAMP et PE_SPINNER servent aux sons ; pinRamps et pinSpins comptent pour cette bille. Nécessite ps1pin ; placer le code après le sien.",
+    "category": "Flipper (3D)"
+  },
+  "pin-multi": {
+    "label": "Soucoupe, multibille, jackpot et sauve-bille",
+    "description": "Multibille pour la table de ps1pin : à gauche au milieu se trouve une soucoupe avec une paroi arrière. Elle attrape une bille lente (la trajectoire de la bille pendant le pas est vérifiée, aucune ne passe au travers), la retient brièvement (état PB_HELD) et la renvoie vers le bas à droite. Chaque capture est un verrou avec sa propre lampe ; à la troisième commence la multibille : la machine place deux billes de plus sur le lanceur et les tire (pin_ball_place avec autoT). Pendant la multibille, la soucoupe est le jackpot, qui augmente à chaque touche. La multibille se termine quand il ne reste qu'une bille. S'y ajoute un sauve-bille : après le lancement, pendant dix secondes (quinze en multibille), il renvoie toute bille perdue sur le lanceur ; la lampe « nochmal » (rejouer) clignote pendant ce temps, plus vite à la fin. pinEvents & PE_SAUCER, PE_MULTIBALL, PE_JACKPOT et PE_SAVED servent aux sons. Nécessite ps1pin ; placer le code après le sien.",
+    "category": "Flipper (3D)"
+  },
+  "pin-dmd": {
+    "label": "Afficheur matriciel avec sa propre police",
+    "description": "Un afficheur comme l'écran matriciel d'un flipper pour ps1pin, sans fichier graphique : 80 x 15 points orange sur fond sombre avec cadre, en haut de l'écran. La police (chiffres, A à Z et quelques signes) est une table 5x7 dans le code ; chaque point allumé est un petit rectangle. En jeu, on y voit le score avec séparateurs (1.234.560), la bille et le multiplicateur de bonus. Les messages de pin_say() clignotent d'abord et défilent s'ils sont trop longs ; le score reste en dessous. Après la partie alternent SPIEL VORBEI (partie terminée), le record et l'invitation à une nouvelle partie. Le snippet pose pinHudHook ; pin_dmd_line() écrit ses propres lignes. Nécessite ps1pin ; placer le code après le sien.",
+    "category": "Flipper (3D)"
+  },
+  "pin-bonus": {
+    "label": "Bonus de fin de bille et tableau des scores avec noms",
+    "description": "La fin d'une bille et d'une partie pour ps1pin : après chaque bille perdue apparaît une fenêtre avec le bonus de cette bille (pinBonus, rempli par les autres snippets de flipper), le multiplicateur et le total, qui défile et s'ajoute au score (X passe) ; après un TILT, pas de bonus. Vient ensuite la bille suivante. Si le score final entre dans le tableau des scores (cinq places), le joueur saisit trois lettres (haut/bas choisit, X suivant, rond retour), puis le tableau s'affiche. Le snippet utilise les crochets ballEnd et gameOver de pin_addon() ; l'affichage tourne une fois par image depuis le corps. pinBest[] peut être sauvegardé avec les snippets de carte mémoire. Nécessite ps1pin ; placer le code après le sien.",
+    "category": "Flipper (3D)"
+  },
+  "hs-base": {
+    "label": "Hack and slash : arène, héros, caméra, combat et marcheurs de brume",
+    "description": "Base pour un hack and slash à la troisième personne, entièrement sans fichiers graphiques. L'arène est du texte de 24 × 30 cases (# mur, B bloc, . pavés, , terre, L lanterne, S départ, lettres pour les créatures). Au démarrage, on en construit des meshes de sol et de murs en tuiles, avec clair de lune cuit, lueur chaude des lanternes et brouillard. Le héros et les marcheurs de brume sont des personnages avec os, faits de listes de pavés (hs_figure). Le héros a une hallebarde et enchaîne trois coups (carré), un coup lourd et après l'enchaînement un coup circulaire (triangle), une roulade d'esquive avec invulnérabilité (X) et une parade (L1). Tout coûte de l'endurance. La caméra suit avec un retard, évite les murs et se place derrière le héros avec L2. R1 verrouille une cible, puis le héros tourne autour en pas chassés. Les touches figent brièvement l'image et secouent la caméra. Les marcheurs de brume remarquent le héros, réveillent leur meute, prennent leur élan (avec des yeux qui flamboient) et frappent d'en haut ou de côté. On déclare ses propres espèces avec hs_kind(), avec leur propre IA et leurs poses. Les autres snippets de hack and slash s'enregistrent avec hs_addon() (crochets pour démarrage, cases, pas, dessin, HUD, boutons, touches sur le héros et sur les créatures, mort et redémarrage). hsEvents signale chaque événement pour les sons.",
+    "category": "Hack and slash (3D)"
+  },
+  "hs-parry": {
+    "label": "Hack and slash : parade, chancellement et coup de grâce",
+    "description": "Parade pour ps1slash. Qui appuie sur L1 juste avant le coup (HS_PARRY_T pas) en faisant face à l'attaquant pare entièrement le coup. L'attaquant chancelle une seconde et demie, les boss un peu moins. Les coups puissants (saut, impact, HSK_SLAM) ne peuvent pas être parés. Devant une créature qui chancelle, l'écran affiche « VIERECK: GNADENSTOSS » (carré : coup de grâce). Le coup de grâce ne touche que les créatures qui chancellent, inflige 150 de dégâts et fige l'image plus longtemps. Là où les armes se sont croisées, une étoile de traits jaillit. HSE_PARRY et HSE_RIPOSTE signalent les deux pour les sons.",
+    "category": "Hack and slash (3D)"
+  },
+  "hs-fx": {
+    "label": "Hack and slash : traînée de lame, étincelles, lumière et huile enflammée",
+    "description": "Effets pour ps1slash sans fichiers graphiques. Une texture de lumière douce est écrite en VRAM au démarrage (emplacement au choix avec HS_FX_X/HS_FX_Y). On en tire un halo autour de chaque lanterne, la lanterne à la ceinture du héros avec une tache de lumière chaude qui se déplace avec lui sur le sol, et des yeux qui flamboient quand une créature prend son élan. S'y ajoutent des étincelles aux touches et aux parades qui rebondissent au sol, et une traînée de lame (bandes additives entre les dernières positions de la pointe et du milieu). Les créatures vaincues se dissolvent dans la brume ; les touches sur le héros font flasher l'image en rouge. R2 verse de l'huile sur la lame : elle brûle une demi-minute (flammes, traînée de feu, dégâts multipliés par un et demi). Le HUD montre les fioles. La lumière s'estompe avec la brume. hs_glow(), hs_glow_ground() et hs_sparks() peuvent aussi s'utiliser seuls.",
+    "category": "Hack and slash (3D)"
+  },
+  "hs-foes": {
+    "label": "Hack and slash : chien de nuit, chauve-souris et colosse",
+    "description": "Trois créatures de plus pour ps1slash, chacune faite d'une liste de pavés avec son propre squelette et sa propre IA. Le chien de nuit (H) accourt, tourne autour du héros, se tapit avec des yeux qui flamboient et bondit. S'il heurte un mur, il tourne dans l'autre sens. La chauve-souris (F) tourne tout en haut, hors de portée de la hallebarde, pique et remonte. Le colosse (K) est gigantesque, ne peut être interrompu que par des coups puissants, et chacun de ses coups renverse le héros. Son coup d'en haut se termine par une onde de choc qui parcourt le sol en anneau et secoue la caméra (HSE_SLAM). La carte de base a déjà des places pour les trois.",
+    "category": "Hack and slash (3D)"
+  },
+  "hs-boss": {
+    "label": "Hack and slash : boss avec portail de brume et barre de vie",
+    "description": "Un boss pour ps1slash : le gardien du portail (T) fait une fois et demie la taille du héros, porte une armure rouillée et un marteau. Son arène est déterminée par un parcours en largeur depuis sa case ; le portail de brume (=) l'arrête. Qui le franchit voit le portail se refermer derrière lui en un épais mur de brume. Le gardien rugit alors, et son nom et sa barre de vie apparaissent. Il frappe deux fois de côté ou avec le marteau d'en haut (secousse et anneau au sol, impossible à parer). Sous la moitié de sa vie, il entre en rage : il devient plus rapide, frappe trois fois et charge de loin. S'il heurte un mur ce faisant, il chancelle – le moment du coup de grâce. Qui se réveille ailleurs (repos) trouve le portail rouvert et le gardien revenu à sa place. La victoire est acquise quand il tombe. HSE_BOSS, HSE_BOSS_DOWN et HSE_QUAKE signalent le début, la fin et les coups de marteau, p. ex. pour la musique.",
+    "category": "Hack and slash (3D)"
+  },
+  "hs-rest": {
+    "label": "Hack and slash : fontaine, potions de soin et réveil",
+    "description": "Lieux de repos pour ps1slash. R dans la carte est une fontaine à l'eau chatoyante. À la fontaine, on se repose avec rond tant qu'aucune créature éveillée n'est proche. Le repos soigne entièrement, remplit les trois potions de soin et renvoie les créatures vivantes à leur place ; les vaincues restent parties. Qui tombe se réveille à la dernière fontaine où il s'est reposé au lieu de recommencer l'arène. Loin des fontaines, rond boit une potion (+45 ; la potion ne compte qu'une fois vraiment bue). Le HUD montre les potions. hsRestSave est appelé à chaque repos et peut sauvegarder avec « Sauvegarder et charger la partie » (ps1card). HSE_REST et HSE_DRINK signalent les deux pour les sons.",
+    "category": "Hack and slash (3D)"
+  },
+  "sn-base": {
+    "label": "Jeu d'infiltration : entrepôt, gardes, lumière et bruits",
+    "description": "Base pour un jeu d'infiltration vu en oblique d'en haut, entièrement sans fichiers graphiques. L'entrepôt est du texte de 24 × 24 cases (# mur, B étagère, k caisses, f tonneau, T table, l lanterne, D porte, S départ, E sortie ; sols : . planches, , gravier, _ tapis, = planches qui grincent, : pavés). Au chargement, sol, murs, étagères et caisses en sont construits comme meshes en tuiles, et la lumière des lanternes est cuite dans les couleurs des coins avec test de visibilité. L'héroïne ELSTER marche avec la croix, s'accroupit avec rond et court avec R2 ; L1/R1 tournent la caméra par quarts, et les murs entre la caméra et l'héroïne deviennent transparents. X ouvre les portes. Les gardes font des rondes de points de passage avec temps d'attente et direction du regard (SnGuardDef), ouvrent et ferment les portes et trouvent leur chemin par parcours en largeur. Leur cône de vision est posé au sol, s'arrête aux murs et a exactement la longueur à laquelle le garde verrait l'héroïne à cet instant : loin dans la lumière, court dans le noir, plus court accroupie, plus long en courant (sn_guard_range). Le soupçon se remplit lentement (« ? »), puis vient l'alarme (« ! ») avec un sifflet qui fait venir les autres, ensuite la fouille et le retour à la ronde. Les pas sont bruyants sur le gravier et les planches qui grincent, silencieux sur le tapis ; un anneau montre jusqu'où porte un bruit, et les gardes à portée vont voir. Qui se fait prendre recommence ; à la sortie, l'entrepôt est terminé. On déclare ses propres types de gardes avec sn_kind(), les autres snippets d'infiltration avec sn_addon() (crochets pour démarrage, cases, pas, dessin, HUD, boutons, utilisation, indice, gardes et capture). snEvents signale chaque événement pour les sons.",
+    "category": "Infiltration (3D)"
+  },
+  "sn-throw": {
+    "label": "Jeu d'infiltration : cailloux pour faire diversion",
+    "description": "Diversion pour ps1sneak. Maintenir triangle montre par un anneau où le caillou va tomber ; la croix le déplace jusqu'à sept cases ; relâcher le lance en cloche, rond annule ; murs et portes fermées l'arrêtent, il passe par-dessus les caisses. Là où il tombe, il fait un bruit net (un anneau pâle montre déjà pendant la visée jusqu'où on l'entend) : les gardes à portée se retournent et vont voir pendant que l'héroïne se faufile. o dans la carte, ce sont deux cailloux à ramasser (en marchant dessus) ; au début, elle en a trois (snPebbleStart). La réserve est affichée en bas à gauche. SNE_THROW et SNE_PEBBLE signalent le lancer et l'impact.",
+    "category": "Infiltration (3D)"
+  },
+  "sn-hide": {
+    "label": "Jeu d'infiltration : cachettes et assommer",
+    "description": "Cachettes pour ps1sneak. W dans la carte est une armoire, C une caisse ouverte : X devant y cache l'héroïne, où personne ne la voit ; X ou la croix l'en fait sortir. Mais qui la voit s'y glisser le sait et l'en sort. Carré assomme un garde par derrière s'il ne se doute de rien et se tient assez près (avec de l'éther, deux fioles au début, en bas à gauche). Le garde dort une minute puis cherche. Si un autre garde trouve le dormeur, il le réveille et tous deux cherchent. SNE_HIDE, SNE_UNHIDE, SNE_KNOCK et SNE_FOUND signalent tout pour les sons.",
+    "category": "Infiltration (3D)"
+  },
+  "sn-lights": {
+    "label": "Jeu d'infiltration : éteindre les lanternes",
+    "description": "Lumière et obscurité pour ps1sneak. X devant une lanterne l'éteint : le sol et les murs alentour s'assombrissent, et les gardes n'y voient presque plus l'héroïne. Si un garde voit éteinte une lanterne qui brûlait avant, il y va et la rallume (« WER HAT DAS LICHT AUSGEMACHT? », qui a éteint la lumière ?) – ce qui l'écarte de sa ronde. X rallume aussi une lanterne. SNE_SNUFF et SNE_LIGHT signalent l'extinction et l'allumage.",
+    "category": "Infiltration (3D)"
+  },
+  "sn-loot": {
+    "label": "Jeu d'infiltration : butin, crochet et évaluation",
+    "description": "Butin pour ps1sneak. $ dans la carte est une bourse (50 thalers), * un bijou (150 thalers) ; l'héroïne les prend en marchant dessus, un scintillement les montre dans le noir. Q est une porte verrouillée : X devant lance le crochetage, un jeu de timing à trois goupilles où une aiguille va et vient et où X dans la zone claire soulève une goupille ; à côté, le crochet glisse, une goupille retombe et on entend un clic. Rond annule. Pendant ce temps, les gardes continuent leur ronde. Elle ne peut sortir qu'avec assez de butin (snLootGoal, par défaut : la moitié). Le butin est affiché en haut à droite, et à la fin l'évaluation GEIST, SCHATTEN, KATZE ou LEHRLING (fantôme, ombre, chat, apprentie) selon les découvertes. SNE_LOOT, SNE_PIN, SNE_SLIP et SNE_UNLOCK signalent tout pour les sons.",
+    "category": "Infiltration (3D)"
+  },
+  "sn-dog": {
+    "label": "Jeu d'infiltration : chien de garde",
+    "description": "Un chien de garde pour ps1sneak (type d dans SnGuardDef). Il est fait de pavés, fait sa ronde en remuant la queue et sent l'héroïne tout autour, même dans le noir et dans son dos, mais seulement de près quand elle est accroupie. Il entend deux cases plus loin que les gardes, court plus vite et renifle quand il cherche. Un anneau pâle montre la portée de son flair. S'il la découvre, il aboie fort, sans cesse pendant l'alarme : cela fait venir tous les gardes à portée d'oreille. Il grogne au lieu de parler et l'attrape lui-même. SNE_BARK signale les aboiements.",
+    "category": "Infiltration (3D)"
+  },
+  "tactic-board": {
+    "label": "Plateau de jeu depuis une carte texte (3D, avec reliefs)",
+    "description": "Base pour des jeux de tactique et de stratégie : un plateau de BOARD_W x BOARD_H cases, chargé depuis deux cartes texte (terrain avec la légende dans boardTerrain, hauteur de 0 à 3 par case). board_load() en construit un mesh avec dessus et parois latérales là où la hauteur change ; l'eau est plus basse, la roche reçoit des parois de pierre. Les marquages dans boardMark (portée de déplacement, attaque, chemin, danger) colorent les cases, et le curseur pulse. La croix le déplace toujours selon la direction du regard ; L1/R1 tournent la caméra de 90 degrés. Les autres snippets de tactique s'appuient dessus.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "tactic-reach": {
+    "label": "Portée de déplacement avec Dijkstra et chemin",
+    "description": "Quelles cases une unité atteint-elle avec ses points de déplacement ? reach_flood() cherche avec Dijkstra : la forêt coûte plus cher, la montée un point de plus, l'eau, la roche et les falaises (plus d'un niveau) sont bloquées, de même que les cases de reachBlock. reach_path() retrace le chemin vers une case, reach_mark() et reach_mark_path() colorent le plateau. Dans l'exemple, X montre la portée depuis le curseur, puis le chemin suit le curseur. S'appuie sur ps1board : son exemple reste dans la boucle, celui-ci vient après.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "tactic-danger": {
+    "label": "Unités, cases d'attaque et zone de danger",
+    "description": "Des unités avec équipe, points de déplacement, portée et caractéristiques de combat (TacUnit), sous forme de simples blocs sur le plateau. tac_mark_range() marque où une unité peut aller et ce qu'elle peut attaquer ensuite : les ennemis bloquent le chemin, on peut traverser ses propres unités, les attaques à distance depuis une hauteur portent une case plus loin. tac_danger() montre tout ce qu'une équipe peut atteindre au prochain tour. Dans l'exemple, carré bascule la zone de danger, et le curseur sur une unité montre sa portée ; le calcul n'a lieu que lorsque quelque chose change. Nécessite ps1board et ps1reach.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "tactic-hop": {
+    "label": "Une unité se déplace case par case (en sautillant)",
+    "description": "Un personnage 3D (OBJ des assets) parcourt le chemin de reach_path() case par case : un petit saut par case, même en montant la colline, en se tournant dans le sens de la marche et en projetant une ombre. Dans l'exemple, X sur l'unité montre sa portée, le curseur le chemin, et X sur une case bleue la fait partir. Nécessite ps1board et ps1reach ; remplacer ASSET_HERO dans le setup par son propre modèle.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "tactic-damage": {
+    "label": "Dégâts, riposte et aperçu",
+    "description": "Règles de combat pour TacUnit : dégâts = attaque + avantage d'arme (tacBonus) - défense - couvert du terrain, +1 depuis une hauteur, -1 depuis le bas, au moins 1. Qui survit et peut atteindre l'attaquant riposte. tac_damage() et tac_counter() le calculent à l'avance, par exemple pour un aperçu « SCHADEN 5 GEGENSCHLAG 2 » (dégâts 5, riposte 2) ; tac_attack() exécute l'attaque. Dans l'exemple, X choisit une de ses unités, le curseur sur un ennemi montre l'aperçu, et X frappe. Nécessite ps1danger.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "tactic-ai": {
+    "label": "IA ennemie : meilleure case et cible",
+    "description": "Une IA tactique simple : tac_ai_plan() évalue chaque case accessible avec chaque cible (dégâts, victoire, riposte, couvert, hauteur) et choisit la meilleure. Si l'unité n'a pas de cible, elle va par le plus court chemin vers l'ennemi le plus proche, de préférence à couvert. tac_ai_turn() fait se déplacer et attaquer toute une équipe. Dans l'exemple, le rouge joue avec triangle. Nécessite ps1damage.",
+    "category": "Tactique et plateau (3D)"
+  },
+  "main-ps1lib": {
+    "label": "Boucle principale avec ps1lib",
+    "description": "main() avec initialisation graphique, manette et boucle d'images.",
+    "category": "Squelette"
+  },
+  "state-machine": {
+    "label": "États du jeu (machine à états)",
+    "description": "enum + switch pour titre, jeu, pause, game over. À insérer dans la boucle principale.",
+    "category": "Squelette"
+  },
+  "pad-ps1lib": {
+    "label": "Lire la manette (ps1lib)",
+    "description": "Maintenu, pressé une fois et répétition des touches. Appeler pad_update() une fois par image.",
+    "category": "Entrées"
+  },
+  "pad-raw": {
+    "label": "Manette sans ps1lib (PadRead)",
+    "description": "PadInit/PadRead de libetc avec détection des nouvelles pressions.",
+    "category": "Entrées"
+  },
+  "tim-sprite": {
+    "label": "Charger et dessiner un sprite depuis un asset",
+    "description": "Charger un asset TIM (depuis assets.h) en VRAM et le dessiner comme sprite à chaque image.",
+    "category": "Graphismes"
+  },
+  "sprite-anim": {
+    "label": "Animation de sprite (planche de sprites)",
+    "description": "Affiche l'image actuelle d'une planche de sprites horizontale.",
+    "category": "Graphismes"
+  },
+  "rect": {
+    "label": "Rectangle coloré (TILE)",
+    "description": "Un rectangle d'une seule couleur via ps1lib, semi-transparent au choix.",
+    "category": "Graphismes"
+  },
+  "poly-g4": {
+    "label": "Quadrilatère en dégradé (POLY_G4)",
+    "description": "Un quadrilatère avec quatre couleurs de coin (Gouraud). Idéal pour les fonds et les barres.",
+    "category": "Graphismes"
+  },
+  "fade": {
+    "label": "Assombrir l'écran (fondu)",
+    "description": "Pose un rectangle noir semi-transparent par-dessus tout. Plusieurs fois avec un compteur pour assombrir davantage.",
+    "category": "Graphismes"
+  },
+  "print": {
+    "label": "Afficher du texte (FntPrint)",
+    "description": "Écrit du texte dans la zone de texte de débogage (apparaît au prochain gfx_frame_end).",
+    "category": "Texte"
+  },
+  "textbox": {
+    "label": "Zone de texte propre",
+    "description": "Du texte à une position fixe (8 zones au plus). Ouvrir le flux une fois, puis FntPrint(id, ...).",
+    "category": "Texte"
+  },
+  "menu-main": {
+    "label": "Menu principal",
+    "description": "Un menu prêt à l'emploi avec barre de sélection : entrées, commandes (croix/X/rond) et dessin. Ajoute le module ps1lib/menu.",
+    "category": "Menus"
+  },
+  "menu-options": {
+    "label": "Menu d'options avec valeurs",
+    "description": "Un menu dont on change les entrées avec gauche/droite (p. ex. difficulté, volume).",
+    "category": "Menus"
+  },
+  "menu-yesno": {
+    "label": "Question oui/non",
+    "description": "Une petite demande de confirmation (p. ex. « Quitter le jeu ? »).",
+    "category": "Menus"
+  },
+  "menu-raw": {
+    "label": "Menu sans ps1lib",
+    "description": "Un menu minimal avec seulement FntPrint et PadRead, sans bibliothèque d'aide.",
+    "category": "Menus"
+  },
+  "cd-read": {
+    "label": "Charger un fichier depuis le CD",
+    "description": "Cherche un fichier sur le CD et le lit dans un tampon. Nom de fichier p. ex. DISC_LEVEL1 de assets.h ou \"\\\\LEVEL1.BIN;1\".",
+    "category": "CD"
+  },
+  "disc-load": {
+    "label": "Charger un fichier depuis le CD (ps1lib, même après un changement de CD)",
+    "description": "Charge un fichier du CD dans un tampon, p. ex. DISC_LEVEL1 de assets.h (asset avec « Comme fichier sur le CD »). Trouve le fichier même après un changement de CD. Ajoute le module ps1lib/disc.",
+    "category": "CD"
+  },
+  "disc-swap": {
+    "label": "Changer de CD (« Insérez le CD 2 »)",
+    "description": "Attend que le CD demandé soit dans le lecteur et affiche une indication en attendant. Pour les jeux sur plusieurs CD (réglage du projet « Nombre de CD »). Appeler music_stop() avant. Dans l'émulateur de l'IDE, on change de CD via Build › Changer de CD ou le choix du CD dans la barre d'outils. Ajoute le module ps1lib/disc.",
+    "category": "CD"
+  },
+  "disc-boot": {
+    "label": "Avec quel CD le jeu a-t-il démarré ?",
+    "description": "Demande au démarrage quel CD est dans le lecteur (attend la réponse), p. ex. pour commencer directement au deuxième chapitre avec le CD 2. Ajoute le module ps1lib/disc.",
+    "category": "CD"
+  },
+  "vag-play": {
+    "label": "Jouer un effet sonore (VAG)",
+    "description": "Charge un effet sonore VAG de assets.h dans la mémoire son et le joue. Ajoute le module ps1lib/sound.",
+    "category": "Audio"
+  },
+  "xa-music": {
+    "label": "Jouer de la musique (XA) depuis le CD",
+    "description": "Lit en streaming un asset musical XA depuis le CD et le répète sans fin. Ajoute le module ps1lib/music. Ne fonctionne qu'avec une image CD (type d'asset « Musique → XA »).",
+    "category": "Audio"
+  },
+  "video-play": {
+    "label": "Lire une vidéo (STR) depuis le CD",
+    "description": "Lit un asset vidéo (Vidéo → STR) depuis le CD, p. ex. comme intro. La taille et le nombre d'images viennent automatiquement du build. Ajoute le module ps1lib/video. Ne fonctionne qu'avec une image CD.",
+    "category": "Vidéo"
+  },
+  "card-save": {
+    "label": "Sauvegarder et charger la partie",
+    "description": "Une structure de sauvegarde avec load_game()/save_game() pour la carte mémoire du port 1. Ajoute le module ps1lib/card. Icône : asset TIM de 16x16 pixels en 4 bits, p. ex. (u_long *)ASSET_ICON.",
+    "category": "Carte mémoire"
+  }
+}

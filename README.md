@@ -549,6 +549,17 @@ GDB lädt die IDE auf der Seite „Toolchain“ herunter (oder nimmt ein vorhand
 Für den Debug-Lauf schaltet der Emulator auf den Interpreter um (der Dynarec übergeht Haltepunkte);
 normale Starts laufen danach wieder mit voller Geschwindigkeit.
 
+## Sprachen
+
+Die IDE spricht Deutsch, Englisch, Französisch, Spanisch und Japanisch. Sie folgt der Sprache von Windows
+(bei jeder anderen Sprache nimmt sie Englisch). In den **Einstellungen › IDE › Sprache** lässt sie sich
+fest einstellen, das Fenster lädt danach neu. Übersetzt sind Menüs, Dialoge, Meldungen, Build-Ausgabe,
+Kommandozeile, Namen und Beschreibungen der Vorlagen und Snippets sowie die Hilfe zu ps1lib. Der C-Code der
+Vorlagen und Snippets mit seinen Kommentaren, die Texte in den Spielen und diese Anleitung bleiben Deutsch.
+
+Für einen Start in einer bestimmten Sprache, ohne die Einstellung zu ändern: Umgebungsvariable
+`PS1IDE_LANG` (`de`, `en`, `fr`, `es`, `ja`), auch für `node src/cli.js`.
+
 ## Updates
 
 **Hilfe › Nach Updates suchen …** zeigt die Änderungen seit dem installierten Stand und installiert sie;
@@ -580,5 +591,24 @@ node tools/emu-smoke.js     # Projekt bauen, im Emulator starten, Screenshot spe
 | `resources/lib/ps1lib` | Hilfsbibliothek für Spiele (Grafik, Controller, Sound, 3D, Bones, HUD, CD-Dateien, Kulissen mit festen Kameras, Level mit Sektoren) |
 | `resources/templates` | Projektvorlagen |
 | `resources/snippets` | Snippets für den Editor |
+| `resources/i18n` | Übersetzungen (je Sprache `ui.json`, `templates.json`, `snippets.json`, `ps1lib.json`) |
 | `resources/sdk/nugget` | Startcode und Linker-Skript aus PCSX-Redux (MIT-Lizenz) |
-| `tools` | Testhelfer (UI-Steuerung, Emulator-Screenshots, Asset-Generator) |
+| `tools` | Testhelfer (UI-Steuerung, Emulator-Screenshots, Asset-Generator, Übersetzungen prüfen) |
+
+### Übersetzungen
+
+Der deutsche Text im Code ist der Schlüssel: `tr('Projekt öffnen')`, mit Platzhaltern
+`tr('Datei {name} fehlt.', { name })` und für Einzahl und Mehrzahl `trn('{n} Datei', '{n} Dateien', n)`.
+Fehlt eine Übersetzung, erscheint der deutsche Text. Vorlagen (`template.json`), Snippets und die
+ps1lib-Hilfe (`src/renderer/ps1lib-docs.js`) werden über ihre Kennung bzw. den Funktionsnamen übersetzt.
+
+```
+node tools/i18n.js check                          # fehlende, veraltete und kaputte Einträge
+node tools/i18n.js missing fr ui > fehlt.json     # was fehlt, mit dem deutschen Text
+node tools/i18n.js merge fr ui uebersetzt.json    # übersetzte Einträge in den Katalog übernehmen
+```
+
+Neue Sprache: in `src/main/i18n.js` bei `LANGUAGES` eintragen, dann mit `missing` und `merge` die vier
+Kataloge in `resources/i18n/<sprache>/` füllen, bis `check` nichts mehr meldet. Sind beide deutschen Formen
+von `trn` gleich (`'{n} Fehler'`), hat die Mehrzahl im Katalog einen eigenen Schlüssel: den Text mit
+angehängtem `\u0004`. Die Tests laufen immer auf Deutsch (`test/test.env`).

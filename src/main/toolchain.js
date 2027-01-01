@@ -6,6 +6,7 @@ const path = require('path');
 const { IS_WIN, EXE, which, findFile, run, exists } = require('./util');
 const { download, extractZip, sha256File } = require('./download');
 const blenderLib = require('./blender');
+const { tr, trMark } = require('./i18n');
 
 /**
  * Component definitions. `marker` is the file whose presence identifies an install;
@@ -19,7 +20,7 @@ const COMPONENTS = [
     id: 'gcc',
     name: 'MIPS GCC',
     installs: '14.2.0',
-    description: 'C/C++-Compiler, Assembler und Linker für die PS1-CPU (mipsel-none-elf).',
+    description: trMark('C/C++-Compiler, Assembler und Linker für die PS1-CPU (mipsel-none-elf).'),
     required: true,
     marker: 'mipsel-none-elf-gcc' + EXE,
     root: (m) => path.dirname(m), // bin directory
@@ -30,7 +31,7 @@ const COMPONENTS = [
     download: IS_WIN && {
       sources: [
         {
-          label: 'GCC 14.2.0 (pcsx-redux-Projekt)',
+          label: trMark('GCC 14.2.0 (pcsx-redux-Projekt)'),
           url: 'https://static.grumpycoder.net/pixel/mips/g++-mipsel-none-elf-14.2.0.zip',
           file: 'g++-mipsel-none-elf-14.2.0.zip',
           sha256: '9bd9ce3c7de3d7d6bea77872da3c800f46a7158435c1937c53ce0970c37fef06',
@@ -38,7 +39,7 @@ const COMPONENTS = [
         },
         {
           // fallback from a second, independent host (GitHub release of PSn00bSDK)
-          label: 'GCC 12.3.0 (PSn00bSDK-Release)',
+          label: trMark('GCC 12.3.0 (PSn00bSDK-Release)'),
           url: 'https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/gcc-mipsel-none-elf-12.3.0-windows.zip',
           file: 'gcc-mipsel-none-elf-12.3.0-windows.zip',
           sha256: '51df48145d5ef4b396d3932b72ccba538cc605c7c7745b32c58c277aa00523c5',
@@ -53,7 +54,7 @@ const COMPONENTS = [
     id: 'psyq',
     name: 'PSYQ SDK',
     installs: '4.7 (konvertiert)',
-    description: 'Original-Bibliotheken von Sony (libgpu, libgte, libcd, libspu …) im GCC-Format. Proprietär, wird deshalb nur heruntergeladen und nicht mitgeliefert.',
+    description: trMark('Original-Bibliotheken von Sony (libgpu, libgte, libcd, libspu …) im GCC-Format. Proprietär, wird deshalb nur heruntergeladen und nicht mitgeliefert.'),
     required: true,
     sdk: 'psyq',
     marker: 'libgpu.h',
@@ -64,7 +65,7 @@ const COMPONENTS = [
     download: {
       sources: [
         {
-          label: 'PSYQ 4.7 konvertiert (psx.arthus.net)',
+          label: trMark('PSYQ 4.7 konvertiert (psx.arthus.net)'),
           url: 'https://psx.arthus.net/sdk/Psy-Q/psyq-4_7-converted-light.zip',
           file: 'psyq-4_7-converted-light.zip',
           sha256: '10ffdcd912feffddebe6955ea346bbd5de2f912ce952bfc703994cde49180c2a',
@@ -72,13 +73,13 @@ const COMPONENTS = [
         },
       ],
     },
-    license: 'Sony Computer Entertainment (proprietär)',
+    license: trMark('Sony Computer Entertainment (proprietär)'),
   },
   {
     id: 'psn00bsdk',
     name: 'PSn00bSDK',
     installs: '0.24',
-    description: 'Freies Open-Source-SDK (libpsxgpu, libpsxgte, libpsxcd, libpsxspu …) als Alternative zu PSYQ. Nur für Projekte, die mit PSn00bSDK angelegt werden.',
+    description: trMark('Freies Open-Source-SDK (libpsxgpu, libpsxgte, libpsxcd, libpsxspu …) als Alternative zu PSYQ. Nur für Projekte, die mit PSn00bSDK angelegt werden.'),
     required: false,
     sdk: 'psn00bsdk',
     // <root>/include/libpsn00b/psxgpu.h -> <root>
@@ -114,7 +115,7 @@ const COMPONENTS = [
     id: 'mkpsxiso',
     name: 'mkpsxiso',
     installs: '2.30',
-    description: 'Erzeugt das CD-Image (.bin/.cue) mit SYSTEM.CNF, EXE, XA- und STR-Dateien.',
+    description: trMark('Erzeugt das CD-Image (.bin/.cue) mit SYSTEM.CNF, EXE, XA- und STR-Dateien.'),
     required: true,
     marker: 'mkpsxiso' + EXE,
     root: (m) => m,
@@ -137,7 +138,7 @@ const COMPONENTS = [
     id: 'psxavenc',
     name: 'psxavenc',
     installs: '0.3.1',
-    description: 'Wandelt Audio in VAG (Soundeffekte) und XA (Musik) sowie Videos in STR um.',
+    description: trMark('Wandelt Audio in VAG (Soundeffekte) und XA (Musik) sowie Videos in STR um.'),
     required: false,
     marker: 'psxavenc' + EXE,
     root: (m) => m,
@@ -163,7 +164,7 @@ const COMPONENTS = [
     id: 'pcsxredux',
     name: 'PCSX-Redux',
     installs: 'Nightly',
-    description: 'Emulator mit Debugger, GDB-Server und TTY-Ausgabe zum Testen deiner Spiele.',
+    description: trMark('Emulator mit Debugger, GDB-Server und TTY-Ausgabe zum Testen deiner Spiele.'),
     required: false,
     marker: 'pcsx-redux' + EXE,
     root: (m) => m,
@@ -184,9 +185,9 @@ const COMPONENTS = [
   },
   {
     id: 'gdb',
-    name: 'GDB (Debugger)',
+    name: trMark('GDB (Debugger)'),
     installs: '12.1',
-    description: 'Debugger für Haltepunkte, Einzelschritte und Variablen. Verbindet sich mit dem GDB-Server von PCSX-Redux.',
+    description: trMark('Debugger für Haltepunkte, Einzelschritte und Variablen. Verbindet sich mit dem GDB-Server von PCSX-Redux.'),
     required: false,
     marker: 'gdb-multiarch' + EXE,
     root: (m) => m,
@@ -197,7 +198,7 @@ const COMPONENTS = [
     download: IS_WIN && {
       sources: [
         {
-          label: 'GDB 12.1 (pcsx-redux-Projekt)',
+          label: trMark('GDB 12.1 (pcsx-redux-Projekt)'),
           url: 'https://static.grumpycoder.net/pixel/gdb-multiarch-windows/gdb-multiarch-12.1.zip',
           file: 'gdb-multiarch-12.1.zip',
           sha256: '27ecf4a283128be446e7dfd8863f9b033f91d4ea6d8dc9c060ffe94d4eea4b07',
@@ -212,7 +213,7 @@ const COMPONENTS = [
     // not downloaded by the IDE (several hundred MB, the user usually has it already)
     id: 'blender',
     name: 'Blender',
-    description: 'Für Projekte mit vorgerenderten Hintergründen (Survival-Horror): rendert die Kamerabilder und schreibt Kameras, Boden und Auslöser als C-Code. Kostenlos von blender.org, ab Version 4.2. Wird nicht von der IDE installiert: gib den Pfad zu blender.exe an.',
+    description: trMark('Für Projekte mit vorgerenderten Hintergründen (Survival-Horror): rendert die Kamerabilder und schreibt Kameras, Boden und Auslöser als C-Code. Kostenlos von blender.org, ab Version 4.2. Wird nicht von der IDE installiert: gib den Pfad zu blender.exe an.'),
     required: false,
     homepage: 'https://www.blender.org/download/',
     marker: 'blender' + EXE,
@@ -240,13 +241,13 @@ class Toolchain {
 
   components() {
     return COMPONENTS.map(({ id, name, installs, description, required, license, download: dl, sdk, homepage }) => ({
-      sources: dl && dl.sources ? dl.sources.map((x) => ({ label: x.label, url: x.url, file: x.file, sha256: x.sha256, size: x.size })) : [],
+      sources: dl && dl.sources ? dl.sources.map((x) => ({ label: tr(x.label), url: x.url, file: x.file, sha256: x.sha256, size: x.size })) : [],
       id,
-      name,
+      name: tr(name),
       installs: installs || null,
-      description,
+      description: tr(description),
       required,
-      license,
+      license: license && tr(license),
       sdk: sdk || null,
       homepage: homepage || null,
       installable: Boolean(dl),
@@ -255,7 +256,7 @@ class Toolchain {
 
   def(id) {
     const d = COMPONENTS.find((c) => c.id === id);
-    if (!d) throw new Error(`Unbekannte Toolchain-Komponente: ${id}`);
+    if (!d) throw new Error(tr('Unbekannte Toolchain-Komponente: {id}', { id }));
     return d;
   }
 
@@ -290,7 +291,7 @@ class Toolchain {
     if (custom) {
       const p = this._fromPath(def, custom);
       if (p) return { id, found: true, path: p, source: 'custom' };
-      return { id, found: false, path: custom, source: 'custom', error: (def.whyInvalid && def.whyInvalid(custom)) || 'Pfad ungültig' };
+      return { id, found: false, path: custom, source: 'custom', error: (def.whyInvalid && def.whyInvalid(custom)) || tr('Pfad ungültig') };
     }
     const managed = this._fromPath(def, path.join(this.dir, id));
     if (managed) return { id, found: true, path: managed, source: 'ide' };
@@ -326,10 +327,10 @@ class Toolchain {
     for (const id of ids) {
       const r = this.resolve(id);
       if (r.found) res[id] = r.path;
-      else missing.push(this.def(id).name);
+      else missing.push(tr(this.def(id).name));
     }
     if (missing.length) {
-      const err = new Error(`Fehlende Toolchain-Komponenten: ${missing.join(', ')}. Öffne „Toolchain“ und installiere sie.`);
+      const err = new Error(tr('Fehlende Toolchain-Komponenten: {list}. Öffne „Toolchain“ und installiere sie.', { list: missing.join(', ') }));
       err.code = 'TOOLCHAIN_MISSING';
       throw err;
     }
@@ -360,7 +361,7 @@ class Toolchain {
     if (!files.length) return null;
     const withTime = files.map((f) => ({ f, t: fs.statSync(path.join(this.downloadDir, f)).mtimeMs }));
     withTime.sort((a, b) => b.t - a.t);
-    return { label: `${withTime[0].f} (aus dem Download-Cache)`, file: withTime[0].f, cacheOnly: true };
+    return { label: tr('{file} (aus dem Download-Cache)', { file: withTime[0].f }), file: withTime[0].f, cacheOnly: true };
   }
 
   /** Sources to try for a component, best first. */
@@ -369,14 +370,14 @@ class Toolchain {
     if (!dl.resolveUrl) return dl.sources;
     const list = [];
     try {
-      onProgress({ phase: 'resolve', message: 'Suche aktuelle Version …' });
+      onProgress({ phase: 'resolve', message: tr('Suche aktuelle Version …') });
       list.push(await dl.resolveUrl());
     } catch (err) {
-      onProgress({ phase: 'resolve', message: `Versionssuche fehlgeschlagen (${err.message}), nutze Cache …` });
+      onProgress({ phase: 'resolve', message: tr('Versionssuche fehlgeschlagen ({message}), nutze Cache …', { message: err.message }) });
     }
     const cached = await this._cachedRolling(dl);
     if (cached && !list.some((x) => x.file === cached.file)) list.push(cached);
-    if (!list.length) throw new Error('Die aktuelle Version konnte nicht ermittelt werden und es liegt kein Archiv im Download-Cache.');
+    if (!list.length) throw new Error(tr('Die aktuelle Version konnte nicht ermittelt werden und es liegt kein Archiv im Download-Cache.'));
     return list;
   }
 
@@ -392,7 +393,7 @@ class Toolchain {
   async _fetchArchive(src, { onProgress, signal }) {
     const archive = path.join(this.downloadDir, src.file);
     if (await this._cachedOk(src, archive)) return archive;
-    if (src.cacheOnly) throw new Error('nicht mehr im Download-Cache');
+    if (src.cacheOnly) throw new Error(tr('nicht mehr im Download-Cache'));
     const urls = [src.url, ...this.mirrors().map((m) => m.replace(/\/?$/, '/') + encodeURIComponent(src.file))].filter(Boolean);
     const errors = [];
     for (const url of urls) {
@@ -423,7 +424,7 @@ class Toolchain {
     });
     if (!this._fromPath(def, staging)) {
       await fsp.rm(staging, { recursive: true, force: true });
-      throw new Error(`Archiv entpackt, aber ${def.marker} wurde darin nicht gefunden.`);
+      throw new Error(tr('Archiv entpackt, aber {file} wurde darin nicht gefunden.', { file: def.marker }));
     }
     await fsp.rm(target, { recursive: true, force: true });
     await fsp.rename(staging, target);
@@ -437,7 +438,7 @@ class Toolchain {
   /** Download + extract a component, trying every known source and mirror in turn. */
   async install(componentId, { onProgress = () => {}, signal } = {}) {
     const def = this.def(componentId);
-    if (!def.download) throw new Error(`${def.name} kann auf dieser Plattform nicht automatisch installiert werden.`);
+    if (!def.download) throw new Error(tr('{name} kann auf dieser Plattform nicht automatisch installiert werden.', { name: tr(def.name) }));
     const errors = [];
     let sources;
     try {
@@ -450,16 +451,15 @@ class Toolchain {
       try {
         const archive = await this._fetchArchive(src, { onProgress, signal });
         const r = await this._installArchive(def, archive, onProgress);
-        return { ...r, installedFrom: src.label || src.file };
+        return { ...r, installedFrom: src.label ? tr(src.label) : src.file };
       } catch (err) {
         if (signal && signal.aborted) throw err;
-        errors.push(`${src.label || src.file}: ${err.message}`);
+        errors.push(`${src.label ? tr(src.label) : src.file}: ${err.message}`);
       }
     }
     const err = new Error(
-      `${def.name} konnte aus keiner Quelle geladen werden.\n${errors.map((e) => '• ' + e).join('\n')}\n\n` +
-        'Auswege: die Datei anderswo besorgen und „Archiv wählen …“ benutzen, ein Offline-Paket importieren, ' +
-        'einen eigenen Download-Spiegel eintragen oder über „Pfad wählen …“ eine vorhandene Installation angeben.',
+      tr('{name} konnte aus keiner Quelle geladen werden.', { name: tr(def.name) }) + '\n' + errors.map((e) => '• ' + e).join('\n') + '\n\n' +
+        tr('Auswege: die Datei anderswo besorgen und „Archiv wählen …“ benutzen, ein Offline-Paket importieren, einen eigenen Download-Spiegel eintragen oder über „Pfad wählen …“ eine vorhandene Installation angeben.'),
     );
     err.code = 'DOWNLOAD_FAILED';
     throw err;
@@ -474,7 +474,7 @@ class Toolchain {
     const sum = await sha256File(file);
     const known = (def.download && def.download.sources ? def.download.sources : []).find((x) => x.sha256 === sum);
     if (!known && !force) {
-      const err = new Error(`Die Prüfsumme von ${path.basename(file)} ist der IDE nicht bekannt (SHA-256 ${sum.slice(0, 16)}…).`);
+      const err = new Error(tr('Die Prüfsumme von {file} ist der IDE nicht bekannt (SHA-256 {sum}…).', { file: path.basename(file), sum: sum.slice(0, 16) }));
       err.code = 'UNKNOWN_ARCHIVE';
       throw err;
     }
@@ -483,7 +483,7 @@ class Toolchain {
     const cached = path.join(this.downloadDir, known ? known.file : path.basename(file));
     if (path.resolve(cached) !== path.resolve(file)) await fsp.copyFile(file, cached);
     const r = await this._installArchive(def, cached, onProgress);
-    return { ...r, installedFrom: known ? known.label : path.basename(file), verified: Boolean(known) };
+    return { ...r, installedFrom: known ? tr(known.label) : path.basename(file), verified: Boolean(known) };
   }
 
   // ------------------------------------------------------------------------------------------
@@ -532,14 +532,14 @@ class Toolchain {
       if (!file && entry && sums.get(entry.sha256) === entry.file) file = entry.file;
       if (!file && def.download.cachePattern) file = zips.find((f) => def.download.cachePattern.test(f)) || null;
       if (!file) {
-        results.push({ id: def.id, name: def.name, ok: false, message: 'nicht im Paket' });
+        results.push({ id: def.id, name: tr(def.name), ok: false, message: tr('nicht im Paket') });
         continue;
       }
       try {
         await this.installFromArchive(def.id, path.join(dir, file), { force: true, onProgress: (p) => onProgress({ id: def.id, ...p }) });
-        results.push({ id: def.id, name: def.name, ok: true, message: file });
+        results.push({ id: def.id, name: tr(def.name), ok: true, message: file });
       } catch (err) {
-        results.push({ id: def.id, name: def.name, ok: false, message: err.message });
+        results.push({ id: def.id, name: tr(def.name), ok: false, message: err.message });
       }
     }
     return results;

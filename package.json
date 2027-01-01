@@ -14,7 +14,7 @@
     "watch:renderer": "node scripts/build-renderer.mjs --watch",
     "start": "node scripts/build-renderer.mjs && electron .",
     "dev": "node scripts/build-renderer.mjs --dev && electron .",
-    "test": "node --test test/"
+    "test": "node --env-file=test/test.env --test test/"
   },
   "license": "MIT",
   "devDependencies": {

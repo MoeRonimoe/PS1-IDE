@@ -6,6 +6,7 @@ const fsp = fs.promises;
 const path = require('path');
 const { spawn } = require('child_process');
 const { run, findFile } = require('./util');
+const { tr } = require('./i18n');
 
 const SCRIPT = 'ps1_export.py';
 
@@ -68,9 +69,9 @@ function lineFilter(log) {
  */
 async function exportScene({ blender, projectDir, resourcesDir, noRender = false, camera = null, log = () => {}, signal }) {
   const scene = findScene(projectDir);
-  if (!scene) throw new Error('Das Projekt hat keine Blender-Szene (blender/*.blend).');
+  if (!scene) throw new Error(tr('Das Projekt hat keine Blender-Szene (blender/*.blend).'));
   const script = findScript(projectDir, resourcesDir);
-  if (!script) throw new Error(`Das Export-Skript blender/${SCRIPT} fehlt.`);
+  if (!script) throw new Error(tr('Das Export-Skript blender/{SCRIPT} fehlt.', { SCRIPT }));
   const args = ['-b', scene, '--python', script, '--', '--project', projectDir];
   if (noRender) args.push('--no-render');
   if (camera) args.push('--camera', camera);
@@ -89,7 +90,7 @@ async function exportScene({ blender, projectDir, resourcesDir, noRender = false
 /** Opens the scene in Blender's window; the IDE does not wait for it. */
 function openScene({ blender, projectDir }) {
   const scene = findScene(projectDir);
-  if (!scene) throw new Error('Das Projekt hat keine Blender-Szene (blender/*.blend).');
+  if (!scene) throw new Error(tr('Das Projekt hat keine Blender-Szene (blender/*.blend).'));
   const child = spawn(blender, [scene], { cwd: projectDir, detached: true, stdio: 'ignore' });
   child.on('error', () => {});
   child.unref();
@@ -132,7 +133,7 @@ function whyInvalid(p) {
     return null;
   }
   const old = exe && tooOld(exe);
-  return old ? `Blender ${old} ist zu alt, der Export braucht Blender ${MIN_VERSION} oder neuer.` : null;
+  return old ? tr('Blender {old} ist zu alt, der Export braucht Blender {MIN_VERSION} oder neuer.', { old, MIN_VERSION }) : null;
 }
 
 /** "4.2" < "4.10" < "5.2" */

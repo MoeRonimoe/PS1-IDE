@@ -3,6 +3,7 @@ import { h, icon, formatBytes, debounce } from '../dom.js';
 import { api, bus, state, errorMessage } from '../api.js';
 import { openPage, closePage, refreshPage, insertIntoLastFile } from '../workbench.js';
 import { confirm, toast } from '../dialogs.js';
+import { tr, num } from '../i18n.js';
 
 export function openAssetPage(id) {
   openPage('asset:' + id, id, (el) => render(el, id), 'assets');
@@ -61,12 +62,12 @@ function render(el, id) {
   const project = state.project;
   const original = project && project.config.assets.find((a) => a.id === id);
   if (!original) {
-    el.append(h('div', { class: 'page' }, h('p', null, 'Dieses Asset existiert nicht mehr.')));
+    el.append(h('div', { class: 'page' }, h('p', null, tr('Dieses Asset existiert nicht mehr.'))));
     return;
   }
   const a = JSON.parse(JSON.stringify(original));
   const types = state.assetTypes;
-  const preview = h('div', { class: 'asset-preview' }, h('div', { class: 'muted' }, 'Lade Vorschau …'));
+  const preview = h('div', { class: 'asset-preview' }, h('div', { class: 'muted' }, tr('Lade Vorschau …')));
   const status = h('div', { class: 'asset-status muted' });
   let currentId = a.id;
 
@@ -83,7 +84,7 @@ function render(el, id) {
         return;
       }
       bus.emit('projectUpdated');
-      status.textContent = 'Gespeichert. Wird beim nächsten Build konvertiert.';
+      status.textContent = tr('Gespeichert. Wird beim nächsten Build konvertiert.');
       codeBox.textContent = usageCode(a);
     } catch (err) {
       status.textContent = errorMessage(err);
@@ -108,57 +109,57 @@ function render(el, id) {
       field('CLUT Y', number(opts.clutY, (v) => set('options.clutY', v), { min: 0, max: 511 })));
     typeFields.push(
       h('div', { class: 'grid2' },
-        field('Farbtiefe', select(opts.bpp, [[4, '4 bpp – 16 Farben (sparsam)'], [8, '8 bpp – 256 Farben'], [16, '16 bpp – Direktfarbe']], (v) => set('options.bpp', Number(v)))),
-        field('Transparenz', select(opts.transparency, [['alpha', 'Alpha-Kanal des Bildes'], ['black', 'Schwarz = durchsichtig'], ['magenta', 'Magenta (#FF00FF) = durchsichtig'], ['none', 'keine']], (v) => set('options.transparency', v)))),
+        field(tr('Farbtiefe'), select(opts.bpp, [[4, tr('4 bpp – 16 Farben (sparsam)')], [8, tr('8 bpp – 256 Farben')], [16, tr('16 bpp – Direktfarbe')]], (v) => set('options.bpp', Number(v)))),
+        field(tr('Transparenz'), select(opts.transparency, [['alpha', tr('Alpha-Kanal des Bildes')], ['black', tr('Schwarz = durchsichtig')], ['magenta', tr('Magenta (#FF00FF) = durchsichtig')], ['none', tr('keine')]], (v) => set('options.transparency', v)))),
       h('div', { class: 'grid2' },
-        field('VRAM-Platzierung', select(opts.placement || 'auto', [['auto', 'Automatisch (empfohlen)'], ['manual', 'Manuell']], (v) => { set('options.placement', v); posFields.style.display = v === 'manual' ? '' : 'none'; })),
+        field(tr('VRAM-Platzierung'), select(opts.placement || 'auto', [['auto', tr('Automatisch (empfohlen)')], ['manual', tr('Manuell')]], (v) => { set('options.placement', v); posFields.style.display = v === 'manual' ? '' : 'none'; })),
         h('div', { class: 'checks' },
-          checkbox(Boolean(opts.dither), 'Dithering bei Farbreduktion', (v) => set('options.dither', v)),
-          checkbox(Boolean(opts.semiTransparent), 'Halbtransparent (STP-Bit)', (v) => set('options.semiTransparent', v)))),
+          checkbox(Boolean(opts.dither), tr('Dithering bei Farbreduktion'), (v) => set('options.dither', v)),
+          checkbox(Boolean(opts.semiTransparent), tr('Halbtransparent (STP-Bit)'), (v) => set('options.semiTransparent', v)))),
       posFields,
     );
   } else if (a.type === 'vag') {
     typeFields.push(h('div', { class: 'grid2' },
-      field('Abtastrate', select(opts.rate, [[44100, '44100 Hz (beste Qualität)'], [32000, '32000 Hz'], [22050, '22050 Hz (empfohlen)'], [11025, '11025 Hz (klein)'], [8000, '8000 Hz']], (v) => set('options.rate', Number(v))), 'Niedriger = weniger Soundspeicher (512 KB gesamt).'),
-      h('div', { class: 'checks' }, checkbox(Boolean(opts.loop), 'In Schleife abspielen', (v) => set('options.loop', v)))));
+      field(tr('Abtastrate'), select(opts.rate, [[44100, tr('44100 Hz (beste Qualität)')], [32000, '32000 Hz'], [22050, tr('22050 Hz (empfohlen)')], [11025, tr('11025 Hz (klein)')], [8000, '8000 Hz']], (v) => set('options.rate', Number(v))), tr('Niedriger = weniger Soundspeicher (512 KB gesamt).')),
+      h('div', { class: 'checks' }, checkbox(Boolean(opts.loop), tr('In Schleife abspielen'), (v) => set('options.loop', v)))));
   } else if (a.type === 'xa') {
     typeFields.push(h('div', { class: 'grid4' },
-      field('Abtastrate', select(opts.rate, [[37800, '37800 Hz'], [18900, '18900 Hz']], (v) => set('options.rate', Number(v)))),
-      field('Kanäle', select(opts.channels, [[2, 'Stereo'], [1, 'Mono']], (v) => set('options.channels', Number(v)))),
+      field(tr('Abtastrate'), select(opts.rate, [[37800, '37800 Hz'], [18900, '18900 Hz']], (v) => set('options.rate', Number(v)))),
+      field(tr('Kanäle'), select(opts.channels, [[2, tr('Stereo')], [1, tr('Mono')]], (v) => set('options.channels', Number(v)))),
       field('XA-File', number(opts.file, (v) => set('options.file', v), { min: 0, max: 255 })),
       field('XA-Channel', number(opts.channel, (v) => set('options.channel', v), { min: 0, max: 31 }))));
   } else if (a.type === 'str') {
     const preset = `${opts.width}x${opts.height}`;
     typeFields.push(
       h('div', { class: 'grid4' },
-        field('Auflösung', select(preset, [['320x240', '320 × 240'], ['256x240', '256 × 240'], ['320x224', '320 × 224'], ['160x120', '160 × 120'], ['640x480', '640 × 480 (nicht mit ps1lib/video)']], (v) => { const [w, hh] = v.split('x').map(Number); a.options.width = w; set('options.height', hh); })),
-        field('Bilder/s', select(opts.fps, [[15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30']], (v) => set('options.fps', Number(v)))),
-        field('CD-Geschwindigkeit', select(opts.speed, [[2, '2× (empfohlen)'], [1, '1×']], (v) => set('options.speed', Number(v)))),
-        field('Audio', select(`${opts.rate}/${opts.channels}`, [['37800/2', '37800 Hz Stereo'], ['37800/1', '37800 Hz Mono'], ['18900/2', '18900 Hz Stereo'], ['18900/1', '18900 Hz Mono']], (v) => { const [r, c] = v.split('/').map(Number); a.options.rate = r; set('options.channels', c); }))),
-      h('small', { class: 'muted' }, 'Höhere Auflösung oder Bildrate braucht mehr Datenrate; 2× CD-Geschwindigkeit erlaubt ca. 300 KB/s. Abspielen mit ps1lib/video (bis 320 × 240).'),
-      h('small', { class: 'muted' }, 'Farben: psxavenc liest jedes Video im vollen Farbbereich (0–255). Normale MP4-Dateien nutzen den TV-Bereich (16–235), dann wirkt Schwarz grau. Abhilfe beim Export, z. B. ffmpeg -i ein.mp4 -vf scale=out_range=pc -pix_fmt yuvj420p aus.mp4'),
+        field(tr('Auflösung'), select(preset, [['320x240', '320 × 240'], ['256x240', '256 × 240'], ['320x224', '320 × 224'], ['160x120', '160 × 120'], ['640x480', tr('640 × 480 (nicht mit ps1lib/video)')]], (v) => { const [w, hh] = v.split('x').map(Number); a.options.width = w; set('options.height', hh); })),
+        field(tr('Bilder/s'), select(opts.fps, [[15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30']], (v) => set('options.fps', Number(v)))),
+        field(tr('CD-Geschwindigkeit'), select(opts.speed, [[2, tr('2× (empfohlen)')], [1, '1×']], (v) => set('options.speed', Number(v)))),
+        field(tr('Audio'), select(`${opts.rate}/${opts.channels}`, [['37800/2', tr('37800 Hz Stereo')], ['37800/1', tr('37800 Hz Mono')], ['18900/2', tr('18900 Hz Stereo')], ['18900/1', tr('18900 Hz Mono')]], (v) => { const [r, c] = v.split('/').map(Number); a.options.rate = r; set('options.channels', c); }))),
+      h('small', { class: 'muted' }, tr('Höhere Auflösung oder Bildrate braucht mehr Datenrate; 2× CD-Geschwindigkeit erlaubt ca. 300 KB/s. Abspielen mit ps1lib/video (bis 320 × 240).')),
+      h('small', { class: 'muted' }, tr('Farben: psxavenc liest jedes Video im vollen Farbbereich (0–255). Normale MP4-Dateien nutzen den TV-Bereich (16–235), dann wirkt Schwarz grau. Abhilfe beim Export, z. B. ffmpeg -i ein.mp4 -vf scale=out_range=pc -pix_fmt yuvj420p aus.mp4')),
     );
   } else if (a.type === 'mesh' && !/\.psm$/i.test(a.source)) {
     const textures = project.config.assets.filter((x) => x.type === 'tim');
     typeFields.push(
       h('div', { class: 'grid4' },
-        field('Skalierung', number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), 'OBJ-Einheit → PS1-Einheiten'),
-        field('Achsen', select(opts.axis, [['y-up', 'Y oben (Blender u. a.)'], ['none', 'unverändert']], (v) => set('options.axis', v))),
-        field('Ursprung', select(opts.origin, [['keep', 'wie in der Datei'], ['center', 'Mittelpunkt'], ['bottom', 'Mitte, auf dem Boden']], (v) => set('options.origin', v))),
-        field('Textur', select(opts.texture || '', [['', 'keine (Materialfarben)'], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v)))),
+        field(tr('Skalierung'), number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), tr('OBJ-Einheit → PS1-Einheiten')),
+        field(tr('Achsen'), select(opts.axis, [['y-up', tr('Y oben (Blender u. a.)')], ['none', tr('unverändert')]], (v) => set('options.axis', v))),
+        field(tr('Ursprung'), select(opts.origin, [['keep', tr('wie in der Datei')], ['center', tr('Mittelpunkt')], ['bottom', tr('Mitte, auf dem Boden')]], (v) => set('options.origin', v))),
+        field(tr('Textur'), select(opts.texture || '', [['', tr('keine (Materialfarben)')], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v)))),
       h('div', { class: 'grid4' },
-        field('Beleuchtung', select(opts.lighting, [['baked', 'eingebacken'], ['none', 'keine']], (v) => set('options.lighting', v))),
-        field('Schattierung', select(opts.shading, [['smooth', 'weich (Gouraud)'], ['flat', 'flach']], (v) => set('options.shading', v))),
-        field('Umgebungslicht %', number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
-        field('Vertex-Animation', select(Array.isArray(opts.frames) ? 'list' : opts.frames || 'none',
-          [['none', 'keine'], ['sequence', 'Bildfolge (name_0001.obj …)'], ...(Array.isArray(opts.frames) ? [['list', `Liste (${opts.frames.length} Dateien)`]] : [])],
+        field(tr('Beleuchtung'), select(opts.lighting, [['baked', tr('eingebacken')], ['none', tr('keine')]], (v) => set('options.lighting', v))),
+        field(tr('Schattierung'), select(opts.shading, [['smooth', tr('weich (Gouraud)')], ['flat', tr('flach')]], (v) => set('options.shading', v))),
+        field(tr('Umgebungslicht %'), number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
+        field(tr('Vertex-Animation'), select(Array.isArray(opts.frames) ? 'list' : opts.frames || 'none',
+          [['none', tr('keine')], ['sequence', tr('Bildfolge (name_0001.obj …)')], ...(Array.isArray(opts.frames) ? [['list', tr('Liste ({n} Dateien)', { n: opts.frames.length })]] : [])],
           (v) => { if (v !== 'list') set('options.frames', v); }))),
       h('div', { class: 'grid4' },
-        field('Flächen unterteilen', number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 50 }), 'max. Kantenlänge, 0 = aus')),
+        field(tr('Flächen unterteilen'), number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 50 }), tr('max. Kantenlänge, 0 = aus'))),
       h('div', { class: 'checks' },
-        checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v)),
-        checkbox(Boolean(opts.bones), 'OBJ-Objekte/Gruppen als Bones', (v) => set('options.bones', v))),
-      h('small', { class: 'muted' }, 'Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest. Unterteilen: große Flächen (Böden, Plattformen) werden zu Stücken mit höchstens dieser Kantenlänge – sonst verschwindet eine Fläche ganz, sobald eine Ecke hinter der Kamera liegt, und Texturen verziehen sich stärker.'),
+        checkbox(Boolean(opts.doubleSided), tr('Beidseitig (keine Rückseiten-Entfernung)'), (v) => set('options.doubleSided', v)),
+        checkbox(Boolean(opts.bones), tr('OBJ-Objekte/Gruppen als Bones'), (v) => set('options.bones', v))),
+      h('small', { class: 'muted' }, tr('Bildfolge: weitere OBJ-Dateien mit fortlaufender Nummer im selben Ordner werden zu Animationsbildern (gleiche Topologie). Bones: jedes Objekt/jede Gruppe der OBJ wird ein Knochen; die Gelenkpunkte legst du im Code fest. Unterteilen: große Flächen (Böden, Plattformen) werden zu Stücken mit höchstens dieser Kantenlänge – sonst verschwindet eine Fläche ganz, sobald eine Ecke hinter der Kamera liegt, und Texturen verziehen sich stärker.')),
     );
   }
 
@@ -166,23 +167,23 @@ function render(el, id) {
     const textures = project.config.assets.filter((x) => x.type === 'tim');
     typeFields.push(
       h('div', { class: 'grid4' },
-        field('Skalierung', number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), 'OBJ-Einheit → PS1-Einheiten (128 = 1 m)'),
-        field('Achsen', select(opts.axis, [['y-up', 'Y oben (Blender u. a.)'], ['none', 'unverändert']], (v) => set('options.axis', v))),
-        field('Textur', select(opts.texture || '', [['', 'keine (Materialfarben)'], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v))),
-        field('Flächen unterteilen', number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 64 }), 'max. Kantenlänge, 0 = aus')),
+        field(tr('Skalierung'), number(opts.scale, (v) => set('options.scale', v), { min: 0.01, step: 1 }), tr('OBJ-Einheit → PS1-Einheiten (128 = 1 m)')),
+        field(tr('Achsen'), select(opts.axis, [['y-up', tr('Y oben (Blender u. a.)')], ['none', tr('unverändert')]], (v) => set('options.axis', v))),
+        field(tr('Textur'), select(opts.texture || '', [['', tr('keine (Materialfarben)')], ...textures.map((t) => [t.id, t.id])], (v) => set('options.texture', v))),
+        field(tr('Flächen unterteilen'), number(opts.subdivide || 0, (v) => set('options.subdivide', v), { min: 0, step: 64 }), tr('max. Kantenlänge, 0 = aus'))),
       h('div', { class: 'grid4' },
-        field('Beleuchtung', select(opts.lighting, [['baked', 'eingebacken'], ['none', 'keine (Vertex-Farben)']], (v) => set('options.lighting', v))),
-        field('Schattierung', select(opts.shading, [['smooth', 'weich (Gouraud)'], ['flat', 'flach']], (v) => set('options.shading', v))),
-        field('Umgebungslicht %', number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
-        field('Augenhöhe', number(opts.eyeHeight, (v) => set('options.eyeHeight', v), { min: 16, step: 8 }), 'PS1-Einheiten über dem Boden')),
+        field(tr('Beleuchtung'), select(opts.lighting, [['baked', tr('eingebacken')], ['none', tr('keine (Vertex-Farben)')]], (v) => set('options.lighting', v))),
+        field(tr('Schattierung'), select(opts.shading, [['smooth', tr('weich (Gouraud)')], ['flat', tr('flach')]], (v) => set('options.shading', v))),
+        field(tr('Umgebungslicht %'), number(opts.ambient, (v) => set('options.ambient', v), { min: 0, max: 100 })),
+        field(tr('Augenhöhe'), number(opts.eyeHeight, (v) => set('options.eyeHeight', v), { min: 16, step: 8 }), tr('PS1-Einheiten über dem Boden'))),
       h('div', { class: 'grid4' },
-        field('Sichtbarkeit', select(opts.quality, [['fast', 'schnell'], ['normal', 'normal'], ['fine', 'genau']], (v) => set('options.quality', v)), 'Blickpunkte und Auflösung'),
-        field('Sichtweite', number(opts.viewDistance || 0, (v) => set('options.viewDistance', v), { min: 0, step: 512 }), '0 = unbegrenzt'),
-        field('Teilstücke', number(opts.chunk ?? 1024, (v) => set('options.chunk', v), { min: 0, step: 256 }), 'Kantenlänge, 0 = ganze Sektoren')),
+        field(tr('Sichtbarkeit'), select(opts.quality, [['fast', tr('schnell')], ['normal', tr('normal')], ['fine', tr('genau')]], (v) => set('options.quality', v)), tr('Blickpunkte und Auflösung')),
+        field(tr('Sichtweite'), number(opts.viewDistance || 0, (v) => set('options.viewDistance', v), { min: 0, step: 512 }), tr('0 = unbegrenzt')),
+        field(tr('Teilstücke'), number(opts.chunk ?? 1024, (v) => set('options.chunk', v), { min: 0, step: 256 }), tr('Kantenlänge, 0 = ganze Sektoren'))),
       h('div', { class: 'checks' },
-        checkbox(opts.pvs !== false, 'Sichtbarkeit vorberechnen (PVS)', (v) => set('options.pvs', v)),
-        checkbox(Boolean(opts.doubleSided), 'Beidseitig (keine Rückseiten-Entfernung)', (v) => set('options.doubleSided', v))),
-      h('small', { class: 'muted' }, 'Jedes Objekt bzw. jede Gruppe der OBJ wird ein Sektor (Raum, Gang, Hof …). Beim Konvertieren rechnet die IDE von vielen Punkten jedes Sektors aus, welche anderen Sektoren man von dort sehen kann; im Spiel werden nur diese gezeichnet. Flächen mit nach oben zeigender Normale sind Boden, steile Flächen Wände. Materialnamen: „collision…“ = unsichtbar, aber fest; „deko…“ = sichtbar, aber nicht fest; durchsichtige Materialien verdecken nichts.'),
+        checkbox(opts.pvs !== false, tr('Sichtbarkeit vorberechnen (PVS)'), (v) => set('options.pvs', v)),
+        checkbox(Boolean(opts.doubleSided), tr('Beidseitig (keine Rückseiten-Entfernung)'), (v) => set('options.doubleSided', v))),
+      h('small', { class: 'muted' }, tr('Jedes Objekt bzw. jede Gruppe der OBJ wird ein Sektor (Raum, Gang, Hof …). Beim Konvertieren rechnet die IDE von vielen Punkten jedes Sektors aus, welche anderen Sektoren man von dort sehen kann; im Spiel werden nur diese gezeichnet. Flächen mit nach oben zeigender Normale sind Boden, steile Flächen Wände. Materialnamen: „collision…“ = unsichtbar, aber fest; „deko…“ = sichtbar, aber nicht fest; durchsichtige Materialien verdecken nichts.')),
     );
   }
 
@@ -217,42 +218,42 @@ function render(el, id) {
         h('h1', null, a.id),
         h('span', { class: 'chip' }, (types[a.type] || {}).label || a.type),
         h('div', { class: 'spacer' }),
-        h('button', { class: 'btn', onclick: () => bus.emit('command', 'convertAssets') }, icon('refresh'), 'Jetzt konvertieren'),
+        h('button', { class: 'btn', onclick: () => bus.emit('command', 'convertAssets') }, icon('refresh'), tr('Jetzt konvertieren')),
         h('button', { class: 'btn danger', onclick: async () => {
-          if (!(await confirm('Asset entfernen', `${a.id} aus dem Projekt entfernen? Die Quelldatei bleibt erhalten.`, 'Entfernen', true))) return;
+          if (!(await confirm(tr('Asset entfernen'), tr('{id} aus dem Projekt entfernen? Die Quelldatei bleibt erhalten.', { id: a.id }), tr('Entfernen'), true))) return;
           state.project = await api('assets:remove', currentId);
           bus.emit('projectUpdated');
           closePage('asset:' + currentId);
-        } }, icon('trash'), 'Entfernen')),
+        } }, icon('trash'), tr('Entfernen'))),
       h('div', { class: 'asset-layout' },
         h('div', { class: 'form' },
           h('div', { class: 'grid2' },
-            field('Name (ID im Code)', h('input', { class: 'ui-input', value: a.id, onchange: (e) => { const v = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '_'); if (v) set('id', v); } }), `Im Code: ASSET_${macroName(a.id)} / DISC_${macroName(a.id)}`),
-            field('Quelle', h('input', { class: 'ui-input', value: a.source, readonly: true }))),
+            field(tr('Name (ID im Code)'), h('input', { class: 'ui-input', value: a.id, onchange: (e) => { const v = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, '_'); if (v) set('id', v); } }), tr('Im Code: {names}', { names: `ASSET_${macroName(a.id)} / DISC_${macroName(a.id)}` })),
+            field(tr('Quelle'), h('input', { class: 'ui-input', value: a.source, readonly: true }))),
           typeChoices.length > 1
             ? h('div', { class: 'grid2' },
-              field('Verwenden als', select(a.type, typeChoices.map(([k, t]) => [k, t.label]), changeType),
-                a.type === 'vag' ? 'Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.' : a.type === 'xa' ? 'XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher. Die IDE verteilt die Sektoren beim Bauen passend auf der CD (Interleaving), abgespielt wird mit ps1lib/music (Snippet „Musik (XA) von CD abspielen“). Auf der CD belegt eine Sekunde Musik etwa 340 KB, unabhängig von der Qualität.' : null))
+              field(tr('Verwenden als'), select(a.type, typeChoices.map(([k, t]) => [k, t.label]), changeType),
+                a.type === 'vag' ? tr('Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.') : a.type === 'xa' ? tr('XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher. Die IDE verteilt die Sektoren beim Bauen passend auf der CD (Interleaving), abgespielt wird mit ps1lib/music (Snippet „Musik (XA) von CD abspielen“). Auf der CD belegt eine Sekunde Musik etwa 340 KB, unabhängig von der Qualität.') : null))
             : null,
           h('div', { class: 'grid2' },
             h('div', { class: 'checks' },
-              checkbox(Boolean(a.embed) && !discOnly, 'In die EXE einbetten', (v) => set('embed', v)),
-              checkbox(Boolean(a.disc) || discOnly, 'Als Datei auf die CD', (v) => set('disc', v))),
-            field('Dateiname auf der CD', h('input', { class: 'ui-input', value: a.discName, maxlength: 12, onchange: (e) => set('discName', e.target.value.toUpperCase()) }), '8.3-Format, z. B. INTRO.STR')),
-          discOnly ? h('small', { class: 'muted' }, `${(types[a.type] || {}).label}: wird immer von der CD gestreamt.`) : null,
+              checkbox(Boolean(a.embed) && !discOnly, tr('In die EXE einbetten'), (v) => set('embed', v)),
+              checkbox(Boolean(a.disc) || discOnly, tr('Als Datei auf die CD'), (v) => set('disc', v))),
+            field(tr('Dateiname auf der CD'), h('input', { class: 'ui-input', value: a.discName, maxlength: 12, onchange: (e) => set('discName', e.target.value.toUpperCase()) }), tr('8.3-Format, z. B. INTRO.STR'))),
+          discOnly ? h('small', { class: 'muted' }, tr('{type}: wird immer von der CD gestreamt.', { type: (types[a.type] || {}).label })) : null,
           discCount > 1 && (a.disc || discOnly)
             ? h('div', { class: 'grid2' },
-              field('Auf CD', select(a.discNumber || 0, [[0, 'Auf jeder CD'], ...Array.from({ length: discCount }, (_, i) => [i + 1, `Nur auf CD ${i + 1}`])], (v) => set('discNumber', Number(v))),
-                `Das Projekt hat ${discCount} CDs (Projekteinstellungen). Im Code: DISC_${macroName(a.id)}_CD.`))
+              field(tr('Auf CD'), select(a.discNumber || 0, [[0, tr('Auf jeder CD')], ...Array.from({ length: discCount }, (_, i) => [i + 1, tr('Nur auf CD {n}', { n: i + 1 })])], (v) => set('discNumber', Number(v))),
+                tr('Das Projekt hat {n} CDs (Projekteinstellungen). Im Code: {name}.', { n: discCount, name: `DISC_${macroName(a.id)}_CD` })))
             : null,
-          h('h3', null, 'Konvertierung'),
+          h('h3', null, tr('Konvertierung')),
           typeFields,
           status,
-          h('h3', null, 'So verwendest du es'),
+          h('h3', null, tr('So verwendest du es')),
           codeBox,
           h('div', { class: 'row' },
-            h('button', { class: 'btn small', onclick: () => { navigator.clipboard.writeText(codeBox.textContent); toast('Kopiert', 'success', 1500); } }, 'Kopieren'),
-            h('button', { class: 'btn small', onclick: () => insertIntoLastFile(codeBox.textContent.replace(/[$}\\]/g, '\\$&')) }, 'In zuletzt geöffnete Datei einfügen')),
+            h('button', { class: 'btn small', onclick: () => { navigator.clipboard.writeText(codeBox.textContent); toast(tr('Kopiert'), 'success', 1500); } }, tr('Kopieren')),
+            h('button', { class: 'btn small', onclick: () => insertIntoLastFile(codeBox.textContent.replace(/[$}\\]/g, '\\$&')) }, tr('In zuletzt geöffnete Datei einfügen'))),
         ),
         preview,
       ),
@@ -262,67 +263,67 @@ function render(el, id) {
   api('assets:preview', currentId).then((p) => {
     preview.textContent = '';
     if (!p.sourceExists) {
-      preview.append(h('div', { class: 'warn-box' }, icon('warn'), `Quelldatei fehlt: ${a.source}`));
+      preview.append(h('div', { class: 'warn-box' }, icon('warn'), tr('Quelldatei fehlt: {path}', { path: a.source })));
       return;
     }
     const m = p.meta || {};
     if (a.type === 'tim') {
       const imgs = h('div', { class: 'img-compare' });
-      if (p.source) imgs.append(h('figure', null, h('img', { src: p.source, class: 'pixelated' }), h('figcaption', null, 'Original')));
+      if (p.source) imgs.append(h('figure', null, h('img', { src: p.source, class: 'pixelated' }), h('figcaption', null, tr('Original'))));
       if (p.output) imgs.append(h('figure', null, h('img', { src: p.output, class: 'pixelated' }), h('figcaption', null, `PS1 (${p.tim.bpp} bpp)`)));
       preview.append(imgs);
       if (p.tim) {
         preview.append(h('table', { class: 'kv' },
-          h('tr', null, h('td', null, 'Größe'), h('td', null, `${m.width || p.tim.width} × ${m.height || p.tim.height} px`)),
+          h('tr', null, h('td', null, tr('Größe')), h('td', null, `${m.width || p.tim.width} × ${m.height || p.tim.height} px`)),
           h('tr', null, h('td', null, 'VRAM'), h('td', null, `${p.tim.x}, ${p.tim.y}` + (p.tim.bpp !== 16 ? `  ·  CLUT ${p.tim.clutX}, ${p.tim.clutY}` : ''))),
-          m.colors !== undefined ? h('tr', null, h('td', null, 'Farben'), h('td', null, m.reduced ? `${m.sourceColors} → ${m.colors} (reduziert)` : `${m.colors}`)) : null,
-          m.size ? h('tr', null, h('td', null, 'Dateigröße'), h('td', null, formatBytes(m.size))) : null));
+          m.colors !== undefined ? h('tr', null, h('td', null, tr('Farben')), h('td', null, m.reduced ? tr('{from} → {to} (reduziert)', { from: m.sourceColors, to: m.colors }) : `${m.colors}`)) : null,
+          m.size ? h('tr', null, h('td', null, tr('Dateigröße')), h('td', null, formatBytes(m.size))) : null));
       } else {
-        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+        preview.append(h('div', { class: 'muted' }, tr('Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.')));
       }
       for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
     } else if (a.type === 'mesh') {
       if (!p.mesh) {
-        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+        preview.append(h('div', { class: 'muted' }, tr('Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.')));
         return;
       }
       preview.append(meshViewer(p.mesh));
       const rows = [
-        ['Flächen', `${m.faces} (${m.quads ?? '?'} Vierecke, ${m.triangles ?? '?'} Dreiecke)`],
-        ['Vertices', String(m.vertices)],
+        [tr('Flächen'), tr('{faces} ({quads} Vierecke, {triangles} Dreiecke)', { faces: m.faces, quads: m.quads ?? '?', triangles: m.triangles ?? '?' })],
+        [tr('Vertices'), String(m.vertices)],
       ];
-      if (m.textured !== undefined) rows.push(['Texturiert', m.texture ? `${m.textured} Flächen, Textur ${m.texture.width} × ${m.texture.height}` : 'nein']);
-      if (m.frames > 1) rows.push(['Animationsbilder', String(m.frames)]);
-      if ((m.bones || []).length) rows.push(['Bones', m.bones.map((b, i) => `${i} ${b.name} (${b.count})`).join(', ')]);
-      rows.push(['Radius', String(m.radius)]);
-      if (m.bbox) rows.push(['Begrenzung', `${m.bbox[0].join(', ')} … ${m.bbox[1].join(', ')}`]);
-      if (m.size || p.size) rows.push(['Dateigröße', formatBytes(m.size || p.size)]);
+      if (m.textured !== undefined) rows.push([tr('Texturiert'), m.texture ? tr('{n} Flächen, Textur {w} × {h}', { n: m.textured, w: m.texture.width, h: m.texture.height }) : tr('nein')]);
+      if (m.frames > 1) rows.push([tr('Animationsbilder'), String(m.frames)]);
+      if ((m.bones || []).length) rows.push([tr('Bones'), m.bones.map((b, i) => `${i} ${b.name} (${b.count})`).join(', ')]);
+      rows.push([tr('Radius'), String(m.radius)]);
+      if (m.bbox) rows.push([tr('Begrenzung'), `${m.bbox[0].join(', ')} … ${m.bbox[1].join(', ')}`]);
+      if (m.size || p.size) rows.push([tr('Dateigröße'), formatBytes(m.size || p.size)]);
       preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
       for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
     } else if (a.type === 'level') {
       if (!p.level) {
-        preview.append(h('div', { class: 'muted' }, 'Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.'));
+        preview.append(h('div', { class: 'muted' }, tr('Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.')));
         return;
       }
       preview.append(levelMap(p.level));
       const rows = [
-        ['Sektoren', String(p.level.sectors.length)],
-        ['Flächen', String(m.faces ?? p.level.sectors.reduce((n, s) => n + s.faces, 0))],
-        ['Kollision', `${m.floors ?? p.level.floors.length} Bodendreiecke, ${m.walls ?? p.level.walls.length} Wandstücke` + (m.grid ? `, Raster ${m.grid.w} × ${m.grid.h} (${m.grid.cell})` : '')],
+        [tr('Sektoren'), String(p.level.sectors.length)],
+        [tr('Flächen'), String(m.faces ?? p.level.sectors.reduce((n, s) => n + s.faces, 0))],
+        [tr('Kollision'), tr('{floors} Bodendreiecke, {walls} Wandstücke', { floors: m.floors ?? p.level.floors.length, walls: m.walls ?? p.level.walls.length }) + (m.grid ? tr(', Raster {w} × {h} ({cell})', { w: m.grid.w, h: m.grid.h, cell: m.grid.cell }) : '')],
       ];
-      if (m.pvs) rows.push(['Sichtbarkeit', `im Schnitt ${m.pvs.avg}, höchstens ${m.pvs.max} Sektoren (${m.pvs.samples} Blickpunkte)`]);
-      if (m.ms) rows.push(['Rechenzeit', `${(m.ms / 1000).toFixed(1)} s`]);
+      if (m.pvs) rows.push([tr('Sichtbarkeit'), tr('im Schnitt {avg}, höchstens {max} Sektoren ({samples} Blickpunkte)', { avg: m.pvs.avg, max: m.pvs.max, samples: m.pvs.samples })]);
+      if (m.ms) rows.push([tr('Rechenzeit'), `${num(m.ms / 1000, 1)} s`]);
       preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
       const big = (m.sectors || []).filter((s) => s.vertices > 1536);
-      if (big.length) preview.append(h('div', { class: 'warn-box' }, icon('warn'), `Mehr als 1536 Vertices: ${big.map((s) => s.name).join(', ')}`));
+      if (big.length) preview.append(h('div', { class: 'warn-box' }, icon('warn'), tr('Mehr als 1536 Vertices: {list}', { list: big.map((s) => s.name).join(', ') })));
       for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
     } else {
       const rows = [];
-      if (m.size) rows.push(['Größe', formatBytes(m.size)]);
-      if (m.frames) rows.push(['Bilder', `${m.frames} (${(m.frames / (a.options.fps || 15)).toFixed(1)} s)`]);
-      if (m.width) rows.push(['Video', `${m.width} × ${m.height}`]);
-      if (a.type === 'vag' && m.size) rows.push(['Soundspeicher', `${((m.size / (512 * 1024)) * 100).toFixed(1)} % von 512 KB`]);
-      preview.append(rows.length ? h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))) : h('div', { class: 'muted' }, 'Noch nicht konvertiert.'));
+      if (m.size) rows.push([tr('Größe'), formatBytes(m.size)]);
+      if (m.frames) rows.push([tr('Bilder'), `${m.frames} (${num(m.frames / (a.options.fps || 15), 1)} s)`]);
+      if (m.width) rows.push([tr('Video'), `${m.width} × ${m.height}`]);
+      if (a.type === 'vag' && m.size) rows.push([tr('Soundspeicher'), tr('{percent} % von 512 KB', { percent: num((m.size / (512 * 1024)) * 100, 1) })]);
+      preview.append(rows.length ? h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))) : h('div', { class: 'muted' }, tr('Noch nicht konvertiert.')));
     }
   }).catch((err) => {
     preview.textContent = errorMessage(err);
@@ -335,8 +336,8 @@ function render(el, id) {
 /** Top-down map of a level: floors per sector, walls; hovering a sector shows what is visible from there. */
 function levelMap(lv) {
   const S = 360;
-  const canvas = h('canvas', { width: S, height: S, class: 'level-map', title: 'Maus über einen Sektor: sichtbare Sektoren' });
-  const label = h('div', { class: 'muted' }, 'Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).');
+  const canvas = h('canvas', { width: S, height: S, class: 'level-map', title: tr('Maus über einen Sektor: sichtbare Sektoren') });
+  const label = h('div', { class: 'muted' }, tr('Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).'));
   const ctx = canvas.getContext('2d');
   let x0 = Infinity;
   let z0 = Infinity;
@@ -350,7 +351,7 @@ function levelMap(lv) {
       z1 = Math.max(z1, z);
     }
   }
-  if (!Number.isFinite(x0)) return h('div', { class: 'muted' }, 'Keine Bodenflächen.');
+  if (!Number.isFinite(x0)) return h('div', { class: 'muted' }, tr('Keine Bodenflächen.'));
   const scale = (S - 16) / Math.max(x1 - x0, z1 - z0, 1);
   // PS1 z points away from the viewer: north (= -OBJ z) up
   const px = (x) => 8 + (x - x0) * scale;
@@ -398,7 +399,7 @@ function levelMap(lv) {
     const s = f ? f.s : -1;
     if (s === hover) return;
     hover = s;
-    label.textContent = s >= 0 ? `${lv.sectors[s].name}: sieht ${lv.sectors[s].visible.length} von ${lv.sectors.length} Sektoren, ${lv.sectors[s].faces} Flächen` : 'Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).';
+    label.textContent = s >= 0 ? tr('{name}: sieht {visible} von {total} Sektoren, {faces} Flächen', { name: lv.sectors[s].name, visible: lv.sectors[s].visible.length, total: lv.sectors.length, faces: lv.sectors[s].faces }) : tr('Maus über einen Sektor bewegen: hell = von dort sichtbar (PVS).');
     draw();
   });
   canvas.addEventListener('pointerleave', () => {
@@ -413,7 +414,7 @@ function levelMap(lv) {
 function meshViewer(mesh) {
   const W = 360;
   const H = 280;
-  const canvas = h('canvas', { width: W, height: H, class: 'mesh-view', title: 'Ziehen zum Drehen' });
+  const canvas = h('canvas', { width: W, height: H, class: 'mesh-view', title: tr('Ziehen zum Drehen') });
   const ctx = canvas.getContext('2d');
   let yaw = 0.6;
   let pitch = 0.35;
@@ -496,5 +497,5 @@ function meshViewer(mesh) {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  return h('figure', { class: 'mesh-figure' }, canvas, h('figcaption', null, 'Vorschau mit eingebackenen Farben – ziehen zum Drehen, Doppelklick: Drahtgitter'));
+  return h('figure', { class: 'mesh-figure' }, canvas, h('figcaption', null, tr('Vorschau mit eingebackenen Farben – ziehen zum Drehen, Doppelklick: Drahtgitter')));
 }

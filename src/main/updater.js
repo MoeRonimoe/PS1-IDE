@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { download, extractZip } = require('./download');
 const { run, which, exists, walk } = require('./util');
+const { tr, trn, language } = require('./i18n');
 
 const VERSION_FILE = '.ps1ide-version.json'; // ZIP installs: installed commit + file list
 const STAGING = '.update';
@@ -140,9 +141,9 @@ class Updater {
     const cfg = this.config();
     const cur = await this.current();
     if (cur.mode === 'packaged') {
-      return { current: cur, latest: null, behind: 0, commits: [], upToDate: true, canInstall: false, reason: 'Installierte Version: Updates kommen über den Installer.' };
+      return { current: cur, latest: null, behind: 0, commits: [], upToDate: true, canInstall: false, reason: tr('Installierte Version: Updates kommen über den Installer.') };
     }
-    if (!cfg.repo) throw new Error('Kein GitHub-Repository eingetragen (package.json → repository).');
+    if (!cfg.repo) throw new Error(tr('Kein GitHub-Repository eingetragen (package.json → repository).'));
     const res = cur.mode === 'git' ? await this.checkGit(cfg, cur) : await this.checkArchive(cfg, cur);
     if (!res.upToDate) res.latest.version = await this.versionAt(cfg, res.latest.commit, cur.mode);
     this.last = res;
@@ -166,7 +167,7 @@ class Updater {
     try {
       await this.git(['fetch', '--quiet', url, cfg.branch]);
     } catch (err) {
-      throw new Error(`GitHub nicht erreichbar oder Zweig „${cfg.branch}“ fehlt (${err.message.replace(/^git fetch: /, '')})`);
+      throw new Error(tr('GitHub nicht erreichbar oder Zweig „{branch}“ fehlt ({message})', { branch: cfg.branch, message: err.message.replace(/^git fetch: /, '') }));
     }
     const latest = (await this.git(['rev-parse', 'FETCH_HEAD'])).trim();
     let ahead = 0;
@@ -186,11 +187,11 @@ class Updater {
     const head = (await this.git(['log', '-1', '--format=%cI%x1f%s', latest])).trim().split('\x1f');
     let reason = null;
     if (behind > 0 && ahead > 0) {
-      reason = `Dieser Ordner hat ${ahead} eigene Commits, die nicht im Repository sind. Bitte selbst zusammenführen (git pull).`;
+      reason = tr('Dieser Ordner hat {ahead} eigene Commits, die nicht im Repository sind. Bitte selbst zusammenführen (git pull).', { ahead });
     } else if (behind > 0 && cur.dirty.length) {
-      reason = `Lokal geänderte Dateien (${cur.dirty.slice(0, 5).join(', ')}${cur.dirty.length > 5 ? ', …' : ''}). Bitte erst committen oder verwerfen.`;
+      reason = tr('Lokal geänderte Dateien ({list}). Bitte erst committen oder verwerfen.', { list: cur.dirty.slice(0, 5).join(', ') + (cur.dirty.length > 5 ? ', …' : '') });
     } else if (behind > 0 && cur.localBranch && cur.localBranch !== cfg.branch) {
-      reason = `Ausgecheckt ist der Zweig „${cur.localBranch}“, Updates kommen von „${cfg.branch}“.`;
+      reason = tr('Ausgecheckt ist der Zweig „{localBranch}“, Updates kommen von „{branch}“.', { localBranch: cur.localBranch, branch: cfg.branch });
     }
     return {
       current: cur,
@@ -211,14 +212,14 @@ class Updater {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT, 'X-GitHub-Api-Version': '2022-11-28' },
       });
     } catch (err) {
-      throw new Error(`GitHub nicht erreichbar (${(err.cause && err.cause.code) || err.message})`);
+      throw new Error(tr('GitHub nicht erreichbar ({message})', { message: (err.cause && err.cause.code) || err.message }));
     }
     if (res.ok) return res.json();
     if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
       const reset = new Date(Number(res.headers.get('x-ratelimit-reset')) * 1000);
-      throw new Error(`GitHub-Anfragelimit erreicht – wieder möglich ab ${reset.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.`);
+      throw new Error(tr('GitHub-Anfragelimit erreicht – wieder möglich ab {time} Uhr.', { time: reset.toLocaleTimeString(language(), { hour: '2-digit', minute: '2-digit' }) }));
     }
-    const err = new Error(res.status === 404 ? 'Repository, Zweig oder Commit auf GitHub nicht gefunden' : `GitHub antwortet mit HTTP ${res.status}`);
+    const err = new Error(res.status === 404 ? tr('Repository, Zweig oder Commit auf GitHub nicht gefunden') : tr('GitHub antwortet mit HTTP {status}', { status: res.status }));
     err.status = res.status;
     throw err;
   }
@@ -258,11 +259,11 @@ class Updater {
 
   /** Install the newest version. -> { commit, depsChanged } (restart() afterwards) */
   async install({ log = () => {} } = {}) {
-    if (this.busy) throw new Error('Das Update läuft bereits.');
+    if (this.busy) throw new Error(tr('Das Update läuft bereits.'));
     this.busy = true;
     try {
       const res = await this.check();
-      if (!res.canInstall) throw new Error(res.reason || 'Die IDE ist bereits auf dem neuesten Stand.');
+      if (!res.canInstall) throw new Error(res.reason || tr('Die IDE ist bereits auf dem neuesten Stand.'));
       const before = await this.depsHash();
       if (res.current.mode === 'git') {
         log(`git merge --ff-only ${res.latest.commit.slice(0, 7)}\n`);
@@ -271,7 +272,7 @@ class Updater {
         await this.installArchive(res.latest, log);
       }
       const depsChanged = (await this.depsHash()) !== before;
-      log(depsChanged ? 'Die npm-Abhängigkeiten haben sich geändert und werden beim Neustart installiert.\n' : '');
+      log(depsChanged ? tr('Die npm-Abhängigkeiten haben sich geändert und werden beim Neustart installiert.') + '\n' : '');
       return { commit: res.latest.commit, depsChanged };
     } finally {
       this.busy = false;
@@ -284,9 +285,9 @@ class Updater {
     const stage = path.join(this.appDir, STAGING);
     await fsp.rm(stage, { recursive: true, force: true });
     const zip = path.join(stage, `${sha}.zip`);
-    log(`Lade ${cfg.repo.owner}/${cfg.repo.name} @ ${sha.slice(0, 7)} …\n`);
+    log(tr('Lade {repo} @ {commit} …', { repo: cfg.repo.owner + '/' + cfg.repo.name, commit: sha.slice(0, 7) }) + '\n');
     const got = await download(`https://codeload.github.com/${cfg.repo.owner}/${cfg.repo.name}/zip/${sha}`, zip);
-    log(`  ${Math.max(1, Math.round(got.size / 1024))} KB geladen\n`);
+    log('  ' + tr('{size} KB geladen', { size: Math.max(1, Math.round(got.size / 1024)) }) + '\n');
     const out = path.join(stage, 'files');
     await extractZip(zip, out);
     const tops = await fsp.readdir(out);
@@ -300,10 +301,10 @@ class Updater {
     const cfg = this.config();
     const sha = latest.commit;
     if (!(await exists(path.join(root, 'package.json'))) || !(await exists(path.join(root, 'src', 'main', 'main.js')))) {
-      throw new Error('Das heruntergeladene Archiv enthält keine PS1 IDE.');
+      throw new Error(tr('Das heruntergeladene Archiv enthält keine PS1 IDE.'));
     }
     const files = (await walk(root, new Set())).filter((rel) => !KEEP_TOP.has(rel.split('/')[0])).sort();
-    log(`Kopiere ${files.length} Dateien …\n`);
+    log(tr('Kopiere {n} Dateien …', { n: files.length }) + '\n');
     for (const rel of files) {
       const src = path.join(root, rel);
       const dst = path.join(this.appDir, rel);
@@ -322,7 +323,7 @@ class Updater {
       const now = new Set(files);
       const gone = prev.files.filter((rel) => !now.has(rel) && !KEEP_TOP.has(rel.split('/')[0]) && !rel.includes('..'));
       for (const rel of gone) await fsp.rm(path.join(this.appDir, rel), { force: true });
-      if (gone.length) log(`${gone.length} veraltete Dateien entfernt.\n`);
+      if (gone.length) log(trn('{n} veraltete Datei entfernt.', '{n} veraltete Dateien entfernt.', gone.length) + '\n');
     }
     const record = { commit: sha, branch: cfg.branch, date: latest.date, installed: new Date().toISOString(), files };
     await fsp.writeFile(path.join(this.appDir, VERSION_FILE), JSON.stringify(record, null, 1));
@@ -356,13 +357,13 @@ class Updater {
     const env = { ELECTRON_RUN_AS_NODE: '1' };
     if (depsChanged) {
       const npm = which(process.platform === 'win32' ? 'npm.cmd' : 'npm');
-      if (!npm) throw new Error('npm wurde nicht gefunden: bitte „npm install“ im IDE-Ordner ausführen.');
+      if (!npm) throw new Error(tr('npm wurde nicht gefunden: bitte „npm install“ im IDE-Ordner ausführen.'));
       log('npm install …\n');
       const r = await run(npm, ['install', '--no-audit', '--no-fund'], { cwd: this.appDir, onStdout: log, onStderr: log });
-      if (r.code !== 0) throw new Error('npm install ist fehlgeschlagen.');
+      if (r.code !== 0) throw new Error(tr('npm install ist fehlgeschlagen.'));
     }
     const r = await run(nodeExe, [path.join(this.appDir, 'scripts', 'build-renderer.mjs')], { cwd: this.appDir, env, onStderr: log });
-    if (r.code !== 0) throw new Error('Die Oberfläche konnte nicht neu gebaut werden.');
+    if (r.code !== 0) throw new Error(tr('Die Oberfläche konnte nicht neu gebaut werden.'));
   }
 }
 

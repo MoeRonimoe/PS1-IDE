@@ -5,6 +5,7 @@ import { prompt, confirm, toast } from './dialogs.js';
 import { openFile, isBinaryPath, renameOpenFile, closeFilesUnder, getEditor, insertSnippetAtCursor, activeTab, focusLastFile } from './workbench.js';
 import { prepareSnippet, ensureModules, snippetModules } from './lang.js';
 import { openAssetPage } from './pages/asset.js';
+import { tr, trn } from './i18n.js';
 
 let root = null;
 let view = 'explorer';
@@ -61,7 +62,7 @@ function iconButton(name, title, onclick) {
 }
 
 function noProject() {
-  return h('div', { class: 'side-empty' }, 'Kein Projekt geöffnet.', h('br'), h('button', { class: 'btn small', onclick: () => bus.emit('command', 'newProject') }, 'Neues Projekt'));
+  return h('div', { class: 'side-empty' }, tr('Kein Projekt geöffnet.'), h('br'), h('button', { class: 'btn small', onclick: () => bus.emit('command', 'newProject') }, tr('Neues Projekt')));
 }
 
 // ------------------------------------------------------------------------------------------
@@ -95,10 +96,10 @@ function fileIcon(name) {
 function renderExplorer() {
   root.append(
     header(
-      state.project ? state.project.name : 'Explorer',
-      state.project && iconButton('plus', 'Neue Datei', () => newFile('')),
-      state.project && iconButton('folder', 'Neuer Ordner', () => newFolder('')),
-      state.project && iconButton('refresh', 'Aktualisieren', () => refreshFiles()),
+      state.project ? state.project.name : tr('Explorer'),
+      state.project && iconButton('plus', tr('Neue Datei'), () => newFile('')),
+      state.project && iconButton('folder', tr('Neuer Ordner'), () => newFolder('')),
+      state.project && iconButton('refresh', tr('Aktualisieren'), () => refreshFiles()),
     ),
   );
   if (!state.project) {
@@ -157,7 +158,7 @@ async function openPath(rel) {
   if (isBinaryPath(rel)) {
     const asset = state.project.config.assets.find((a) => a.source === rel);
     if (asset) return openAssetPage(asset.id);
-    const ok = await confirm('Binärdatei', `${rel} ist keine Textdatei. Als Asset ins Projekt aufnehmen (wird beim Bauen konvertiert)?`, 'Als Asset hinzufügen');
+    const ok = await confirm(tr('Binärdatei'), tr('{path} ist keine Textdatei. Als Asset ins Projekt aufnehmen (wird beim Bauen konvertiert)?', { path: rel }), tr('Als Asset hinzufügen'));
     if (ok) await importAssets([state.project.dir.replace(/\\/g, '/') + '/' + rel]);
     return;
   }
@@ -175,14 +176,14 @@ function showContext(e, target) {
   closeContextMenu();
   const dir = target ? (target.dir ? target.path : target.path.split('/').slice(0, -1).join('/')) : '';
   const items = [
-    ['Neue Datei …', () => newFile(dir)],
-    ['Neuer Ordner …', () => newFolder(dir)],
+    [tr('Neue Datei …'), () => newFile(dir)],
+    [tr('Neuer Ordner …'), () => newFolder(dir)],
   ];
   if (target) {
-    items.push(null, ['Umbenennen …', () => renameEntry(target)], ['Löschen', () => deleteEntry(target)]);
-    if (!target.dir && isBinaryPath(target.path)) items.push(null, ['Als Asset hinzufügen', () => importAssets([state.project.dir.replace(/\\/g, '/') + '/' + target.path])]);
+    items.push(null, [tr('Umbenennen …'), () => renameEntry(target)], [tr('Löschen'), () => deleteEntry(target)]);
+    if (!target.dir && isBinaryPath(target.path)) items.push(null, [tr('Als Asset hinzufügen'), () => importAssets([state.project.dir.replace(/\\/g, '/') + '/' + target.path])]);
   }
-  items.push(null, ['Im Explorer zeigen', () => api('fs:reveal', target ? target.path : '')]);
+  items.push(null, [tr('Im Explorer zeigen'), () => api('fs:reveal', target ? target.path : '')]);
   contextMenu = h(
     'div',
     { class: 'context-menu', style: { left: e.clientX + 'px', top: e.clientY + 'px' } },
@@ -194,7 +195,7 @@ function showContext(e, target) {
 }
 
 export async function newFile(dir = 'src') {
-  const name = await prompt('Neue Datei', `Dateiname${dir ? ` (in ${dir}/)` : ''}`, dir === '' ? 'src/neu.c' : 'neu.c');
+  const name = await prompt(tr('Neue Datei'), dir ? tr('Dateiname (in {dir}/)', { dir }) : tr('Dateiname'), (dir === '' ? 'src/' : '') + tr('neu.c'));
   if (!name) return;
   const rel = (dir ? dir + '/' : '') + name.replace(/\\/g, '/');
   try {
@@ -214,7 +215,7 @@ export async function newFile(dir = 'src') {
 }
 
 async function newFolder(dir) {
-  const name = await prompt('Neuer Ordner', 'Ordnername', '');
+  const name = await prompt(tr('Neuer Ordner'), tr('Ordnername'), '');
   if (!name) return;
   const rel = (dir ? dir + '/' : '') + name;
   try {
@@ -228,7 +229,7 @@ async function newFolder(dir) {
 
 async function renameEntry(target) {
   const parts = target.path.split('/');
-  const name = await prompt('Umbenennen', 'Neuer Name', parts[parts.length - 1]);
+  const name = await prompt(tr('Umbenennen'), tr('Neuer Name'), parts[parts.length - 1]);
   if (!name || name === parts[parts.length - 1]) return;
   const to = [...parts.slice(0, -1), name].join('/');
   try {
@@ -241,7 +242,7 @@ async function renameEntry(target) {
 }
 
 async function deleteEntry(target) {
-  const ok = await confirm('Löschen', `${target.path} in den Papierkorb verschieben?`, 'Löschen', true);
+  const ok = await confirm(tr('Löschen'), tr('{path} in den Papierkorb verschieben?', { path: target.path }), tr('Löschen'), true);
   if (!ok) return;
   try {
     await api('fs:delete', target.path);
@@ -265,7 +266,7 @@ export async function importAssets(files) {
     state.project = r.project;
     bus.emit('projectUpdated');
     await refreshFiles();
-    toast(`${r.added.length} Asset(s) hinzugefügt`, 'success');
+    toast(trn('{n} Asset hinzugefügt', '{n} Assets hinzugefügt', r.added.length), 'success');
     showView('assets');
     if (r.added.length === 1) openAssetPage(r.added[0].id);
   } catch (err) {
@@ -276,10 +277,10 @@ export async function importAssets(files) {
 function renderAssets() {
   root.append(
     header(
-      'Assets',
-      state.project && iconButton('plus', 'Dateien importieren', async () => importAssets(await api('dialog:pickFiles', 'Assets importieren', 'assets'))),
-      state.project && iconButton('refresh', 'Alle konvertieren', () => bus.emit('command', 'convertAssets')),
-      state.project && iconButton('vram', 'VRAM-Belegung', () => bus.emit('command', 'view:vram')),
+      tr('Assets'),
+      state.project && iconButton('plus', tr('Dateien importieren'), async () => importAssets(await api('dialog:pickFiles', tr('Assets importieren'), 'assets'))),
+      state.project && iconButton('refresh', tr('Alle konvertieren'), () => bus.emit('command', 'convertAssets')),
+      state.project && iconButton('vram', tr('VRAM-Belegung'), () => bus.emit('command', 'view:vram')),
     ),
   );
   if (!state.project) {
@@ -290,13 +291,13 @@ function renderAssets() {
   if (!assets.length) {
     root.append(
       h('div', { class: 'side-empty' },
-        'Noch keine Assets.', h('br'),
-        'Ziehe Bilder, Sounds oder Videos ins Fenster oder klicke auf +.', h('br'), h('br'),
-        h('span', { class: 'muted' }, 'PNG/JPG → TIM · WAV/MP3 → VAG oder XA · MP4 → STR')),
+        tr('Noch keine Assets.'), h('br'),
+        tr('Ziehe Bilder, Sounds oder Videos ins Fenster oder klicke auf +.'), h('br'), h('br'),
+        h('span', { class: 'muted' }, tr('PNG/JPG → TIM · WAV/MP3 → VAG oder XA · MP4 → STR'))),
     );
     return;
   }
-  const groups = [['tim', 'Bilder'], ['vag', 'Soundeffekte'], ['xa', 'Musik (XA)'], ['str', 'Videos (STR)'], ['mesh', '3D-Modelle'], ['level', 'Level'], ['raw', 'Binärdateien']];
+  const groups = [['tim', tr('Bilder')], ['vag', tr('Soundeffekte')], ['xa', tr('Musik (XA)')], ['str', tr('Videos (STR)')], ['mesh', tr('3D-Modelle')], ['level', tr('Level')], ['raw', tr('Binärdateien')]];
   const list = h('div', { class: 'side-tree' });
   for (const [type, label] of groups) {
     const items = assets.filter((a) => a.type === type);
@@ -309,13 +310,13 @@ function renderAssets() {
           { class: 'tree-item file asset', style: { paddingLeft: '12px' }, onclick: () => openAssetPage(a.id), title: a.source },
           icon(TYPE_ICON[a.type], 15),
           h('span', { class: 'asset-name' }, a.id),
-          h('span', { class: 'asset-flags' }, a.embed ? h('span', { class: 'chip', title: 'In die EXE eingebettet' }, 'EXE') : null, a.disc || ['xa', 'str'].includes(a.type) ? h('span', { class: 'chip disc', title: 'Auf der CD' }, 'CD') : null),
+          h('span', { class: 'asset-flags' }, a.embed ? h('span', { class: 'chip', title: tr('In die EXE eingebettet') }, 'EXE') : null, a.disc || ['xa', 'str'].includes(a.type) ? h('span', { class: 'chip disc', title: tr('Auf der CD') }, 'CD') : null),
         ),
       );
     }
   }
   root.append(list);
-  root.append(h('div', { class: 'side-footer' }, h('button', { class: 'btn small', onclick: () => bus.emit('command', 'showAssetsHeader') }, 'assets.h anzeigen')));
+  root.append(h('div', { class: 'side-footer' }, h('button', { class: 'btn small', onclick: () => bus.emit('command', 'showAssetsHeader') }, tr('assets.h anzeigen'))));
 }
 
 // ------------------------------------------------------------------------------------------
@@ -326,7 +327,7 @@ let snippetFilter = '';
 
 export async function insertSnippet(s) {
   if (!focusLastFile()) {
-    toast('Öffne zuerst eine Quelldatei (.c), um ein Snippet einzufügen.', 'warn');
+    toast(tr('Öffne zuerst eine Quelldatei (.c), um ein Snippet einzufügen.'), 'warn');
     return;
   }
   const modules = snippetModules(s);
@@ -336,7 +337,7 @@ export async function insertSnippet(s) {
   insertSnippetAtCursor(body, edits);
   if (added.length) {
     const names = added.map((id) => (projectSnippets().find((x) => x.id === id) || {}).prefix || id);
-    toast(`Grundlage mit eingefügt: ${names.join(', ')} (globale Teile und Einrichtung)`, 'info');
+    toast(tr('Grundlage mit eingefügt: {list} (globale Teile und Einrichtung)', { list: names.join(', ') }), 'info');
   }
 }
 
@@ -344,16 +345,16 @@ function renderSnippets() {
   const search = h('input', {
     class: 'ui-input search',
     type: 'search',
-    placeholder: 'Snippets durchsuchen …',
+    placeholder: tr('Snippets durchsuchen …'),
     value: snippetFilter,
     oninput: (e) => {
       snippetFilter = e.target.value;
       renderList();
     },
   });
-  root.append(header('Snippets'), h('div', { class: 'side-search' }, search));
+  root.append(header(tr('Snippets')), h('div', { class: 'side-search' }, search));
   const list = h('div', { class: 'side-tree snippets' });
-  root.append(list, h('div', { class: 'side-footer muted' }, `Klicken fügt an der Cursorposition ein. Im Editor auch per Präfix (z. B. ${projectSdk() === 'psn00bsdk' ? 'pnsprite' : 'ps1menu'}) + Tab.`));
+  root.append(list, h('div', { class: 'side-footer muted' }, tr('Klicken fügt an der Cursorposition ein. Im Editor auch per Präfix (z. B. {prefix}) + Tab.', { prefix: projectSdk() === 'psn00bsdk' ? 'pnsprite' : 'ps1menu' })));
   const renderList = () => {
     clear(list);
     const f = snippetFilter.toLowerCase();
@@ -377,7 +378,7 @@ function renderSnippets() {
         );
       }
     }
-    if (!cats.size) list.append(h('div', { class: 'side-empty' }, 'Keine Treffer.'));
+    if (!cats.size) list.append(h('div', { class: 'side-empty' }, tr('Keine Treffer.')));
   };
   renderList();
 }

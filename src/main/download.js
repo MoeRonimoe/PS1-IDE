@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const yauzl = require('yauzl');
+const { tr } = require('./i18n');
 
 const USER_AGENT = 'PS1IDE-toolchain-installer';
 
@@ -32,7 +33,7 @@ async function download(url, dest, opts = {}) {
 async function downloadOnce(url, dest, { sha256, onProgress, signal } = {}) {
   const res = await fetch(url, { redirect: 'follow', signal, headers: { 'User-Agent': USER_AGENT } });
   if (!res.ok) {
-    const err = new Error(`Download fehlgeschlagen (HTTP ${res.status})`);
+    const err = new Error(tr('Download fehlgeschlagen (HTTP {status})', { status: res.status }));
     err.permanent = res.status === 404 || res.status === 403;
     throw err;
   }
@@ -59,7 +60,7 @@ async function downloadOnce(url, dest, { sha256, onProgress, signal } = {}) {
   const digest = hash.digest('hex');
   if (sha256 && digest.toLowerCase() !== sha256.toLowerCase()) {
     await fsp.rm(tmp, { force: true });
-    const err = new Error(`Prüfsumme stimmt nicht für ${path.basename(dest)} (erwartet ${sha256}, erhalten ${digest})`);
+    const err = new Error(tr('Prüfsumme stimmt nicht für {path} (erwartet {sha256}, erhalten {digest})', { path: path.basename(dest), sha256, digest }));
     err.permanent = true;
     throw err;
   }
@@ -85,7 +86,7 @@ function extractZip(zipFile, destDir, { onProgress, filter } = {}) {
         const target = path.resolve(root, name);
         if (target !== root && !target.startsWith(root + path.sep)) {
           zip.close();
-          reject(new Error(`Unsicherer Pfad im Archiv: ${name}`));
+          reject(new Error(tr('Unsicherer Pfad im Archiv: {name}', { name })));
           return;
         }
         const next = () => {

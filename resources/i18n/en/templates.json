@@ -1,0 +1,110 @@
+{
+  "psn00b-hello": {
+    "name": "Hello World (PSn00bSDK)",
+    "description": "Like “Hello World”, but with the free PSn00bSDK instead of Sony's PSYQ: text, a moving rectangle and controller input in one commented main.c. Needs the PSn00bSDK component (“Toolchain” page). Without the helper library; the game templates with ps1lib can also be created with PSn00bSDK (“SDK” choice)."
+  },
+  "psyq-3d-flight": {
+    "name": "3D flight game",
+    "description": "A ring course over an island: terrain from a height map made in code (height colors, lighting, detail texture, LOD system and fog), sea and sky as a horizon background, a plane with a spinning propeller (matrix chaining), a rolling camera, cloud billboards, an arrow to the next ring, speedometer and altimeter. Uses ps1lib (r3d, hud, sound)."
+  },
+  "psyq-3d-platformer": {
+    "name": "3D platformer",
+    "description": "Floating islands: a hero with bones (run, idle and jump animations, blended), jump physics with collision against platforms and crates, moving platforms, gems to collect, a waving goal flag (vertex animation), a camera that turns with the shoulder buttons, shadow, fog and LOD. Uses ps1lib (r3d, skel, hud, sound)."
+  },
+  "psyq-3d-race": {
+    "name": "3D racing game",
+    "description": "A circuit with three cars from OBJ models: track generated in code (textured, LOD system and fog), chase camera, AI opponents, laps and times, speedometer, minimap and an engine sound that follows the revs. Uses ps1lib (r3d, hud, sound)."
+  },
+  "psyq-adventure": {
+    "name": "Action adventure (3D)",
+    "description": "WURZELTEMPEL: Fenn descends with a short sword into the old temple beneath which the thornroot drinks the village's water. Nine rooms from text maps with walls, pits and torchlight, an angled camera that glides through the doors into the next room, real-time combat with sword slash, roll and fireball, enemies with small state machines, puzzles with blocks, pressure plates and torches, keys, chests and gates that close behind Fenn. At the end a boss of vines and blossom awaits. With a map of the temple, life drops, text window, saving to the memory card, music and sounds. Uses ps1lib (graphics, controller, 3D, bones, HUD, menus, sound, music, memory card)."
+  },
+  "psyq-arena": {
+    "name": "Arena shooter (neon)",
+    "description": "A fast shooter in an arena made entirely of glowing lines: vector graphics with rotation and additive blending, an own vector font, a look-ahead camera, enemy waves with four enemy types, power-ups, a bomb, particle explosions and a high score on the memory card. The D-pad flies, the symbol buttons shoot in four (diagonally eight) directions. Music and sounds are included in the project. Uses the helper library ps1lib (graphics, controller, sound, music, memory card)."
+  },
+  "psyq-battle": {
+    "name": "Turn-based RPG (3D)",
+    "description": "MONDKLINGE: Runa, Elio and Ilva follow the Shadow Knight through six battles from the edge of the forest to the Moon Temple. Turn order by speed with a preview bar, battle menu with techniques, spells and items, elements with weaknesses and resistances, poison, sleep and protection, experience and level-ups with new abilities, camps for resting and saving to the memory card. Heroes and bosses are figures with bones and poses, spells glow as additive effects, the camera moves to the action. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, HUD, menus, sound, music, memory card)."
+  },
+  "psyq-brawl": {
+    "name": "Beat 'em up (3D)",
+    "description": "FAUSTREGEL: Möwenhafen on the North Sea, summer 1986. The gang “Die Krähen” (the Crows) has taken the harbour, the old market hall and the funfair; their leader Konrad Rabe collects protection money from every stall. Jule and Ben Hartmann, whose parents run the lottery stall, take the town back, alone or together (player 2 joins any time with START). The camera looks at the street from the front, the figures with bones walk in its depth; in each zone the camera stops until all enemies are down, then an arrow says “LOS!” (go). Combo chains (Jule kicks, Ben punches), jump attack, dash with a running attack, a special attack that costs health, grabs with knee or headbutt and a throw that knocks others down too. Hit stop, sparks and shake; whoever takes too much goes down. At most two enemies attack at once, the others lurk in a semicircle. Crows flank, sparrows kick and are gone, magpies throw bottles, brutes charge and grab; bosses are Hinnerk with stomp and charge, the twins Pit and Pat (one holds, the other hits) and Rabe with cane, jump, guard and a swarm of crows. Crates, barrels and fish boxes break, with apples, fish rolls, sausages, coins and the lucky pig inside. Three stages as text strips (tools/gen-assets/brawl-stages.js), turned into cobblestones, quay walls, water, hall walls and tents in tiles with a texture atlas and baked lantern light; fishing boats rock, the carousel and the Ferris wheel turn. Lives, continues, score, memory card. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, HUD, sound, music, memory card)."
+  },
+  "psyq-crawl": {
+    "name": "Dungeon crawler (3D)",
+    "description": "SCHICHTWECHSEL: Silberbach in the Ore Mountains, November 1897. The night shift of the “Tiefe Hoffnung” mine has not come up. Jost (hewer, pick), Rieke (shot-firer, slingshot and dynamite) and Anselm (overman, axe and bandages) go down to bring the eight miners out. First-person view square by square with smooth transitions, three characters with their own button and cooldown, fainting and smelling salts. Creatures follow by breadth-first search, wind up clearly and also attack from the side: rats, woodlice, kobolds throwing stones, will-o'-the-wisps, the Old Ones who suck at the lamp, the woodlouse queen and the mountain monk as the final boss. Doors, air doors, gates with levers and a pressure plate, a mine cart to push, rubble and silver ore to hack out, water to pump away, firedamp that fire and dynamite ignite. The miner's lamp burns oil, and with the oil the view shrinks. Three levels as text maps, turned into tunnel meshes in tiles with a texture atlas and baked light from lamps and crystals when loading. Mine map, signs, a cage as a resting place with memory card. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, HUD, sound, music, memory card)."
+  },
+  "psyq-defense": {
+    "name": "Tower defense (3D)",
+    "description": "KERNWACHT: A mining station on an asteroid defends its energy core against scrap beetles. Four tower types in three levels - pulse laser, mortar with trajectory and lead, a cryo field that slows, and a lightning coil whose bolt jumps from beetle to beetle - with target choice (first, last, strongest, nearest). Crawlers, runners, armored beetles, drones that fly straight to the core, mother beetles that burst into larvae, and the Breaker as the final boss. The playing field comes from text maps, the path by breadth-first search from the core (also with two entrances), the waves are a short text in the map. Money and wave bonus, early waves, speed 2x, a rotating camera, three maps with stars on the memory card, a demo behind the title screen, music and sounds. Uses ps1lib (graphics, controller, 3D, HUD, menus, sound, music, memory card)."
+  },
+  "psyq-fighter": {
+    "name": "Fighting game (3D)",
+    "description": "Two fighters in a stone circle on a plateau at sunset: figures with 11 bones and smoothly blended poses, geometric hits (fist or foot against hit spheres), high and low blocks, combos, counters, throws, side steps. The background is a 360° panorama from Blender that turns with the camera. Computer opponent in three levels, 2 players, training; music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, panorama, sound, music)."
+  },
+  "psyq-football": {
+    "name": "Football (3D)",
+    "description": "Cage football 5 against 5 under floodlights in a mining town: players with 9 bones and smoothly blended poses, ball physics with bounces, boards, posts and net, team AI with formation, a goalkeeper who dives, pass, through ball, chip, shot with power, sliding tackle. After every goal a slow-motion replay. The background is a 360° panorama from Blender. 4 teams, 3 levels, 2 players; music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, panorama, sound, music)."
+  },
+  "psyq-fps": {
+    "name": "First-person shooter (3D)",
+    "description": "You land alone at the coastal fortress Kap Morra: blow up the gun and the ammunition depot, send the radio message from the radio room, escape by boat. The level is an asset of sectors with collision and precomputed visibility (PVS); faces in front of the camera are clipped. Carbine, submachine gun and hand grenades with a trajectory; 21 enemies with 12 bones and AI (guard, patrol, hearing, kneeling, searching), low-detail models for the distance, muzzle flash, explosions, smoke, alarm, compass, three difficulty levels. Sky and sea as a 360° panorama; music and sounds are included. Uses ps1lib (graphics, controller, 3D, level, bones, HUD, panorama, sound, music)."
+  },
+  "psyq-game": {
+    "name": "Game skeleton",
+    "description": "A small playable game with intro video, title menu, options, pause, credits, sprites from PNG files, sound effects, XA music from WAV files and a save on the memory card (record and options). Uses the helper library ps1lib (graphics, controller, menus, sound, music, video, memory card)."
+  },
+  "psyq-golf": {
+    "name": "Mini golf (3D)",
+    "description": "SOMMERBAHN: nine holes in the city park for up to four players - a dogleg with a slanted bank, a hill, a pond with a narrow bridge, the windmill whose sails keep blocking the tunnel, a funnel, a snake with posts, a ramp over the water and two spinners in front of the upper green. The holes are text maps with one height per tile corner; the game builds a mesh in pieces from them. Fixed-point ball physics with slope force, rolling friction, sand, bounces off banks and posts, jumps and a hole that lets balls that are too fast hop over the rim. Aiming line, power bar, camera behind the ball, overview and flight over the hole, scorecard, records on the memory card, music and sounds. Uses ps1lib (graphics, controller, 3D, HUD, menus, sound, music, memory card)."
+  },
+  "psyq-hello": {
+    "name": "Hello World",
+    "description": "A single, thoroughly commented main.c: text, a moving rectangle and controller input. Ideal for getting started."
+  },
+  "psyq-horror": {
+    "name": "Survival horror (fixed cameras)",
+    "description": "Exploring with tank controls in front of pre-rendered backgrounds from Blender: fixed cameras with camera zones, furniture and stairs as occluders, rooms with doors (the camera images come from the disc), items, puzzles and enemies. The scene comes as blender/level.blend; “Build › Blender scene › Export” renders it again. Uses ps1lib (graphics, controller, 3D, bones, sound, backdrop)."
+  },
+  "psyq-jumpnrun": {
+    "name": "Platformer (2D)",
+    "description": "NACHTLICHT: The shadows have blown out the town's lanterns. Mira runs through the alleys, over the roofs and up the clock tower and lights them again. Three levels as text maps with tiles (solid, planks, spikes, water), fixed-point jump physics with variable jump height, running, coyote time and jump buffer; moving platforms, crumbling stones, springs, lanterns as checkpoints, sparks and hidden stars. Enemies: beetles to stomp, spiky beetles, bats and ghosts that shy away from the light. Parallax background, glow with additive transparency, music and sounds are included. Uses ps1lib (graphics, controller, menus, sound, music)."
+  },
+  "psyq-pinball": {
+    "name": "Pinball (3D)",
+    "description": "UHRWERK: a pinball table inside an old clock - three cogwheel bumpers, the lanes Z E I T, four drop targets, two bells, the balance wheel in the right lane, a wire ramp over the bumpers and the cuckoo clock with its scoop. Every target moves the clock on by an hour: at six there is an extra ball, at midnight multiball starts with a jackpot. The table is a file of segments, circles, switches and lamps (src/table.h), the ball physics runs in fixed point with substeps, the flippers are rotating segments whose speed goes into the hit. Lamps as additive light spots, dot-matrix display, skill shot, bonus multiplier, ball saver, nudging and TILT, up to four players, a high score table with names on the memory card, music and sounds. Uses ps1lib (graphics, controller, 3D, HUD, menus, sound, music, memory card)."
+  },
+  "psyq-puzzle": {
+    "name": "Puzzle (2D)",
+    "description": "LICHTWEG: In the old observatory the crystals have gone dark. Guide the light of the lamps with mirrors, beam splitters and prisms so that every crystal gets exactly its color – red and green mix to yellow, all three to white. Twelve levels as text maps (checked by a solver, with a target for the fewest moves), color filters, chasms, fixed and own pieces, undo, level select with progress on the memory card. Light beams with additive transparency, tinted sprites, particles, calm music and sounds. Uses ps1lib (graphics, controller, menus, sound, music, memory card)."
+  },
+  "psyq-rhythm": {
+    "name": "Rhythm game (2D)",
+    "description": "PULSAR: A radio telescope catches signals from the depths, and you have to decode them in time with the beat. Notes fly in on four lanes from the distance and are hit when they reach the target. The game's clock is the music itself: ps1lib reads the position of the XA track on the disc, so notes and music stay exactly together even over minutes. Three songs with three difficulties each (LEICHT, NORMAL, SCHWER), long notes to hold, ratings from PERFEKT to DANEBEN, combo and multiplier, signal meter, adjustable note speed and offset, offset measurement with a click track, grades S to D and records on the memory card. A pseudo-3D lane with a vanishing point, a pulsing star, a star flight and light rings on the beat. Music, charts and graphics are generated by scripts. Uses ps1lib (graphics, controller, menus, sound, music, memory card)."
+  },
+  "psyq-rpg": {
+    "name": "Top-down RPG",
+    "description": "A small adventure seen from above: a scrolling tilemap from text maps, a hero with a sword, slimes with simple AI, villagers with dialogues and story flags, chests, a map change into a mine, a hearts display and a save on the memory card. Graphics, music and sounds are included in the project. Uses the helper library ps1lib (graphics, controller, menus, sound, music, memory card)."
+  },
+  "psyq-shmup": {
+    "name": "Shoot 'em up (2D)",
+    "description": "NORDWIND: A swarm of machines has descended on the north. With the fighter “Möwe” (gull) you fly along the coast, through the fjord and on to the fortress. Vertically scrolling ground as a text map with automatic coastlines (dual grid), attack waves as a table, guns, tanks and cruisers on the ground, bullet patterns (aimed, fan, ring, spiral, curtain), weapon levels with homing missiles, focus and bombs, three bosses made of several parts with phases. Shadows, clouds, additive explosions, screen shake, a medal chain, extra lives and a high score table with names on the memory card. Music for stage and boss and sounds are included. Uses ps1lib (graphics, controller, menus, sound, music, memory card)."
+  },
+  "psyq-slash": {
+    "name": "Hack 'n' slash (3D)",
+    "description": "MORGENGRAUEN: Nebelfurt on a cursed night. Wendel, the night watchman, sets out with halberd and lantern from the harbour through the old town up to the cathedral to ring the great bell at dawn. Third-person action: camera with lock-on and collision, combo chain, heavy strike and spin attack, dodge roll, blocking with parry and finishing blow, stamina, hit stop, blade trail and burning lamp oil. The Banished, hounds, bats and bog spawn that wind up clearly, two bosses with an arena (the Butcher of the fish market and the gargoyle from the cathedral roof), wells as resting places with memory card. Three areas as level assets with sectors and PVS, moonlight, lanterns and lit windows baked into the corners, fog. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, level, bones, HUD, sound, music, memory card)."
+  },
+  "psyq-sneak": {
+    "name": "Stealth game (3D)",
+    "description": "KATZENSPRUNG: Autumn 1928, the villa of Consul Kaspar Brack by the lake. Ida Fink, once “the Cat” of Circus Fink, takes back her grandmother's painting: through the park, through the villa, up into the gallery and away over the roofs. Angled camera from above, turnable in quarter steps; walls between the camera and Ida turn transparent. Guards walk rounds of waypoints with waiting times and view directions; their view cones lie on the floor and end at walls. How far a guard sees depends on the light Ida stands in and on whether she crouches or runs. Suspicion fills slowly (“?”), then alarm (“!”), searching, whistle and bell. Guards go by breadth-first search to noises, to lamps that were switched off and to knocked-out colleagues. Gravel and creaking floorboards are loud, carpet is quiet, pebbles distract, a ring on the floor shows how far a noise carries. Hiding places in cupboards and bushes, ether from behind, lockpicking as a timing game, a safe with a combination lock, light switches and a fuse box, a guard dog that smells, a servant who rings the bell, and Chief Constable Kroll with a flashlight. Three levels as text maps; when loading they become floors, walls, hedges and walls in tiles with a texture atlas and baked light that only changes color when switched. Grandfather clocks save the game, a rating per level, memory card. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, bones, HUD, sound, music, memory card)."
+  },
+  "psyq-story": {
+    "name": "Game on two discs (picture story)",
+    "description": "LEUCHTFEUER: A picture story about a lighthouse keeper, a storm and a small boat, split over two discs. Chapter 1 is on disc 1, chapter 2 on disc 2, the title image and title music on both. Shows how a game on several discs is built: the project setting “Number of discs”, assets with “On disc”, a “Please insert disc 2” screen that recognizes the disc by its name (disc_poll), and starting from disc 2 directly at chapter 2 (disc_number). Images are loaded from the disc with disc_load, every chapter has its own music (XA). The lighthouse's beam, stars, rain, lightning and thunder, glitter on the water and gulls as effects over the pictures. In the IDE's emulator you change the disc with Build › Change disc. Images and music are generated by scripts. Uses ps1lib (graphics, controller, menus, sound, music, CD)."
+  },
+  "psyq-strategy": {
+    "name": "Turn-based strategy (3D)",
+    "description": "ZINNFELD: Blue against red on a game board with painted 3D figures. Infantry, archers, cavalry, cannons and the general move turn by turn over meadows, forests, hills, villages and bridges. The board is built at runtime as a mesh from text maps with height levels; movement range by Dijkstra, damage with terrain, height and weapon advantage, counterattack and preview, enemy AI with guards, a rotating camera, danger zone, three battles with progress on the memory card. Music and sounds are included. Uses ps1lib (graphics, controller, 3D, HUD, menus, sound, music, memory card)."
+  }
+}

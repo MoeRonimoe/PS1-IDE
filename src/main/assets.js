@@ -9,6 +9,7 @@ const { encodeTim, readTimHeader, halfwordsFor, tpageSpan, rectsOverlap, vramWar
 const media = require('./convert/media');
 const objconv = require('./convert/obj');
 const levelconv = require('./convert/level');
+const { tr, trMark } = require('./i18n');
 
 const CONVERTER_VERSION = 1;
 // bump per type when its converter output changes (xa 2: interleaved sectors)
@@ -21,13 +22,13 @@ const MODEL_EXT = ['.obj'];
 
 /** Asset types. `passthrough` = source extension that is already in the target format. */
 const TYPES = {
-  tim: { label: 'Bild → TIM', ext: 'tim', inputs: [...IMAGE_EXT, '.tim'], passthrough: '.tim', embed: true, disc: false },
-  vag: { label: 'Soundeffekt → VAG', ext: 'vag', inputs: [...AUDIO_EXT, '.vag'], passthrough: '.vag', embed: true, disc: false },
-  xa: { label: 'Musik → XA', ext: 'xa', inputs: [...AUDIO_EXT, '.xa'], passthrough: '.xa', embed: false, disc: true, discOnly: true },
-  str: { label: 'Video → STR', ext: 'str', inputs: [...VIDEO_EXT, '.str'], passthrough: '.str', embed: false, disc: true, discOnly: true },
-  mesh: { label: '3D-Modell (OBJ) → PSM', ext: 'psm', inputs: [...MODEL_EXT, '.psm'], passthrough: '.psm', embed: true, disc: false },
-  level: { label: 'Level (OBJ mit Sektoren) → LVL', ext: 'lvl', inputs: [...MODEL_EXT, '.lvl'], passthrough: '.lvl', embed: true, disc: false },
-  raw: { label: 'Binärdatei', ext: null, inputs: [], passthrough: '*', embed: true, disc: false },
+  tim: { label: trMark('Bild → TIM'), ext: 'tim', inputs: [...IMAGE_EXT, '.tim'], passthrough: '.tim', embed: true, disc: false },
+  vag: { label: trMark('Soundeffekt → VAG'), ext: 'vag', inputs: [...AUDIO_EXT, '.vag'], passthrough: '.vag', embed: true, disc: false },
+  xa: { label: trMark('Musik → XA'), ext: 'xa', inputs: [...AUDIO_EXT, '.xa'], passthrough: '.xa', embed: false, disc: true, discOnly: true },
+  str: { label: trMark('Video → STR'), ext: 'str', inputs: [...VIDEO_EXT, '.str'], passthrough: '.str', embed: false, disc: true, discOnly: true },
+  mesh: { label: trMark('3D-Modell (OBJ) → PSM'), ext: 'psm', inputs: [...MODEL_EXT, '.psm'], passthrough: '.psm', embed: true, disc: false },
+  level: { label: trMark('Level (OBJ mit Sektoren) → LVL'), ext: 'lvl', inputs: [...MODEL_EXT, '.lvl'], passthrough: '.lvl', embed: true, disc: false },
+  raw: { label: trMark('Binärdatei'), ext: null, inputs: [], passthrough: '*', embed: true, disc: false },
 };
 
 const DEFAULT_OPTIONS = {
@@ -122,7 +123,7 @@ async function decodeImage(file, fallbackDecoder) {
     }
   }
   if (fallbackDecoder) return fallbackDecoder(file);
-  throw new Error(`${path.basename(file)}: Nur PNG wird ohne die IDE-Oberfläche unterstützt.`);
+  throw new Error(tr('{path}: Nur PNG wird ohne die IDE-Oberfläche unterstützt.', { path: path.basename(file) }));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -170,7 +171,7 @@ function allocateVram(items, fixed) {
         }
       }
     }
-    if (!pos) throw new Error(`Kein Platz im VRAM für ${it.asset.id} (${it.width}×${it.height}, ${it.bpp} bpp).`);
+    if (!pos) throw new Error(tr('Kein Platz im VRAM für {id} ({width}×{height}, {bpp} bpp).', { id: it.asset.id, width: it.width, height: it.height, bpp: it.bpp }));
     used.push([pos[0], pos[1], hw, it.height]);
     let clut = null;
     if (it.bpp !== 16) {
@@ -186,7 +187,7 @@ function allocateVram(items, fixed) {
           }
         }
       }
-      if (!clut) throw new Error(`Kein Platz im VRAM für die CLUT von ${it.asset.id}.`);
+      if (!clut) throw new Error(tr('Kein Platz im VRAM für die CLUT von {id}.', { id: it.asset.id }));
       used.push([clut[0], clut[1], cw, 1]);
     }
     result.set(it.asset.id, { x: pos[0], y: pos[1], clutX: clut ? clut[0] : 0, clutY: clut ? clut[1] : 0 });
@@ -248,7 +249,7 @@ async function convertMesh(project, asset, options, out, ctx) {
   let texture = null;
   if (options.texture) {
     const t = config.assets.find((a) => a.id === options.texture);
-    if (!t || t.type !== 'tim') throw new Error(`Textur „${options.texture}“ ist kein Bild-Asset (TIM) dieses Projekts.`);
+    if (!t || t.type !== 'tim') throw new Error(tr('Textur „{texture}“ ist kein Bild-Asset (TIM) dieses Projekts.', { texture: options.texture }));
     const file = path.join(dir, t.source);
     if (isPassthrough(t)) {
       const meta = timMetaFromFile(await fsp.readFile(file));
@@ -276,7 +277,7 @@ async function convertLevel(project, asset, options, out, ctx) {
   let texture = null;
   if (options.texture) {
     const t = config.assets.find((a) => a.id === options.texture);
-    if (!t || t.type !== 'tim') throw new Error(`Textur „${options.texture}“ ist kein Bild-Asset (TIM) dieses Projekts.`);
+    if (!t || t.type !== 'tim') throw new Error(tr('Textur „{texture}“ ist kein Bild-Asset (TIM) dieses Projekts.', { texture: options.texture }));
     const file = path.join(dir, t.source);
     if (isPassthrough(t)) {
       const meta = timMetaFromFile(await fsp.readFile(file));
@@ -324,7 +325,7 @@ async function processAssets(project, ctx = {}) {
   for (const asset of config.assets) {
     if (asset.type !== 'tim') continue;
     const src = path.join(dir, asset.source);
-    if (!fs.existsSync(src)) throw new Error(`Asset-Quelle fehlt: ${asset.source}`);
+    if (!fs.existsSync(src)) throw new Error(tr('Asset-Quelle fehlt: {source}', { source: asset.source }));
     if (isPassthrough(asset)) {
       const h = readTimHeader(await fsp.readFile(src));
       fixed.push(h.rect);
@@ -357,11 +358,11 @@ async function processAssets(project, ctx = {}) {
   // 2) convert
   const results = [];
   for (const asset of config.assets) {
-    if (ctx.signal && ctx.signal.aborted) throw new Error('Abgebrochen');
+    if (ctx.signal && ctx.signal.aborted) throw new Error(tr('Abgebrochen'));
     const type = TYPES[asset.type];
     if (!type) throw new Error(`Asset ${asset.id}: unbekannter Typ ${asset.type}`);
     const src = path.join(dir, asset.source);
-    if (!fs.existsSync(src)) throw new Error(`Asset-Quelle fehlt: ${asset.source}`);
+    if (!fs.existsSync(src)) throw new Error(tr('Asset-Quelle fehlt: {source}', { source: asset.source }));
     const out = outputPath(dir, asset);
     const stamp = srcStamp(src);
     let options = { ...DEFAULT_OPTIONS[asset.type], ...asset.options };
@@ -387,27 +388,27 @@ async function processAssets(project, ctx = {}) {
       continue;
     }
 
-    log(`  Konvertiere ${asset.source} → ${path.basename(out)}\n`);
+    log('  ' + tr('Konvertiere {source} → {target}', { source: asset.source, target: path.basename(out) }) + '\n');
     let meta = { key, source: stamp };
     if (asset.type === 'tim') {
       const img = timInfo.get(asset.id + ':img') || (await decodeImage(src, ctx.decodeImage));
       const { buffer, info } = encodeTim(img, options);
       await fsp.writeFile(out, buffer);
       meta = { ...meta, ...info };
-      for (const w of info.warnings) log(`  Warnung (${asset.id}): ${w}\n`);
+      for (const w of info.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
     } else if (asset.type === 'mesh') {
       const info = await convertMesh(project, asset, options, out, ctx);
       meta = { ...meta, ...info };
-      for (const w of info.warnings) log(`  Warnung (${asset.id}): ${w}\n`);
+      for (const w of info.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
     } else if (asset.type === 'level') {
       const info = await convertLevel(project, asset, options, out, ctx);
       meta = { ...meta, ...info };
-      const pvs = info.pvs ? `, PVS: im Schnitt ${info.pvs.avg} von ${info.sectors.length} Sektoren sichtbar (${info.pvs.samples} Blickpunkte)` : '';
-      log(`    ${info.sectors.length} Sektoren, ${info.faces} Flächen, ${info.floors} Boden- und ${info.walls} Wandstücke${pvs}, ${(info.ms / 1000).toFixed(1)} s\n`);
-      for (const w of info.warnings) log(`  Warnung (${asset.id}): ${w}\n`);
+      const pvs = info.pvs ? tr(', PVS: im Schnitt {avg} von {n} Sektoren sichtbar ({samples} Blickpunkte)', { avg: info.pvs.avg, n: info.sectors.length, samples: info.pvs.samples }) : '';
+      log('    ' + tr('{n} Sektoren, {faces} Flächen, {floors} Boden- und {walls} Wandstücke{pvs}, {seconds} s', { n: info.sectors.length, faces: info.faces, floors: info.floors, walls: info.walls, pvs, seconds: (info.ms / 1000).toFixed(1) }) + '\n');
+      for (const w of info.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
     } else {
       const exe = ctx.tools && ctx.tools.psxavenc;
-      if (!exe) throw new Error(`Für ${asset.source} wird psxavenc benötigt. Installiere es unter „Toolchain“.`);
+      if (!exe) throw new Error(tr('Für {source} wird psxavenc benötigt. Installiere es unter „Toolchain“.', { source: asset.source }));
       const opts = { log: (t) => log('    ' + t), signal: ctx.signal };
       if (asset.type === 'vag') meta = { ...meta, ...(await media.convertVag(exe, src, out, options, opts)) };
       else if (asset.type === 'xa') meta = { ...meta, ...(await media.convertXa(exe, src, out, options, opts)) };

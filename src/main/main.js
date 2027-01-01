@@ -20,10 +20,13 @@ const { readLevel } = require('./convert/level');
 const { indexPsyq } = require('./psyqindex');
 const { Updater } = require('./updater');
 const { walk, exists, toPosix } = require('./util');
+const i18n = require('./i18n');
+const { tr } = i18n;
 
 const ROOT = path.join(__dirname, '..', '..');
 const RESOURCES = app.isPackaged ? path.join(process.resourcesPath, 'resources') : path.join(ROOT, 'resources');
 const RENDERER_DIR = path.join(ROOT, 'dist', 'renderer');
+i18n.setDir(path.join(RESOURCES, 'i18n'));
 
 // The UI is served from app://ide/ instead of file:// so that ES modules, web workers (Monaco)
 // and a strict Content-Security-Policy ('self') work as in a normal web page.
@@ -71,7 +74,7 @@ function sdkIncludeDir(sdk) {
 }
 
 function requireProject() {
-  if (!current) throw new Error('Es ist kein Projekt geöffnet.');
+  if (!current) throw new Error(tr('Es ist kein Projekt geöffnet.'));
   return current;
 }
 
@@ -79,14 +82,14 @@ function requireProject() {
 function inProject(rel) {
   const p = requireProject();
   const abs = path.resolve(p.dir, rel);
-  if (abs !== p.dir && !abs.startsWith(p.dir + path.sep)) throw new Error(`Pfad liegt außerhalb des Projekts: ${rel}`);
+  if (abs !== p.dir && !abs.startsWith(p.dir + path.sep)) throw new Error(tr('Pfad liegt außerhalb des Projekts: {path}', { path: rel }));
   return abs;
 }
 
 function requireBlender() {
   const r = toolchain.resolve('blender');
   if (r.found) return r.path;
-  const err = new Error('Blender wurde nicht gefunden. Gib unter Ansicht › Toolchain den Pfad zu blender.exe an.');
+  const err = new Error(tr('Blender wurde nicht gefunden. Gib unter Ansicht › Toolchain den Pfad zu blender.exe an.'));
   err.code = 'TOOLCHAIN_MISSING';
   throw err;
 }
@@ -98,7 +101,7 @@ function projectInfo() {
 
 async function decodeWithNativeImage(file) {
   const img = nativeImage.createFromPath(file);
-  if (img.isEmpty()) throw new Error(`Bild kann nicht gelesen werden: ${path.basename(file)}`);
+  if (img.isEmpty()) throw new Error(tr('Bild kann nicht gelesen werden: {file}', { file: path.basename(file) }));
   const { width, height } = img.getSize(1);
   const bgra = img.toBitmap({ scaleFactor: 1 });
   const rgba = new Uint8Array(width * height * 4);
@@ -172,8 +175,14 @@ const handlers = {
   'settings:get': () => settings.data,
   'settings:set': (key, value) => {
     settings.set(key, value);
+    if (key === 'language') {
+      applyLanguage();
+      buildMenu();
+    }
     return settings.data;
   },
+  // languages of the IDE and the one in use (the renderer reloads itself after a change)
+  'i18n:languages': () => ({ current: i18n.language(), setting: settings.get('language') || 'auto', languages: i18n.LANGUAGES }),
 
   // ---- toolchain
   'toolchain:status': () => toolchain.status(),
@@ -185,9 +194,9 @@ const handlers = {
   'toolchain:installArchive': async (id) => {
     const def = toolchain.def(id);
     const r = await dialog.showOpenDialog(win, {
-      title: `${def.name}: Archiv auswählen`,
+      title: tr('{name}: Archiv auswählen', { name: def.name }),
       properties: ['openFile'],
-      filters: [{ name: 'ZIP-Archiv', extensions: ['zip'] }],
+      filters: [{ name: tr('ZIP-Archiv'), extensions: ['zip'] }],
     });
     if (r.canceled || !r.filePaths[0]) return null;
     const onProgress = (p) => send('toolchain:progress', { id, ...p });
@@ -197,9 +206,9 @@ const handlers = {
       if (err.code !== 'UNKNOWN_ARCHIVE') throw err;
       const answer = await dialog.showMessageBox(win, {
         type: 'warning',
-        message: 'Unbekanntes Archiv',
-        detail: `${err.message}\n\nDas kann eine andere Version sein. Die IDE prüft nach dem Entpacken, ob ${def.marker} enthalten ist. Trotzdem installieren?`,
-        buttons: ['Installieren', 'Abbrechen'],
+        message: tr('Unbekanntes Archiv'),
+        detail: `${err.message}\n\n${tr('Das kann eine andere Version sein. Die IDE prüft nach dem Entpacken, ob {marker} enthalten ist. Trotzdem installieren?', { marker: def.marker })}`,
+        buttons: [tr('Installieren'), tr('Abbrechen')],
         defaultId: 1,
         cancelId: 1,
       });
@@ -208,13 +217,13 @@ const handlers = {
     }
   },
   'toolchain:exportOffline': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Ordner für das Offline-Paket', properties: ['openDirectory', 'createDirectory'] });
+    const r = await dialog.showOpenDialog(win, { title: tr('Ordner für das Offline-Paket'), properties: ['openDirectory', 'createDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
     const manifest = await toolchain.exportOffline(r.filePaths[0]);
     return { dir: r.filePaths[0], ...manifest };
   },
   'toolchain:importOffline': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Offline-Paket (Ordner) auswählen', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(win, { title: tr('Offline-Paket (Ordner) auswählen'), properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
     return toolchain.importOffline(r.filePaths[0], { onProgress: (p) => send('toolchain:progress', p) });
   },
@@ -227,7 +236,7 @@ const handlers = {
     const def = toolchain.def(id);
     const isFile = def.marker.includes('.') && id !== 'psyq' && id !== 'gcc';
     const r = await dialog.showOpenDialog(win, {
-      title: `${def.name}: Ordner oder Programm auswählen`,
+      title: tr('{name}: Ordner oder Programm auswählen', { name: def.name }),
       properties: isFile ? ['openFile'] : ['openDirectory'],
       filters: isFile ? [{ name: def.marker, extensions: [path.extname(def.marker).slice(1) || '*'] }] : undefined,
     });
@@ -237,7 +246,8 @@ const handlers = {
 
   // ---- projects
   'project:current': () => projectInfo(),
-  'project:templates': () => projectLib.listTemplates(RESOURCES),
+  'project:templates': async () =>
+    (await projectLib.listTemplates(RESOURCES)).map((t) => i18n.localize('templates', t.id, t, ['name', 'description'])),
   'project:recent': async () => {
     const list = settings.get('recentProjects') || [];
     const out = [];
@@ -252,9 +262,9 @@ const handlers = {
     let file = target;
     if (!file) {
       const r = await dialog.showOpenDialog(win, {
-        title: 'Projekt öffnen',
+        title: tr('Projekt öffnen'),
         properties: ['openFile'],
-        filters: [{ name: 'PS1-IDE-Projekt', extensions: ['json'] }],
+        filters: [{ name: tr('PS1-IDE-Projekt'), extensions: ['json'] }],
       });
       if (r.canceled || !r.filePaths[0]) return null;
       file = r.filePaths[0];
@@ -262,7 +272,7 @@ const handlers = {
     return setProject(await projectLib.loadProject(file));
   },
   'project:openFolder': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Ordner als Projekt öffnen', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(win, { title: tr('Ordner als Projekt öffnen'), properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
     return setProject(await projectLib.initProjectInFolder(r.filePaths[0]));
   },
@@ -301,12 +311,12 @@ const handlers = {
     const target = path.resolve(abs);
     const sdks = ['psyq', 'psn00bsdk'].map((id) => toolchain.resolve(id)).filter((r) => r.found).map((r) => r.path);
     const allowed = [current && current.dir, ...sdks, RESOURCES].filter(Boolean).map((d) => path.resolve(d));
-    if (!allowed.some((d) => target === d || target.startsWith(d + path.sep))) throw new Error('Zugriff verweigert.');
+    if (!allowed.some((d) => target === d || target.startsWith(d + path.sep))) throw new Error(tr('Zugriff verweigert.'));
     return fsp.readFile(target, 'utf8');
   },
   'fs:create': async (rel, isDir) => {
     const abs = inProject(rel);
-    if (await exists(abs)) throw new Error(`${rel} existiert bereits.`);
+    if (await exists(abs)) throw new Error(tr('{path} existiert bereits.', { path: rel }));
     if (isDir) await fsp.mkdir(abs, { recursive: true });
     else {
       await fsp.mkdir(path.dirname(abs), { recursive: true });
@@ -316,7 +326,7 @@ const handlers = {
   },
   'fs:rename': async (from, to) => {
     const dst = inProject(to);
-    if (await exists(dst)) throw new Error(`${to} existiert bereits.`);
+    if (await exists(dst)) throw new Error(tr('{path} existiert bereits.', { path: to }));
     await fsp.mkdir(path.dirname(dst), { recursive: true });
     await fsp.rename(inProject(from), dst);
     return true;
@@ -327,37 +337,37 @@ const handlers = {
   },
   'fs:reveal': (rel) => shell.showItemInFolder(inProject(rel || '.')),
   'shell:openExternal': (url) => {
-    if (!/^https:\/\//.test(url)) throw new Error('Nur https-Links werden geöffnet.');
+    if (!/^https:\/\//.test(url)) throw new Error(tr('Nur https-Links werden geöffnet.'));
     return shell.openExternal(url);
   },
 
   // ---- dialogs
   'dialog:pickFolder': async (title) => {
-    const r = await dialog.showOpenDialog(win, { title: title || 'Ordner wählen', properties: ['openDirectory', 'createDirectory'] });
+    const r = await dialog.showOpenDialog(win, { title: title || tr('Ordner wählen'), properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   },
   'dialog:pickFiles': async (title, kind) => {
     const filters = {
       assets: [
-        { name: 'Alle unterstützten', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim', 'wav', 'mp3', 'ogg', 'flac', 'vag', 'xa', 'mp4', 'avi', 'mkv', 'mov', 'webm', 'str', 'obj', 'psm'] },
-        { name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim'] },
-        { name: 'Audio', extensions: ['wav', 'mp3', 'ogg', 'flac', 'vag', 'xa'] },
-        { name: 'Video', extensions: ['mp4', 'avi', 'mkv', 'mov', 'webm', 'str'] },
-        { name: '3D-Modelle', extensions: ['obj', 'psm'] },
-        { name: 'Alle Dateien', extensions: ['*'] },
+        { name: tr('Alle unterstützten'), extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim', 'wav', 'mp3', 'ogg', 'flac', 'vag', 'xa', 'mp4', 'avi', 'mkv', 'mov', 'webm', 'str', 'obj', 'psm'] },
+        { name: tr('Bilder'), extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim'] },
+        { name: tr('Audio'), extensions: ['wav', 'mp3', 'ogg', 'flac', 'vag', 'xa'] },
+        { name: tr('Video'), extensions: ['mp4', 'avi', 'mkv', 'mov', 'webm', 'str'] },
+        { name: tr('3D-Modelle'), extensions: ['obj', 'psm'] },
+        { name: tr('Alle Dateien'), extensions: ['*'] },
       ],
-    }[kind] || [{ name: 'Alle Dateien', extensions: ['*'] }];
-    const r = await dialog.showOpenDialog(win, { title: title || 'Dateien wählen', properties: ['openFile', 'multiSelections'], filters });
+    }[kind] || [{ name: tr('Alle Dateien'), extensions: ['*'] }];
+    const r = await dialog.showOpenDialog(win, { title: title || tr('Dateien wählen'), properties: ['openFile', 'multiSelections'], filters });
     return r.canceled ? [] : r.filePaths;
   },
   'dialog:confirm': async (message, detail, buttons) => {
-    const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || ['OK', 'Abbrechen'], defaultId: 0, cancelId: (buttons || []).length - 1 || 1 });
+    const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || [tr('OK'), tr('Abbrechen')], defaultId: 0, cancelId: (buttons || []).length - 1 || 1 });
     return r.response;
   },
 
   // ---- assets
   'assets:types': () =>
-    Object.fromEntries(Object.entries(assetsLib.TYPES).map(([k, t]) => [k, { label: t.label, inputs: t.inputs, ext: t.ext, embed: t.embed, disc: t.disc, discOnly: Boolean(t.discOnly) }])),
+    Object.fromEntries(Object.entries(assetsLib.TYPES).map(([k, t]) => [k, { label: tr(t.label), inputs: t.inputs, ext: t.ext, embed: t.embed, disc: t.disc, discOnly: Boolean(t.discOnly) }])),
   'assets:defaults': () => assetsLib.DEFAULT_OPTIONS,
   'assets:import': async (files) => {
     const p = requireProject();
@@ -387,10 +397,10 @@ const handlers = {
   'assets:update': async (asset) => {
     const p = requireProject();
     const i = p.config.assets.findIndex((a) => a.id === asset.originalId || a.id === asset.id);
-    if (i < 0) throw new Error(`Asset ${asset.id} nicht gefunden.`);
+    if (i < 0) throw new Error(tr('Asset {id} nicht gefunden.', { id: asset.id }));
     const clean = { ...asset };
     delete clean.originalId;
-    if (clean.id !== p.config.assets[i].id && p.config.assets.some((a) => a.id === clean.id)) throw new Error(`Die ID „${clean.id}“ ist schon vergeben.`);
+    if (clean.id !== p.config.assets[i].id && p.config.assets.some((a) => a.id === clean.id)) throw new Error(tr('Die ID „{id}“ ist schon vergeben.', { id: clean.id }));
     p.config.assets[i] = clean;
     return saveConfig(p.config);
   },
@@ -413,7 +423,7 @@ const handlers = {
   'blender:export': async (opts = {}) => {
     const p = requireProject();
     const exe = requireBlender();
-    if (buildAbort) throw new Error('Es läuft bereits ein Build.');
+    if (buildAbort) throw new Error(tr('Es läuft bereits ein Build.'));
     buildAbort = new AbortController();
     send('build:state', { running: true });
     try {
@@ -437,7 +447,7 @@ const handlers = {
   'assets:preview': async (id) => {
     const p = requireProject();
     const asset = p.config.assets.find((a) => a.id === id);
-    if (!asset) throw new Error(`Asset ${id} nicht gefunden.`);
+    if (!asset) throw new Error(tr('Asset {id} nicht gefunden.', { id }));
     const meta = await assetsLib.readMeta(p.dir, asset);
     const src = path.join(p.dir, asset.source);
     const out = { meta, sourceExists: await exists(src), output: null, source: null };
@@ -483,7 +493,7 @@ const handlers = {
           const lv = readLevel(await fsp.readFile(file));
           const names = (meta && meta.sectors) || [];
           out.level = {
-            sectors: lv.sectors.map((s, i) => ({ name: names[i] ? names[i].name : `Sektor ${i}`, centre: s.centre, visible: s.visible, faces: s.faces })),
+            sectors: lv.sectors.map((s, i) => ({ name: names[i] ? names[i].name : tr('Sektor {n}', { n: i }), centre: s.centre, visible: s.visible, faces: s.faces })),
             floors: lv.floors.filter((f) => !(f.flags & 1)).map((f) => ({ v: f.v, s: f.sector })),
             walls: lv.walls.map((w) => [w.x0, w.z0, w.x1, w.z1]),
           };
@@ -509,7 +519,7 @@ const handlers = {
   },
   'build:run': async (opts = {}) => {
     const p = requireProject();
-    if (buildAbort) throw new Error('Es läuft bereits ein Build.');
+    if (buildAbort) throw new Error(tr('Es läuft bereits ein Build.'));
     buildAbort = new AbortController();
     send('build:state', { running: true });
     if (debugSession.active) await debugSession.stop();
@@ -517,7 +527,7 @@ const handlers = {
       // the emulator keeps the disc image open; F5 restarts it after the build anyway
       runner.stop();
       send('emu:state', { running: false });
-      send('build:log', 'Der laufende Emulator wurde beendet, damit das CD-Image neu geschrieben werden kann.\n');
+      send('build:log', tr('Der laufende Emulator wurde beendet, damit das CD-Image neu geschrieben werden kann.') + '\n');
     }
     try {
       const res = await builder.build(p, {
@@ -529,7 +539,7 @@ const handlers = {
       });
       return { ok: res.ok, outputs: res.outputs, stats: res.stats, diagnostics: res.diagnostics };
     } catch (err) {
-      send('build:log', `\nFehler: ${err.message}\n`);
+      send('build:log', `\n${tr('Fehler: {message}', { message: err.message })}\n`);
       return { ok: false, error: err.message, diagnostics: [] };
     } finally {
       buildAbort = null;
@@ -542,7 +552,7 @@ const handlers = {
   },
   'build:clean': async () => {
     await builder.clean(requireProject());
-    send('build:log', 'build/ wurde gelöscht.\n');
+    send('build:log', tr('build/ wurde gelöscht.') + '\n');
     return true;
   },
   'emu:start': async (opts = {}) => {
@@ -550,8 +560,8 @@ const handlers = {
     const p = requireProject();
     const out = builder.outputs(p, opts.buildConfig || buildConfig);
     const mode = opts.mode || p.config.run.mode || 'iso';
-    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
-    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
+    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error(tr('Kein CD-Image vorhanden. Bitte zuerst bauen.'));
+    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error(tr('Keine EXE vorhanden. Bitte zuerst bauen.'));
     // several discs: the emulator's GDB server takes the "CD wechseln" command (runner.swapDisc)
     const multi = mode === 'iso' && out.discs.length > 1;
     const r = runner.start({
@@ -571,7 +581,7 @@ const handlers = {
   // put disc n into the running emulator (multi-disc projects)
   'emu:swapDisc': async (n) => {
     await runner.swapDisc(Number(n));
-    send('emu:output', `CD ${n} eingelegt.\n`);
+    send('emu:output', tr('CD {n} eingelegt.', { n }) + '\n');
     send('emu:state', { running: true, disc: Number(n) });
     return Number(n);
   },
@@ -587,9 +597,9 @@ const handlers = {
     const p = requireProject();
     const out = builder.outputs(p, opts.buildConfig || buildConfig);
     const mode = opts.mode || p.config.run.mode || 'iso';
-    if (!fs.existsSync(out.elf)) throw new Error('Keine ELF-Datei vorhanden. Bitte zuerst bauen.');
-    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error('Kein CD-Image vorhanden. Bitte zuerst bauen.');
-    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error('Keine EXE vorhanden. Bitte zuerst bauen.');
+    if (!fs.existsSync(out.elf)) throw new Error(tr('Keine ELF-Datei vorhanden. Bitte zuerst bauen.'));
+    if (mode === 'iso' && !fs.existsSync(out.cue)) throw new Error(tr('Kein CD-Image vorhanden. Bitte zuerst bauen.'));
+    if (mode === 'exe' && !fs.existsSync(out.exe)) throw new Error(tr('Keine EXE vorhanden. Bitte zuerst bauen.'));
     send('emu:state', { running: true, disc: mode === 'iso' && out.discs.length > 1 ? 1 : 0 });
     try {
       const r = await debugSession.start({
@@ -630,7 +640,7 @@ const handlers = {
   'update:install': async () => {
     const log = (t) => send('update:log', t);
     const res = await updater.install({ log });
-    log('Die IDE startet neu …\n');
+    log(tr('Die IDE startet neu …') + '\n');
     runner.stop();
     if (watcher) watcher.close();
     settings.save();
@@ -651,7 +661,7 @@ const handlers = {
     for (const f of files) {
       // psyq*.json / psn00b*.json: the SDK the code is written for (a snippet may name its own)
       const sdk = /^psn00b/i.test(f) ? 'psn00bsdk' : 'psyq';
-      for (const s of JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'))) out.push({ sdk, ...s });
+      for (const s of JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'))) out.push(i18n.localize('snippets', s.id, { sdk, ...s }, ['label', 'description', 'category']));
     }
     return out;
   },
@@ -659,6 +669,17 @@ const handlers = {
 
 for (const [channel, fn] of Object.entries(handlers)) {
   ipcMain.handle(channel, async (_e, ...args) => fn(...args));
+}
+
+// the renderer's texts, synchronously before its scripts run (preload.js)
+ipcMain.on('i18n:catalog', (e) => {
+  e.returnValue = { lang: i18n.language(), languages: i18n.LANGUAGES, ui: i18n.catalog('ui'), ps1lib: i18n.catalog('ps1lib') };
+});
+
+/** Language from the settings ('auto': the system's preferred languages). */
+function applyLanguage() {
+  const locales = app.isReady() && app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [];
+  i18n.setLanguage(i18n.resolve(settings.get('language'), locales.length ? locales : [app.getLocale()]));
 }
 
 // --------------------------------------------------------------------------------------------
@@ -675,123 +696,123 @@ function buildMenu() {
   const discCount = hasProject ? builder.outputs(current).discs.length : 1;
   const template = [
     {
-      label: '&Datei',
+      label: tr('&Datei'),
       submenu: [
-        { label: 'Neues Projekt …', accelerator: 'CmdOrCtrl+Shift+N', click: action('newProject') },
-        { label: 'Projekt öffnen …', accelerator: 'CmdOrCtrl+O', click: action('openProject') },
-        { label: 'Ordner als Projekt öffnen …', click: action('openFolder') },
+        { label: tr('Neues Projekt …'), accelerator: 'CmdOrCtrl+Shift+N', click: action('newProject') },
+        { label: tr('Projekt öffnen …'), accelerator: 'CmdOrCtrl+O', click: action('openProject') },
+        { label: tr('Ordner als Projekt öffnen …'), click: action('openFolder') },
         {
-          label: 'Zuletzt geöffnet',
+          label: tr('Zuletzt geöffnet'),
           enabled: recent.length > 0,
           submenu: recent.map((f) => ({ label: path.dirname(f), click: action('openRecent', f) })),
         },
         { type: 'separator' },
-        { label: 'Neue Datei …', accelerator: 'CmdOrCtrl+N', enabled: hasProject, click: action('newFile') },
-        { label: 'Speichern', accelerator: 'CmdOrCtrl+S', enabled: hasProject, click: action('save') },
-        { label: 'Alles speichern', accelerator: 'CmdOrCtrl+Shift+S', enabled: hasProject, click: action('saveAll') },
-        { label: 'Datei schließen', accelerator: 'CmdOrCtrl+W', enabled: hasProject, click: action('closeTab') },
+        { label: tr('Neue Datei …'), accelerator: 'CmdOrCtrl+N', enabled: hasProject, click: action('newFile') },
+        { label: tr('Speichern'), accelerator: 'CmdOrCtrl+S', enabled: hasProject, click: action('save') },
+        { label: tr('Alles speichern'), accelerator: 'CmdOrCtrl+Shift+S', enabled: hasProject, click: action('saveAll') },
+        { label: tr('Datei schließen'), accelerator: 'CmdOrCtrl+W', enabled: hasProject, click: action('closeTab') },
         { type: 'separator' },
-        { label: 'Projekt schließen', enabled: hasProject, click: action('closeProject') },
-        { label: 'Projektordner im Explorer zeigen', enabled: hasProject, click: action('revealProject') },
+        { label: tr('Projekt schließen'), enabled: hasProject, click: action('closeProject') },
+        { label: tr('Projektordner im Explorer zeigen'), enabled: hasProject, click: action('revealProject') },
         { type: 'separator' },
-        { label: 'Beenden', role: 'quit' },
+        { label: tr('Beenden'), role: 'quit' },
       ],
     },
     {
-      label: '&Bearbeiten',
+      label: tr('&Bearbeiten'),
       submenu: [
-        { label: 'Rückgängig', accelerator: 'CmdOrCtrl+Z', registerAccelerator: false, click: action('editor', 'undo') },
-        { label: 'Wiederholen', accelerator: 'CmdOrCtrl+Y', registerAccelerator: false, click: action('editor', 'redo') },
+        { label: tr('Rückgängig'), accelerator: 'CmdOrCtrl+Z', registerAccelerator: false, click: action('editor', 'undo') },
+        { label: tr('Wiederholen'), accelerator: 'CmdOrCtrl+Y', registerAccelerator: false, click: action('editor', 'redo') },
         { type: 'separator' },
-        { role: 'cut', label: 'Ausschneiden' },
-        { role: 'copy', label: 'Kopieren' },
-        { role: 'paste', label: 'Einfügen' },
+        { role: 'cut', label: tr('Ausschneiden') },
+        { role: 'copy', label: tr('Kopieren') },
+        { role: 'paste', label: tr('Einfügen') },
         { type: 'separator' },
-        { label: 'Suchen …', accelerator: 'CmdOrCtrl+F', registerAccelerator: false, click: action('editor', 'actions.find') },
-        { label: 'Ersetzen …', accelerator: 'CmdOrCtrl+H', registerAccelerator: false, click: action('editor', 'editor.action.startFindReplaceAction') },
-        { label: 'Gehe zu Zeile …', accelerator: 'CmdOrCtrl+G', registerAccelerator: false, click: action('editor', 'editor.action.gotoLine') },
-        { label: 'Befehlspalette …', accelerator: 'F1', registerAccelerator: false, click: action('editor', 'editor.action.quickCommand') },
+        { label: tr('Suchen …'), accelerator: 'CmdOrCtrl+F', registerAccelerator: false, click: action('editor', 'actions.find') },
+        { label: tr('Ersetzen …'), accelerator: 'CmdOrCtrl+H', registerAccelerator: false, click: action('editor', 'editor.action.startFindReplaceAction') },
+        { label: tr('Gehe zu Zeile …'), accelerator: 'CmdOrCtrl+G', registerAccelerator: false, click: action('editor', 'editor.action.gotoLine') },
+        { label: tr('Befehlspalette …'), accelerator: 'F1', registerAccelerator: false, click: action('editor', 'editor.action.quickCommand') },
       ],
     },
     {
-      label: 'B&uild',
+      label: tr('B&uild'),
       submenu: [
-        { label: 'Bauen', accelerator: 'F7', enabled: hasProject, click: action('build') },
-        { label: 'Bauen && Starten', accelerator: 'F5', enabled: hasProject, click: action('buildRun') },
-        { label: 'Nur EXE starten (ohne CD, mit PCdrv)', accelerator: 'CmdOrCtrl+F5', enabled: hasProject, click: action('buildRunExe') },
-        { label: 'Emulator beenden', accelerator: 'Shift+F5', click: action('stop') },
+        { label: tr('Bauen'), accelerator: 'F7', enabled: hasProject, click: action('build') },
+        { label: tr('Bauen && Starten'), accelerator: 'F5', enabled: hasProject, click: action('buildRun') },
+        { label: tr('Nur EXE starten (ohne CD, mit PCdrv)'), accelerator: 'CmdOrCtrl+F5', enabled: hasProject, click: action('buildRunExe') },
+        { label: tr('Emulator beenden'), accelerator: 'Shift+F5', click: action('stop') },
         {
-          label: 'CD wechseln',
+          label: tr('CD wechseln'),
           enabled: discCount > 1,
-          submenu: Array.from({ length: Math.max(1, discCount) }, (_, i) => ({ label: `CD ${i + 1} einlegen`, click: action('swapDisc', i + 1) })),
+          submenu: Array.from({ length: Math.max(1, discCount) }, (_, i) => ({ label: tr('CD {n} einlegen', { n: i + 1 }), click: action('swapDisc', i + 1) })),
         },
-        { label: 'Build abbrechen', accelerator: 'CmdOrCtrl+Pause', click: action('cancelBuild') },
+        { label: tr('Build abbrechen'), accelerator: 'CmdOrCtrl+Pause', click: action('cancelBuild') },
         { type: 'separator' },
-        { label: 'Bauen && Debuggen', accelerator: 'F6', enabled: hasProject, click: action('debugStart') },
+        { label: tr('Bauen && Debuggen'), accelerator: 'F6', enabled: hasProject, click: action('debugStart') },
         { type: 'separator' },
         { label: 'Debug', type: 'radio', checked: buildConfig === 'debug', click: action('setConfig', 'debug') },
         { label: 'Release', type: 'radio', checked: buildConfig === 'release', click: action('setConfig', 'release') },
         { type: 'separator' },
-        { label: 'Aufräumen (build/ löschen)', enabled: hasProject, click: action('clean') },
-        { label: 'Assets konvertieren', enabled: hasProject, click: action('convertAssets') },
+        { label: tr('Aufräumen (build/ löschen)'), enabled: hasProject, click: action('clean') },
+        { label: tr('Assets konvertieren'), enabled: hasProject, click: action('convertAssets') },
         { type: 'separator' },
         {
-          label: 'Blender-Szene',
+          label: tr('Blender-Szene'),
           enabled: hasProject,
           submenu: [
-            { label: 'Exportieren (Kamerabilder rendern)', click: action('blenderExport') },
-            { label: 'Nur Daten exportieren (ohne Rendern)', click: action('blenderExport', 'noRender') },
+            { label: tr('Exportieren (Kamerabilder rendern)'), click: action('blenderExport') },
+            { label: tr('Nur Daten exportieren (ohne Rendern)'), click: action('blenderExport', 'noRender') },
             { type: 'separator' },
-            { label: 'In Blender öffnen', click: action('blenderOpen') },
+            { label: tr('In Blender öffnen'), click: action('blenderOpen') },
           ],
         },
       ],
     },
     {
-      label: '&Debuggen',
+      label: tr('&Debuggen'),
       submenu: [
-        { label: 'Bauen && Debuggen', accelerator: 'F6', registerAccelerator: false, enabled: hasProject, click: action('debugStart') },
-        { label: 'Fortsetzen', accelerator: 'F8', click: action('debug', 'continue') },
-        { label: 'Anhalten', accelerator: 'CmdOrCtrl+F8', click: action('debug', 'pause') },
-        { label: 'Prozedurschritt (überspringen)', accelerator: 'F10', click: action('debug', 'stepOver') },
-        { label: 'Einzelschritt (hineinspringen)', accelerator: 'F11', click: action('debug', 'stepInto') },
-        { label: 'Rücksprung (herausspringen)', accelerator: 'Shift+F11', click: action('debug', 'stepOut') },
-        { label: 'Debuggen beenden', accelerator: 'Shift+F5', registerAccelerator: false, click: action('stop') },
+        { label: tr('Bauen && Debuggen'), accelerator: 'F6', registerAccelerator: false, enabled: hasProject, click: action('debugStart') },
+        { label: tr('Fortsetzen'), accelerator: 'F8', click: action('debug', 'continue') },
+        { label: tr('Anhalten'), accelerator: 'CmdOrCtrl+F8', click: action('debug', 'pause') },
+        { label: tr('Prozedurschritt (überspringen)'), accelerator: 'F10', click: action('debug', 'stepOver') },
+        { label: tr('Einzelschritt (hineinspringen)'), accelerator: 'F11', click: action('debug', 'stepInto') },
+        { label: tr('Rücksprung (herausspringen)'), accelerator: 'Shift+F11', click: action('debug', 'stepOut') },
+        { label: tr('Debuggen beenden'), accelerator: 'Shift+F5', registerAccelerator: false, click: action('stop') },
         { type: 'separator' },
-        { label: 'Haltepunkt ein/aus', accelerator: 'F9', click: action('debug', 'toggleBreakpoint') },
-        { label: 'Alle Haltepunkte entfernen', click: action('debug', 'clearBreakpoints') },
+        { label: tr('Haltepunkt ein/aus'), accelerator: 'F9', click: action('debug', 'toggleBreakpoint') },
+        { label: tr('Alle Haltepunkte entfernen'), click: action('debug', 'clearBreakpoints') },
       ],
     },
     {
-      label: '&Ansicht',
+      label: tr('&Ansicht'),
       submenu: [
-        { label: 'Explorer', accelerator: 'CmdOrCtrl+Shift+E', click: action('view', 'explorer') },
-        { label: 'Assets', accelerator: 'CmdOrCtrl+Shift+A', click: action('view', 'assets') },
-        { label: 'Snippets', accelerator: 'CmdOrCtrl+Shift+J', click: action('view', 'snippets') },
-        { label: 'VRAM-Belegung', click: action('view', 'vram') },
-        { label: 'Toolchain', click: action('view', 'toolchain') },
+        { label: tr('Explorer'), accelerator: 'CmdOrCtrl+Shift+E', click: action('view', 'explorer') },
+        { label: tr('Assets'), accelerator: 'CmdOrCtrl+Shift+A', click: action('view', 'assets') },
+        { label: tr('Snippets'), accelerator: 'CmdOrCtrl+Shift+J', click: action('view', 'snippets') },
+        { label: tr('VRAM-Belegung'), click: action('view', 'vram') },
+        { label: tr('Toolchain'), click: action('view', 'toolchain') },
         { type: 'separator' },
-        { label: 'Ausgabe-Bereich ein/aus', accelerator: 'CmdOrCtrl+J', click: action('togglePanel') },
+        { label: tr('Ausgabe-Bereich ein/aus'), accelerator: 'CmdOrCtrl+J', click: action('togglePanel') },
         { type: 'separator' },
-        { role: 'zoomIn', label: 'Vergrößern' },
-        { role: 'zoomOut', label: 'Verkleinern' },
-        { role: 'resetZoom', label: 'Originalgröße' },
+        { role: 'zoomIn', label: tr('Vergrößern') },
+        { role: 'zoomOut', label: tr('Verkleinern') },
+        { role: 'resetZoom', label: tr('Originalgröße') },
         { type: 'separator' },
-        { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
-        { role: 'reload', label: 'Neu laden' },
+        { role: 'toggleDevTools', label: tr('Entwicklerwerkzeuge') },
+        { role: 'reload', label: tr('Neu laden') },
       ],
     },
     {
-      label: '&Hilfe',
+      label: tr('&Hilfe'),
       submenu: [
-        { label: 'Willkommen', click: action('welcome') },
+        { label: tr('Willkommen'), click: action('welcome') },
         { type: 'separator' },
         { label: 'PSX-Dev-Wiki (psx-spx)', click: () => shell.openExternal('https://psx-spx.consoledev.net/') },
-        { label: 'PCSX-Redux-Dokumentation', click: () => shell.openExternal('https://pcsx-redux.consoledev.net/') },
+        { label: tr('PCSX-Redux-Dokumentation'), click: () => shell.openExternal('https://pcsx-redux.consoledev.net/') },
         { label: 'nolibgs Hello Worlds', click: () => shell.openExternal('https://github.com/ABelliqueux/nolibgs_hello_worlds') },
         { type: 'separator' },
-        { label: 'Nach Updates suchen …', click: action('checkUpdates') },
-        { label: 'Über PS1 IDE', click: action('about') },
+        { label: tr('Nach Updates suchen …'), click: action('checkUpdates') },
+        { label: tr('Über PS1 IDE'), click: action('about') },
       ],
     },
   ];
@@ -871,6 +892,7 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
   app.whenReady().then(() => {
+    applyLanguage();
     protocol.handle('app', (req) => {
       const { pathname } = new URL(req.url);
       const file = path.normalize(path.join(RENDERER_DIR, decodeURIComponent(pathname)));

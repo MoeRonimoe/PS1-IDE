@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const { spawn, spawnSync } = require('child_process');
+const { tr } = require('./i18n');
 
 class Runner {
   constructor({ toolchain, settings }) {
@@ -88,7 +89,7 @@ class Runner {
     child.stdout.on('data', forward);
     child.stderr.on('data', forward);
     child.on('error', (err) => {
-      if (opts.onOutput) opts.onOutput(`Emulator konnte nicht gestartet werden: ${err.message}\n`);
+      if (opts.onOutput) opts.onOutput(tr('Emulator konnte nicht gestartet werden: {message}', { message: err.message }) + '\n');
     });
     child.on('exit', (code) => {
       if (restore) restore();
@@ -106,14 +107,14 @@ class Runner {
    * the new disc on its next read (ps1lib disc_poll).
    */
   async swapDisc(n) {
-    if (!this.child) throw new Error('Der Emulator läuft nicht.');
-    if (!this.discs || !this.swapPort) throw new Error('Das Projekt hat nur eine CD (Projekteinstellungen › Anzahl CDs).');
+    if (!this.child) throw new Error(tr('Der Emulator läuft nicht.'));
+    if (!this.discs || !this.swapPort) throw new Error(tr('Das Projekt hat nur eine CD (Projekteinstellungen › Anzahl CDs).'));
     const d = this.discs.find((x) => x.n === n);
-    if (!d) throw new Error(`Das Projekt hat keine CD ${n}.`);
-    if (!fs.existsSync(d.cue)) throw new Error(`CD ${n} fehlt (${path.basename(d.cue)}). Bitte neu bauen.`);
+    if (!d) throw new Error(tr('Das Projekt hat keine CD {n}.', { n }));
+    if (!fs.existsSync(d.cue)) throw new Error(tr('CD {n} fehlt ({path}). Bitte neu bauen.', { n, path: path.basename(d.cue) }));
     const answer = await gdbMonitor(this.swapPort, `mountcd ${mountPath(d.cue, this.configDir)}`);
     // PCSX-Redux ends every monitor command with OK, a wrong call only shows in the text (Usage: ...)
-    if (!/OK/.test(answer) || /usage/i.test(answer)) throw new Error(`Der Emulator hat die CD nicht genommen: ${answer || 'keine Antwort'}`);
+    if (!/OK/.test(answer) || /usage/i.test(answer)) throw new Error(tr('Der Emulator hat die CD nicht genommen: {answer}', { answer: answer || tr('keine Antwort') }));
     this.disc = n;
     return n;
   }
@@ -216,7 +217,7 @@ function gdbMonitor(port, command, ms = 5000) {
       sock.destroy();
       fn(v);
     };
-    const timer = setTimeout(() => done(reject, new Error('Der GDB-Server des Emulators antwortet nicht.')), ms);
+    const timer = setTimeout(() => done(reject, new Error(tr('Der GDB-Server des Emulators antwortet nicht.'))), ms);
     sock.once('connect', () => sock.write(packet));
     sock.on('data', (d) => {
       got += d.toString('latin1');
@@ -226,7 +227,7 @@ function gdbMonitor(port, command, ms = 5000) {
       const text = [...got.matchAll(/\$O([0-9a-fA-F]+)#/g)].map((m) => Buffer.from(m[1], 'hex').toString('utf8')).join('');
       done(resolve, `${text.trim()} ${end[1]}`.trim());
     });
-    sock.once('error', (err) => done(reject, new Error(`Keine Verbindung zum GDB-Server des Emulators (${err.message}).`)));
+    sock.once('error', (err) => done(reject, new Error(tr('Keine Verbindung zum GDB-Server des Emulators ({message}).', { message: err.message }))));
   });
 }
 

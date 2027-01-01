@@ -3,26 +3,27 @@
 import { h, clear, icon } from './dom.js';
 import { api, onMain, bus, errorMessage } from './api.js';
 import { modal, toast } from './dialogs.js';
+import { tr, trn, lang } from './i18n.js';
 
 /** Result of the last check if it found something newer (for the status bar), else null. */
 export const updateInfo = { available: null };
 
 const MODE_LABEL = {
-  git: 'Git-Arbeitskopie (git pull)',
-  archive: 'Ordner ohne Git (lädt das ZIP von GitHub)',
-  packaged: 'Installierte Version',
+  git: tr('Git-Arbeitskopie (git pull)'),
+  archive: tr('Ordner ohne Git (lädt das ZIP von GitHub)'),
+  packaged: tr('Installierte Version'),
 };
 
 const short = (sha) => (sha ? sha.slice(0, 7) : '–');
 
 function fmtDate(iso) {
   if (!iso) return '';
-  return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString(lang, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function changes(res) {
-  if (!res.behind) return 'neuer Stand';
-  return res.behind === 1 ? '1 Änderung' : `${res.behind} Änderungen`;
+  if (!res.behind) return tr('neuer Stand');
+  return trn('{n} Änderung', '{n} Änderungen', res.behind);
 }
 
 function remember(res) {
@@ -36,15 +37,17 @@ export async function checkOnStart() {
     const st = await api('update:status');
     if (st.commit && (st.lastSeen !== st.commit || st.lastVersion !== st.version)) {
       if (st.lastSeen && st.lastSeen !== st.commit) {
-        const to = st.lastVersion && st.lastVersion !== st.version ? ` auf Version ${st.version}` : '';
-        toast(`PS1 IDE wurde${to} aktualisiert: ${short(st.lastSeen)} → ${short(st.commit)}`, 'success', 8000);
+        const range = { from: short(st.lastSeen), to: short(st.commit), version: st.version };
+        toast(st.lastVersion && st.lastVersion !== st.version
+          ? tr('PS1 IDE wurde auf Version {version} aktualisiert: {from} → {to}', range)
+          : tr('PS1 IDE wurde aktualisiert: {from} → {to}', range), 'success', 8000);
       }
       api('update:setOptions', { lastSeen: st.commit, lastVersion: st.version });
     }
     if (!st.checkOnStart || st.mode === 'packaged') return;
     const res = await api('update:check');
     remember(res);
-    if (!res.upToDate) toast(`Update verfügbar (${changes(res)}) – unten in der Statusleiste anklicken.`, 'info', 8000);
+    if (!res.upToDate) toast(tr('Update verfügbar ({changes}) – unten in der Statusleiste anklicken.', { changes: changes(res) }), 'info', 8000);
   } catch {
     /* offline or GitHub not reachable: next start tries again */
   }
@@ -53,14 +56,17 @@ export async function checkOnStart() {
 function renderResult(el, res) {
   clear(el);
   if (res.upToDate) {
-    el.append(h('p', { class: 'update-ok' }, icon('check', 14), ' Die IDE ist auf dem neuesten Stand.'));
+    el.append(h('p', { class: 'update-ok' }, icon('check', 14), ' ', tr('Die IDE ist auf dem neuesten Stand.')));
     if (res.reason) el.append(h('p', { class: 'muted' }, res.reason));
     return;
   }
-  const version = res.latest.version && res.latest.version !== res.current.version ? `Version ${res.latest.version} · ` : '';
-  el.append(h('p', null, h('b', null, `Neu: ${version}${short(res.latest.commit)} vom ${fmtDate(res.latest.date)}`), ` – ${changes(res)}`));
+  const latest = { version: res.latest.version, commit: short(res.latest.commit), date: fmtDate(res.latest.date) };
+  const headline = res.latest.version && res.latest.version !== res.current.version
+    ? tr('Neu: Version {version} · {commit} vom {date}', latest)
+    : tr('Neu: {commit} vom {date}', latest);
+  el.append(h('p', null, h('b', null, headline), ` – ${changes(res)}`));
   if (!res.current.commit) {
-    el.append(h('p', { class: 'muted' }, 'Der installierte Stand ist unbekannt (z. B. aus einem ZIP entpackt). Das Update installiert den neuesten Stand.'));
+    el.append(h('p', { class: 'muted' }, tr('Der installierte Stand ist unbekannt (z. B. aus einem ZIP entpackt). Das Update installiert den neuesten Stand.')));
   }
   if (res.commits.length) {
     el.append(
@@ -81,26 +87,28 @@ export async function showUpdateDialog({ resolveDirty }) {
     toast(errorMessage(err), 'error', 7000);
     return;
   }
-  const result = h('div', { class: 'update-result' }, h('p', { class: 'muted' }, h('span', { class: 'spinner' }), ' Suche nach Updates …'));
+  const result = h('div', { class: 'update-result' }, h('p', { class: 'muted' }, h('span', { class: 'spinner' }), ' ', tr('Suche nach Updates …')));
   const source = String(st.repo || '').replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '');
   const body = h('div', { class: 'update' },
     h('table', { class: 'kv' },
-      h('tr', null, h('td', null, 'Installiert'), h('td', null, `Version ${st.version} · ${short(st.commit)}${st.date ? ` vom ${fmtDate(st.date)}` : ''}`)),
-      h('tr', null, h('td', null, 'Quelle'), h('td', null, `${source || '–'} · Zweig ${st.branch}`)),
-      h('tr', null, h('td', null, 'Art'), h('td', null, MODE_LABEL[st.mode] || st.mode))),
+      h('tr', null, h('td', null, tr('Installiert')), h('td', null, st.date
+        ? tr('Version {version} · {commit} vom {date}', { version: st.version, commit: short(st.commit), date: fmtDate(st.date) })
+        : tr('Version {version} · {commit}', { version: st.version, commit: short(st.commit) }))),
+      h('tr', null, h('td', null, tr('Quelle')), h('td', null, tr('{source} · Zweig {branch}', { source: source || '–', branch: st.branch }))),
+      h('tr', null, h('td', null, tr('Art')), h('td', null, MODE_LABEL[st.mode] || st.mode))),
     result,
     h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: st.checkOnStart, onchange: (e) => api('update:setOptions', { checkOnStart: e.target.checked }) }),
-      h('span', null, 'Beim Start automatisch nach Updates suchen')));
+      h('span', null, tr('Beim Start automatisch nach Updates suchen'))));
 
   let installBtn = null;
   const closed = modal({
-    title: 'Updates',
+    title: tr('Updates'),
     body,
     width: 600,
     buttons: [
-      { label: 'Schließen', value: null },
-      { label: 'Aktualisieren & neu starten', value: 'install', primary: true },
+      { label: tr('Schließen'), value: null },
+      { label: tr('Aktualisieren & neu starten'), value: 'install', primary: true },
     ],
     onMount: (dlg) => {
       installBtn = dlg.querySelector('.modal-buttons .btn.primary');
@@ -123,12 +131,12 @@ export async function showUpdateDialog({ resolveDirty }) {
 }
 
 async function install(resolveDirty) {
-  if (!(await resolveDirty('Update'))) return;
+  if (!(await resolveDirty(tr('Vor dem Update gibt es ungespeicherte Dateien:')))) return;
   const out = h('pre', { class: 'update-log' });
   let close = null;
   modal({
-    title: 'Update wird installiert',
-    body: h('div', null, h('p', null, 'Bitte warten – die IDE startet danach von selbst neu.'), out),
+    title: tr('Update wird installiert'),
+    body: h('div', null, h('p', null, tr('Bitte warten – die IDE startet danach von selbst neu.')), out),
     buttons: [],
     width: 560,
     onMount: (_dlg, c) => (close = c),
@@ -142,6 +150,6 @@ async function install(resolveDirty) {
   } catch (err) {
     off();
     if (close) close(null);
-    toast(`Update fehlgeschlagen: ${errorMessage(err)}`, 'error', 10000);
+    toast(tr('Update fehlgeschlagen: {message}', { message: errorMessage(err) }), 'error', 10000);
   }
 }

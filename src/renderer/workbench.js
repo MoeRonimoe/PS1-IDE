@@ -3,6 +3,7 @@ import * as monaco from 'monaco-editor';
 import { h, clear, icon } from './dom.js';
 import { api, bus, state, errorMessage } from './api.js';
 import { toast, modal } from './dialogs.js';
+import { tr } from './i18n.js';
 
 self.MonacoEnvironment = {
   getWorker(_id, label) {
@@ -111,7 +112,7 @@ export function initWorkbench({ tabs: tEl, editor: eEl, page: pEl }) {
   editor.onDidChangeCursorPosition((e) => bus.emit('cursor', e.position));
   editor.addAction({
     id: 'ps1.save',
-    label: 'Speichern',
+    label: tr('Speichern'),
     keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
     run: () => saveActive(),
   });
@@ -128,7 +129,7 @@ function renderTabs() {
   for (const t of tabs) {
     const close = h('span', {
       class: 'tab-close',
-      title: 'Schließen',
+      title: tr('Schließen'),
       onclick: (e) => {
         e.stopPropagation();
         closeTab(t);
@@ -144,7 +145,7 @@ function renderTabs() {
       },
       icon(t.kind === 'file' ? 'file' : t.icon || 'home', 14),
       h('span', { class: 'tab-title' }, t.title),
-      t.readOnly ? h('span', { class: 'tab-badge' }, 'nur lesen') : null,
+      t.readOnly ? h('span', { class: 'tab-badge' }, tr('nur lesen')) : null,
       close,
     );
     tabsEl.append(el);
@@ -191,12 +192,12 @@ export async function closeTab(t = active) {
   if (!t) return;
   if (t.dirty) {
     const r = await modal({
-      title: 'Ungespeicherte Änderungen',
-      body: h('p', null, `${t.title} wurde geändert. Speichern?`),
+      title: tr('Ungespeicherte Änderungen'),
+      body: h('p', null, tr('{name} wurde geändert. Speichern?', { name: t.title })),
       buttons: [
-        { label: 'Abbrechen', value: 'cancel' },
-        { label: 'Nicht speichern', value: 'discard' },
-        { label: 'Speichern', value: 'save', primary: true },
+        { label: tr('Abbrechen'), value: 'cancel' },
+        { label: tr('Nicht speichern'), value: 'discard' },
+        { label: tr('Speichern'), value: 'save', primary: true },
       ],
     });
     if (!r || r === 'cancel') return;
@@ -277,7 +278,7 @@ export async function openFile(target, opts = {}) {
     try {
       text = outside ? await api('fs:readAbs', abs) : await api('fs:read', target);
     } catch (err) {
-      toast(`Datei kann nicht geöffnet werden: ${errorMessage(err)}`, 'error');
+      toast(tr('Datei kann nicht geöffnet werden: {message}', { message: errorMessage(err) }), 'error');
       return null;
     }
     const uri = monaco.Uri.file(abs);
@@ -325,7 +326,7 @@ async function saveTab(t) {
     if (t.rel === 'ps1project.json') bus.emit('projectFileSaved');
     return true;
   } catch (err) {
-    toast(`Speichern fehlgeschlagen: ${errorMessage(err)}`, 'error');
+    toast(tr('Speichern fehlgeschlagen: {message}', { message: errorMessage(err) }), 'error');
     return false;
   }
 }
@@ -443,7 +444,7 @@ export function focusLastFile() {
 /** Switch to the most recently used file tab and insert text there (used from pages). */
 export function insertIntoLastFile(snippetText) {
   if (!lastFile || !tabs.includes(lastFile) || lastFile.readOnly) {
-    toast('Öffne zuerst eine .c-Datei im Editor, dann noch einmal einfügen.', 'warn');
+    toast(tr('Öffne zuerst eine .c-Datei im Editor, dann noch einmal einfügen.'), 'warn');
     return false;
   }
   activate(lastFile);
@@ -453,7 +454,7 @@ export function insertIntoLastFile(snippetText) {
 /** Insert text (snippet syntax) at the cursor of the active file. */
 export function insertSnippetAtCursor(snippetText, additionalEdits = []) {
   if (!active || active.kind !== 'file' || active.readOnly) {
-    toast('Öffne zuerst eine Quelldatei, um ein Snippet einzufügen.', 'warn');
+    toast(tr('Öffne zuerst eine Quelldatei, um ein Snippet einzufügen.'), 'warn');
     return false;
   }
   editor.focus();

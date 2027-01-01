@@ -1,6 +1,7 @@
 'use strict';
 // Image <-> TIM (PlayStation texture image) conversion.
 const { TO5, pack15, medianCut, mapPixels } = require('./quantize');
+const { tr } = require('../i18n');
 
 const VRAM_W = 1024; // in 16-bit units
 const VRAM_H = 512;
@@ -35,21 +36,21 @@ function vramWarnings({ bpp, x, y, clutX, clutY, multiPage = false }, width, hei
   const w = [];
   const hw = halfwordsFor(width, bpp);
   if (x < 0 || y < 0 || x + hw > VRAM_W || y + height > VRAM_H) {
-    w.push(`Bild (${x},${y} ${hw}×${height}) liegt außerhalb des VRAM (1024×512).`);
+    w.push(tr('Bild ({x},{y} {hw}×{height}) liegt außerhalb des VRAM (1024×512).', { x, y, hw, height }));
   }
   const span = tpageSpan(bpp);
   // multiPage: the image is drawn in strips (e.g. a 320x240 background), crossing pages is intended
   if (!multiPage && (x % 64) + hw > span) {
-    w.push(`Bild überschreitet die Texture-Page horizontal (max. ${span} Halbwörter ab x=${Math.floor(x / 64) * 64}). Als Textur nur teilweise nutzbar.`);
+    w.push(tr('Bild überschreitet die Texture-Page horizontal (max. {span} Halbwörter ab x={page}). Als Textur nur teilweise nutzbar.', { span, page: Math.floor(x / 64) * 64 }));
   }
   if (!multiPage && (y % 256) + height > 256) {
-    w.push('Bild überschreitet die Texture-Page vertikal (Grenze bei y=256).');
+    w.push(tr('Bild überschreitet die Texture-Page vertikal (Grenze bei y=256).'));
   }
   if (bpp !== 16) {
     const colors = bpp === 4 ? 16 : 256;
-    if (clutX % 16 !== 0) w.push(`CLUT-X (${clutX}) muss ein Vielfaches von 16 sein.`);
-    if (clutX < 0 || clutY < 0 || clutX + colors > VRAM_W || clutY >= VRAM_H) w.push('CLUT liegt außerhalb des VRAM.');
-    if (rectsOverlap([x, y, hw, height], [clutX, clutY, colors, 1])) w.push('CLUT überlappt die Bilddaten.');
+    if (clutX % 16 !== 0) w.push(tr('CLUT-X ({clutX}) muss ein Vielfaches von 16 sein.', { clutX }));
+    if (clutX < 0 || clutY < 0 || clutX + colors > VRAM_W || clutY >= VRAM_H) w.push(tr('CLUT liegt außerhalb des VRAM.'));
+    if (rectsOverlap([x, y, hw, height], [clutX, clutY, colors, 1])) w.push(tr('CLUT überlappt die Bilddaten.'));
   }
   return w;
 }
@@ -66,7 +67,7 @@ function rectsOverlap(a, b) {
  */
 function encodeTim(img, opts = {}) {
   const bpp = Number(opts.bpp || 16);
-  if (![4, 8, 16].includes(bpp)) throw new Error(`Ungültige Farbtiefe ${opts.bpp}`);
+  if (![4, 8, 16].includes(bpp)) throw new Error(tr('Ungültige Farbtiefe {bpp}', { bpp: opts.bpp }));
   const { width, height, rgba } = img;
   const x = opts.x | 0;
   const y = opts.y | 0;
@@ -182,7 +183,7 @@ function decodeTim(buf) {
   const flags = buf.readUInt32LE(4);
   const pmode = flags & 7;
   const bpp = [4, 8, 16, 24][pmode];
-  if (!bpp || bpp === 24) throw new Error('Nur 4/8/16-bit TIMs werden unterstützt');
+  if (!bpp || bpp === 24) throw new Error(tr('Nur 4/8/16-bit TIMs werden unterstützt'));
   let pos = 8;
   let clut = null;
   let clutX = 0;

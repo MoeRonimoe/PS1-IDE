@@ -1,6 +1,7 @@
 'use strict';
 // Minimal PNG decoder/encoder (non-interlaced decode, RGBA8 encode). No dependencies besides zlib.
 const zlib = require('zlib');
+const { tr } = require('../i18n');
 
 const SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -57,10 +58,10 @@ function decodePng(buf) {
     else if (type === 'IEND') break;
   }
   if (!ihdr) throw new Error('PNG ohne IHDR');
-  if (ihdr.interlace) throw new Error('Interlaced PNG wird nicht unterstützt');
+  if (ihdr.interlace) throw new Error(tr('Interlaced PNG wird nicht unterstützt'));
   const { width, height, depth, colorType } = ihdr;
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colorType];
-  if (!channels) throw new Error(`PNG-Farbtyp ${colorType} nicht unterstützt`);
+  if (!channels) throw new Error(tr('PNG-Farbtyp {colorType} nicht unterstützt', { colorType }));
   const bitsPP = channels * depth;
   const bpp = Math.max(1, bitsPP >> 3); // bytes per complete pixel for filtering
   const stride = Math.ceil((width * bitsPP) / 8);

@@ -8,6 +8,7 @@ const path = require('path');
 const { EventEmitter } = require('events');
 const { GdbSession, miQuote } = require('./gdb');
 const { readElf, isReturnAddress } = require('./elf');
+const { tr } = require('./i18n');
 
 /** A free TCP port on localhost (so a running PCSX-Redux of the user's own is never hit). */
 function freePort() {
@@ -103,9 +104,9 @@ class Debugger extends EventEmitter {
       const r = this.runner.start({
         mode, cue, exe, projectDir, discs, gdb: true, gdbPort: port,
         onOutput: onEmuOutput,
-        onExit: () => this.end('Emulator beendet.'),
+        onExit: () => this.end(tr('Emulator beendet.')),
       });
-      if (!(await waitForPort(port, 20000))) throw new Error('Der GDB-Server des Emulators antwortet nicht.');
+      if (!(await waitForPort(port, 20000))) throw new Error(tr('Der GDB-Server des Emulators antwortet nicht.'));
       if (r.configFile) this.watchEmulator(r.configFile);
 
       const gdb = new GdbSession({ gdbPath, elf, cwd: projectDir });
@@ -156,7 +157,7 @@ class Debugger extends EventEmitter {
           gdb.send('-data-read-memory-bytes 0x80000000 4').then(() => true, () => false),
           new Promise((resolve) => setTimeout(() => resolve(false), 3000)),
         ]);
-        if (!alive && this.gdb === gdb) this.end('Emulator geschlossen.');
+        if (!alive && this.gdb === gdb) this.end(tr('Emulator geschlossen.'));
       } finally {
         checking = false;
       }
@@ -272,7 +273,7 @@ class Debugger extends EventEmitter {
   }
 
   requireStopped() {
-    if (!this.gdb || this.state !== 'stopped') throw new Error('Das Programm läuft gerade – erst anhalten.');
+    if (!this.gdb || this.state !== 'stopped') throw new Error(tr('Das Programm läuft gerade – erst anhalten.'));
   }
 
   async run(cmd) {
@@ -487,7 +488,7 @@ class Debugger extends EventEmitter {
     this.gdb = null;
     if (gdb) gdb.kill();
     this.runner.stop();
-    this.end('Debugging beendet.');
+    this.end(tr('Debugging beendet.'));
   }
 
   end(message) {

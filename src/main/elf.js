@@ -4,6 +4,7 @@
 // emulator, whose GDB server answers only once per frame.
 
 const fs = require('fs');
+const { tr } = require('./i18n');
 
 const SHT_SYMTAB = 2;
 const SHT_NOBITS = 8;
@@ -14,7 +15,7 @@ const STT_FUNC = 2;
 function readElf(file) {
   const b = fs.readFileSync(file);
   if (b.readUInt32BE(0) !== 0x7f454c46) throw new Error('Keine ELF-Datei.');
-  if (b[4] !== 1 || b[5] !== 1) throw new Error('Nur ELF32 little endian wird unterstützt.');
+  if (b[4] !== 1 || b[5] !== 1) throw new Error(tr('Nur ELF32 little endian wird unterstützt.'));
   const shoff = b.readUInt32LE(0x20);
   const shentsize = b.readUInt16LE(0x2e);
   const shnum = b.readUInt16LE(0x30);

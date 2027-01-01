@@ -4,6 +4,7 @@
 
 const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
+const { tr } = require('./i18n');
 
 // ------------------------------------------------------------------------------------------
 // MI output parser
@@ -49,7 +50,7 @@ function parseValue(s, i) {
       i = r.end;
       if (s[i] === ',') { i++; continue; }
       if (s[i] === '}') return { value: obj, end: i + 1 };
-      throw new Error(`MI: '}' erwartet bei ${i}`);
+      throw new Error(tr('MI: \'}\' erwartet bei {i}', { i }));
     }
   }
   if (c === '[') {
@@ -64,15 +65,15 @@ function parseValue(s, i) {
       i = r.end;
       if (s[i] === ',') { i++; continue; }
       if (s[i] === ']') return { value: arr, end: i + 1 };
-      throw new Error(`MI: ']' erwartet bei ${i}`);
+      throw new Error(tr('MI: \']\' erwartet bei {i}', { i }));
     }
   }
-  throw new Error(`MI: Wert erwartet bei ${i}`);
+  throw new Error(tr('MI: Wert erwartet bei {i}', { i }));
 }
 
 function parseResult(s, i) {
   const eq = s.indexOf('=', i);
-  if (eq < 0) throw new Error(`MI: '=' erwartet bei ${i}`);
+  if (eq < 0) throw new Error(tr('MI: \'=\' erwartet bei {i}', { i }));
   const name = s.slice(i, eq);
   const v = parseValue(s, eq + 1);
   return { name, value: v.value, end: v.end };
@@ -145,7 +146,7 @@ class GdbSession extends EventEmitter {
   finish(err, code) {
     if (this.state === 'exited') return;
     this.state = 'exited';
-    for (const p of this.pending.values()) p.reject(err || new Error('GDB wurde beendet.'));
+    for (const p of this.pending.values()) p.reject(err || new Error(tr('GDB wurde beendet.')));
     this.pending.clear();
     this.emit('exit', err ? -1 : code);
   }
@@ -196,7 +197,7 @@ class GdbSession extends EventEmitter {
 
   /** Send an MI command (without token); resolves with the result record's fields. */
   send(command) {
-    if (!this.child || this.state === 'exited') return Promise.reject(new Error('GDB läuft nicht.'));
+    if (!this.child || this.state === 'exited') return Promise.reject(new Error(tr('GDB läuft nicht.')));
     const token = this.token++;
     return new Promise((resolve, reject) => {
       this.pending.set(token, { resolve, reject });
@@ -209,7 +210,7 @@ class GdbSession extends EventEmitter {
    * through its commands in order, so console output belongs to the oldest pending one.
    */
   capture(cli) {
-    if (!this.child || this.state === 'exited') return Promise.reject(new Error('GDB läuft nicht.'));
+    if (!this.child || this.state === 'exited') return Promise.reject(new Error(tr('GDB läuft nicht.')));
     const token = this.token++;
     return new Promise((resolve, reject) => {
       this.pending.set(token, { resolve, reject, capture: [] });
@@ -228,7 +229,7 @@ class GdbSession extends EventEmitter {
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => {
         this.off('stopped', on);
-        reject(new Error('Zeitüberschreitung: das Programm hält nicht an.'));
+        reject(new Error(tr('Zeitüberschreitung: das Programm hält nicht an.')));
       }, ms);
       const on = (r) => {
         clearTimeout(t);

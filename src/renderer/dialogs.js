@@ -1,12 +1,13 @@
 // Modal dialogs and toast notifications.
 import { h, clear } from './dom.js';
 import { api, errorMessage } from './api.js';
+import { tr } from './i18n.js';
 
 /**
  * Show a modal. `buttons`: [{ label, value, primary, danger }]. Resolves with the clicked value
  * (or null on Escape / backdrop). `onMount(el)` may wire up form fields.
  */
-export function modal({ title, body, buttons = [{ label: 'OK', value: true, primary: true }], width = 480, onMount }) {
+export function modal({ title, body, buttons = [{ label: tr('OK'), value: true, primary: true }], width = 480, onMount }) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     let done = false;
@@ -63,18 +64,18 @@ export async function prompt(title, label, value = '') {
     title,
     body: h('label', { class: 'field' }, h('span', null, label), input),
     buttons: [
-      { label: 'Abbrechen', value: null },
-      { label: 'OK', value: () => input.value.trim() || null, primary: true },
+      { label: tr('Abbrechen'), value: null },
+      { label: tr('OK'), value: () => input.value.trim() || null, primary: true },
     ],
   });
 }
 
-export function confirm(title, message, okLabel = 'OK', danger = false) {
+export function confirm(title, message, okLabel = tr('OK'), danger = false) {
   return modal({
     title,
     body: h('p', null, message),
     buttons: [
-      { label: 'Abbrechen', value: false },
+      { label: tr('Abbrechen'), value: false },
       { label: okLabel, value: true, primary: !danger, danger },
     ],
   });
@@ -108,18 +109,18 @@ export async function newProjectDialog() {
   let sdkChoice = settings.lastProjectSdk || 'psyq';
   const sdksOf = (t) => (t.sdks && t.sdks.length ? t.sdks : [t.sdk || 'psyq']);
   const sdkFor = (t) => (sdksOf(t).includes(sdkChoice) ? sdkChoice : sdksOf(t)[0]);
-  const name = h('input', { class: 'ui-input', type: 'text', value: 'Mein Spiel' });
-  const location = h('input', { class: 'ui-input', type: 'text', value: settings.lastProjectParent || '' , placeholder: 'Ordner wählen …' });
+  const name = h('input', { class: 'ui-input', type: 'text', value: tr('Mein Spiel') });
+  const location = h('input', { class: 'ui-input', type: 'text', value: settings.lastProjectParent || '' , placeholder: tr('Ordner wählen …') });
   const browse = h('button', {
     class: 'btn',
     onclick: async () => {
-      const dir = await api('dialog:pickFolder', 'Speicherort für das Projekt');
+      const dir = await api('dialog:pickFolder', tr('Speicherort für das Projekt'));
       if (dir) location.value = dir;
     },
-  }, 'Durchsuchen …');
+  }, tr('Durchsuchen …'));
 
   let closeDialog = null;
-  const list = h('div', { class: 'tpl-list', role: 'listbox', tabindex: '0', 'aria-label': 'Vorlagen' });
+  const list = h('div', { class: 'tpl-list', role: 'listbox', tabindex: '0', 'aria-label': tr('Vorlagen') });
   const detail = h('div', { class: 'tpl-detail' });
   const select = (id, focus) => {
     chosen = id;
@@ -134,8 +135,8 @@ export async function newProjectDialog() {
     if (!t) return;
     detail.append(
       t.preview
-        ? h('img', { class: 'tpl-preview', src: t.preview, alt: `Bildschirmfoto: ${t.name}` })
-        : h('div', { class: 'tpl-preview empty' }, 'Keine Vorschau'),
+        ? h('img', { class: 'tpl-preview', src: t.preview, alt: tr('Bildschirmfoto: {name}', { name: t.name }) })
+        : h('div', { class: 'tpl-preview empty' }, tr('Keine Vorschau')),
       h('div', { class: 'tpl-title' }, t.name),
       h('div', { class: 'tpl-desc' }, t.description),
       h('div', { class: 'tpl-meta' },
@@ -143,7 +144,7 @@ export async function newProjectDialog() {
           ? h('label', { class: 'tpl-sdk-pick' }, 'SDK',
             h('select', {
               class: 'ui-input',
-              'aria-label': 'SDK für das neue Projekt',
+              'aria-label': tr('SDK für das neue Projekt'),
               onchange: (e) => { sdkChoice = e.target.value; },
             }, sdksOf(t).map((s) => h('option', { value: s, selected: s === sdkFor(t) }, SDK_LABEL[s] || s))))
           : h('span', { class: 'tpl-sdk' }, SDK_LABEL[t.sdk] || t.sdk),
@@ -175,26 +176,26 @@ export async function newProjectDialog() {
 
   for (;;) {
     const ok = await modal({
-      title: 'Neues Projekt',
+      title: tr('Neues Projekt'),
       width: 860,
       body: h(
         'div',
         { class: 'form' },
         h('div', { class: 'grid2' },
-          h('label', { class: 'field' }, h('span', null, 'Name'), name),
-          h('label', { class: 'field' }, h('span', null, 'Speicherort'), h('div', { class: 'row' }, location, browse))),
-        h('div', { class: 'field' }, h('span', null, 'Vorlage'), h('div', { class: 'tpl-picker' }, list, detail)),
+          h('label', { class: 'field' }, h('span', null, tr('Name')), name),
+          h('label', { class: 'field' }, h('span', null, tr('Speicherort')), h('div', { class: 'row' }, location, browse))),
+        h('div', { class: 'field' }, h('span', null, tr('Vorlage')), h('div', { class: 'tpl-picker' }, list, detail)),
         error,
       ),
       buttons: [
-        { label: 'Abbrechen', value: false },
-        { label: 'Projekt anlegen', value: true, primary: true },
+        { label: tr('Abbrechen'), value: false },
+        { label: tr('Projekt anlegen'), value: true, primary: true },
       ],
       onMount: (_el, close) => { closeDialog = close; },
     });
     if (!ok) return null;
     if (!name.value.trim() || !location.value.trim()) {
-      error.textContent = 'Bitte Name und Speicherort angeben.';
+      error.textContent = tr('Bitte Name und Speicherort angeben.');
       continue;
     }
     try {

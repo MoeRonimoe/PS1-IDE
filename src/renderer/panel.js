@@ -3,6 +3,7 @@ import { h, clear, icon } from './dom.js';
 import { bus, state } from './api.js';
 import { openFile, relPath, applyMarkers } from './workbench.js';
 import { debug } from './debug.js';
+import { tr, trMark } from './i18n.js';
 
 let root = null;
 let tabsEl = null;
@@ -21,8 +22,8 @@ export function initPanel(el) {
   };
   bus.on('debugState', () => renderTabs());
   const actions = h('div', { class: 'panel-actions' },
-    h('button', { class: 'icon-btn', title: 'Leeren', onclick: () => clearCurrent() }, icon('trash', 15)),
-    h('button', { class: 'icon-btn', title: 'Bereich schließen (Strg+J)', onclick: () => bus.emit('command', 'togglePanel') }, icon('x', 15)));
+    h('button', { class: 'icon-btn', title: tr('Leeren'), onclick: () => clearCurrent() }, icon('trash', 15)),
+    h('button', { class: 'icon-btn', title: tr('Bereich schließen (Strg+J)'), onclick: () => bus.emit('command', 'togglePanel') }, icon('x', 15)));
   root.append(h('div', { class: 'panel-head' }, tabsEl, actions), ...Object.values(bodies));
   show('output');
 }
@@ -32,10 +33,10 @@ function renderTabs() {
   const errors = state.diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = state.diagnostics.filter((d) => d.severity === 'warning').length;
   const tabs = [
-    ['output', 'Ausgabe', null],
-    ['problems', 'Probleme', errors + warnings ? h('span', { class: `badge ${errors ? 'error' : 'warning'}` }, String(errors + warnings)) : null],
-    ['emulator', 'Emulator', null],
-    ['debug', 'Debug', debug.state === 'stopped' ? h('span', { class: 'badge stopped' }, '❚❚') : debug.state === 'running' ? h('span', { class: 'badge running' }, '▶') : null],
+    ['output', tr('Ausgabe'), null],
+    ['problems', tr('Probleme'), errors + warnings ? h('span', { class: `badge ${errors ? 'error' : 'warning'}` }, String(errors + warnings)) : null],
+    ['emulator', tr('Emulator'), null],
+    ['debug', tr('Debug'), debug.state === 'stopped' ? h('span', { class: 'badge stopped' }, '❚❚') : debug.state === 'running' ? h('span', { class: 'badge running' }, '▶') : null],
   ];
   for (const [id, label, badge] of tabs) {
     tabsEl.append(h('div', { class: `panel-tab ${id === current ? 'active' : ''}`, onclick: () => show(id) }, label, badge));
@@ -66,10 +67,18 @@ function clearCurrent() {
 // output
 // ------------------------------------------------------------------------------------------
 
+// The IDE writes its own log lines in the current language: the words are matched in German and
+// in the translation ('Fertig' must start the translated line "Fertig in … s").
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const anyOf = (...keys) => [...new Set(keys.flatMap((k) => [k, tr(k)]))].map(esc).join('|');
+const RE_ERROR = new RegExp(`\\b(error|fatal error)\\b|undefined reference|${anyOf(trMark('Fehler'), trMark('fehlgeschlagen'))}`, 'i');
+const RE_WARN = new RegExp(`\\bwarning\\b|${anyOf(trMark('Warnung'))}`, 'i');
+const RE_OK = new RegExp(`^(${anyOf(trMark('Fertig'))})|✓`);
+
 function lineClass(line) {
-  if (/\b(error|fatal error|Fehler|fehlgeschlagen)\b|undefined reference/i.test(line)) return 'l-error';
-  if (/\bwarning\b|Warnung/i.test(line)) return 'l-warn';
-  if (/^(Fertig|Build erfolgreich)|✓/.test(line)) return 'l-ok';
+  if (RE_ERROR.test(line)) return 'l-error';
+  if (RE_WARN.test(line)) return 'l-warn';
+  if (RE_OK.test(line)) return 'l-ok';
   if (/^(==|\[|>)/.test(line)) return 'l-step';
   if (/^\s+(at|note:)/.test(line)) return 'l-dim';
   return '';
@@ -145,7 +154,7 @@ export function renderProblems() {
   clear(el);
   renderTabs();
   if (!state.diagnostics.length) {
-    el.append(h('div', { class: 'muted pad' }, 'Keine Probleme gefunden.'));
+    el.append(h('div', { class: 'muted pad' }, tr('Keine Probleme gefunden.')));
     return;
   }
   const sorted = [...state.diagnostics].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : b.severity === 'error' ? 1 : 0));

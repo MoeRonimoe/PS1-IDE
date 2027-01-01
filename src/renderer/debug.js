@@ -4,6 +4,7 @@ import { h, clear, icon } from './dom.js';
 import { api, bus, state, errorMessage } from './api.js';
 import { getEditor, openFile, relPath, monaco } from './workbench.js';
 import { toast } from './dialogs.js';
+import { tr } from './i18n.js';
 
 export const debug = {
   state: 'off',     // off | starting | running | stopped
@@ -74,7 +75,7 @@ function decorate(model) {
     range: new monaco.Range(line, 1, line, 1),
     options: {
       glyphMarginClassName: 'dbg-bp',
-      glyphMarginHoverMessage: { value: 'Haltepunkt – Klick oder F9 entfernt ihn' },
+      glyphMarginHoverMessage: { value: tr('Haltepunkt – Klick oder F9 entfernt ihn') },
       stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
     },
   }));
@@ -98,7 +99,7 @@ function syncFromDecorations(model) {
 export function toggleBreakpoint(model, line) {
   const rel = relOf(model);
   if (!rel) {
-    toast('Haltepunkte gehen nur in Dateien des Projekts.', 'warn');
+    toast(tr('Haltepunkte gehen nur in Dateien des Projekts.'), 'warn');
     return;
   }
   const set = bpStore.get(rel) || new Set();
@@ -124,7 +125,7 @@ async function pushBreakpoints(rel) {
     const res = await api('debug:setBreakpoints', { file: rel, lines: [...(bpStore.get(rel) || [])] });
     applyVerified(rel, res);
   } catch (err) {
-    toast(`Haltepunkt: ${errorMessage(err)}`, 'error');
+    toast(tr('Haltepunkt: {message}', { message: errorMessage(err) }), 'error');
   }
 }
 
@@ -147,7 +148,7 @@ function applyVerified(rel, list) {
     for (const m of modelsOf(rel)) decorate(m);
     saveBreakpoints();
   }
-  if (failed.length) toast(`${rel}: Haltepunkt in Zeile ${failed.join(', ')} ohne Code – wird ignoriert.`, 'warn', 6000);
+  if (failed.length) toast(tr('{file}: Haltepunkt in Zeile {lines} ohne Code – wird ignoriert.', { file: rel, lines: failed.join(', ') }), 'warn', 6000);
 }
 
 // ------------------------------------------------------------------------------------------
@@ -155,12 +156,12 @@ function applyVerified(rel, list) {
 // ------------------------------------------------------------------------------------------
 
 const REASONS = {
-  'breakpoint-hit': 'Haltepunkt',
-  'end-stepping-range': 'Schritt',
-  'function-finished': 'Rücksprung',
-  'signal-received': 'Angehalten',
-  pause: 'Angehalten',
-  'location-reached': 'Ziel erreicht',
+  'breakpoint-hit': tr('Haltepunkt'),
+  'end-stepping-range': tr('Schritt'),
+  'function-finished': tr('Rücksprung'),
+  'signal-received': tr('Angehalten'),
+  pause: tr('Angehalten'),
+  'location-reached': tr('Ziel erreicht'),
 };
 
 export async function startDebugging({ mode, buildConfig }) {
@@ -355,11 +356,11 @@ export function debugToolbar(btn) {
   const stopped = debug.state === 'stopped';
   return h('div', { class: 'tb-group debug-group' },
     stopped
-      ? btn('continue', 'Fortsetzen', 'Fortsetzen (F8)', () => debugCommand('continue'), { cls: 'primary' })
-      : btn('pause', 'Anhalten', 'Anhalten (Strg+F8)', () => debugCommand('pause'), { disabled: debug.state !== 'running' }),
-    btn('stepOver', null, 'Prozedurschritt – Funktionen überspringen (F10)', () => debugCommand('stepOver'), { disabled: !stopped }),
-    btn('stepInto', null, 'Einzelschritt – in Funktionen hineinspringen (F11)', () => debugCommand('stepInto'), { disabled: !stopped }),
-    btn('stepOut', null, 'Rücksprung – aus der Funktion heraus (Umschalt+F11)', () => debugCommand('stepOut'), { disabled: !stopped }));
+      ? btn('continue', tr('Fortsetzen'), tr('Fortsetzen (F8)'), () => debugCommand('continue'), { cls: 'primary' })
+      : btn('pause', tr('Anhalten'), tr('Anhalten (Strg+F8)'), () => debugCommand('pause'), { disabled: debug.state !== 'running' }),
+    btn('stepOver', null, tr('Prozedurschritt – Funktionen überspringen (F10)'), () => debugCommand('stepOver'), { disabled: !stopped }),
+    btn('stepInto', null, tr('Einzelschritt – in Funktionen hineinspringen (F11)'), () => debugCommand('stepInto'), { disabled: !stopped }),
+    btn('stepOut', null, tr('Rücksprung – aus der Funktion heraus (Umschalt+F11)'), () => debugCommand('stepOut'), { disabled: !stopped }));
 }
 
 export function initDebug(panelBody) {
@@ -371,17 +372,17 @@ export function initDebug(panelBody) {
 }
 
 function statusLine() {
-  if (debug.state === 'off') return h('div', { class: 'dbg-status muted' }, 'Kein Debugging aktiv. F6 baut das Projekt und startet es mit Debugger; F9 oder ein Klick links neben die Zeilennummer setzt einen Haltepunkt.');
-  if (debug.state === 'starting') return h('div', { class: 'dbg-status' }, h('span', { class: 'spinner' }), 'Starte Emulator und GDB …');
-  if (debug.state === 'running' && debug.pausing) return h('div', { class: 'dbg-status running' }, h('span', { class: 'spinner' }), 'Hält an der nächsten Zeile deines Codes an … (nochmal „Anhalten“ hält sofort an, auch im BIOS)');
-  if (debug.state === 'running') return h('div', { class: 'dbg-status running' }, icon('play', 12), 'Programm läuft – Haltepunkte sind aktiv. „Anhalten“ hält bei der nächsten Zeile deines Codes an.');
+  if (debug.state === 'off') return h('div', { class: 'dbg-status muted' }, tr('Kein Debugging aktiv. F6 baut das Projekt und startet es mit Debugger; F9 oder ein Klick links neben die Zeilennummer setzt einen Haltepunkt.'));
+  if (debug.state === 'starting') return h('div', { class: 'dbg-status' }, h('span', { class: 'spinner' }), tr('Starte Emulator und GDB …'));
+  if (debug.state === 'running' && debug.pausing) return h('div', { class: 'dbg-status running' }, h('span', { class: 'spinner' }), tr('Hält an der nächsten Zeile deines Codes an … (nochmal „Anhalten“ hält sofort an, auch im BIOS)'));
+  if (debug.state === 'running') return h('div', { class: 'dbg-status running' }, icon('play', 12), tr('Programm läuft – Haltepunkte sind aktiv. „Anhalten“ hält bei der nächsten Zeile deines Codes an.'));
   const f = debug.frames.find((x) => x.file && x.line) || debug.frames[0];
-  const where = f && f.file ? `${f.func || '?'} – ${f.file}:${f.line}` : f ? `${f.func || 'BIOS/Interrupt'} @ ${f.addr} (kein Quelltext)` : '';
-  return h('div', { class: 'dbg-status stopped' }, icon('pause', 12), `${REASONS[debug.reason] || 'Angehalten'}: ${where}`);
+  const where = f && f.file ? `${f.func || '?'} – ${f.file}:${f.line}` : f ? tr('{func} @ {addr} (kein Quelltext)', { func: f.func || 'BIOS/Interrupt', addr: f.addr }) : '';
+  return h('div', { class: 'dbg-status stopped' }, icon('pause', 12), `${REASONS[debug.reason] || tr('Angehalten')}: ${where}`);
 }
 
 function renderFrames() {
-  if (!debug.frames.length) return h('div', { class: 'muted pad' }, debug.state === 'stopped' ? 'Keine Aufrufliste.' : '–');
+  if (!debug.frames.length) return h('div', { class: 'muted pad' }, debug.state === 'stopped' ? tr('Keine Aufrufliste.') : '–');
   return h('div', { class: 'dbg-list' }, debug.frames.map((f, i) =>
     h('div', {
       class: `dbg-frame ${i === debug.frame ? 'active' : ''} ${f.file ? '' : 'nosrc'}`,
@@ -398,7 +399,7 @@ function renderValue(name, value, expandKey) {
   if (ex === undefined) {
     return h('a', {
       class: 'dbg-expand',
-      title: 'Inhalt anzeigen',
+      title: tr('Inhalt anzeigen'),
       onclick: async () => {
         debug.expanded.set(expandKey, null);
         render();
@@ -416,10 +417,10 @@ function renderValue(name, value, expandKey) {
 
 function renderLocals() {
   if (debug.state !== 'stopped') return h('div', { class: 'muted pad' }, '–');
-  if (!debug.locals.length) return h('div', { class: 'muted pad' }, 'Keine lokalen Variablen.');
+  if (!debug.locals.length) return h('div', { class: 'muted pad' }, tr('Keine lokalen Variablen.'));
   return h('table', { class: 'dbg-vars' }, h('tbody', null, debug.locals.map((v) =>
     h('tr', { class: v.value === '<optimized out>' ? 'dim' : '' },
-      h('td', { class: 'dbg-name', title: v.arg ? 'Parameter' : 'lokale Variable' }, v.arg ? h('i', null, v.name) : v.name),
+      h('td', { class: 'dbg-name', title: v.arg ? tr('Parameter') : tr('lokale Variable') }, v.arg ? h('i', null, v.name) : v.name),
       h('td', null, renderValue(v.name, v.value, 'local:' + v.name)),
       h('td', { class: 'dbg-type' }, v.type)))));
 }
@@ -427,7 +428,7 @@ function renderLocals() {
 function renderWatches() {
   const input = h('input', {
     class: 'dbg-watch-input',
-    placeholder: 'Ausdruck, z. B. player.x oder score * 2 – Enter',
+    placeholder: tr('Ausdruck, z. B. player.x oder score * 2 – Enter'),
     onkeydown: (e) => {
       if (e.key !== 'Enter' || !e.target.value.trim()) return;
       debug.watches.push({ expr: e.target.value.trim(), value: null, error: null });
@@ -442,7 +443,7 @@ function renderWatches() {
       h('div', { class: 'dbg-watch' },
         h('span', { class: 'dbg-name' }, w.expr),
         h('span', { class: `dbg-value long ${w.error ? 'err' : ''}` }, debug.state !== 'stopped' ? '' : w.error ? w.error : w.value ?? '…'),
-        h('button', { class: 'icon-btn', title: 'Entfernen', onclick: () => { debug.watches.splice(i, 1); render(); } }, icon('x', 12))))));
+        h('button', { class: 'icon-btn', title: tr('Entfernen'), onclick: () => { debug.watches.splice(i, 1); render(); } }, icon('x', 12))))));
 }
 
 function render() {
@@ -451,8 +452,8 @@ function render() {
   panelEl.append(
     statusLine(),
     h('div', { class: 'dbg-grid' },
-      h('section', null, h('h4', null, 'Aufrufliste'), renderFrames()),
-      h('section', null, h('h4', null, 'Variablen'), renderLocals()),
-      h('section', null, h('h4', null, 'Ausdrücke'), renderWatches())),
+      h('section', null, h('h4', null, tr('Aufrufliste')), renderFrames()),
+      h('section', null, h('h4', null, tr('Variablen')), renderLocals()),
+      h('section', null, h('h4', null, tr('Ausdrücke')), renderWatches())),
   );
 }

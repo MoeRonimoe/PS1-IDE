@@ -2,6 +2,7 @@
 // Audio/video conversion through psxavenc (VAG, XA, STR).
 const fs = require('fs');
 const { run } = require('../util');
+const { tr } = require('../i18n');
 
 const VAG_RATES = [44100, 32000, 22050, 18900, 11025, 8000];
 
@@ -74,7 +75,7 @@ async function psxavenc(exe, args, src, out, { log, signal } = {}) {
     onStdout: (t) => log && log(t),
   });
   if (res.code !== 0) {
-    throw new Error(`psxavenc ist mit Code ${res.code} fehlgeschlagen:\n${(res.stderr || res.stdout).trim()}`);
+    throw new Error(tr('psxavenc ist mit Code {code} fehlgeschlagen:\n{output}', { code: res.code, output: (res.stderr || res.stdout).trim() }));
   }
 }
 
@@ -130,7 +131,7 @@ function writeSubheader(buf, pos, file, channel, submode, coding) {
  */
 function interleaveXa(buf, { rate, channels, file = 1, channel = 0 } = {}) {
   const count = Math.floor(buf.length / XA_SECTOR);
-  if (!count) throw new Error('psxavenc hat keine XA-Sektoren erzeugt.');
+  if (!count) throw new Error(tr('psxavenc hat keine XA-Sektoren erzeugt.'));
   const stride = xaStride(rate, channels);
   const total = (count + 2) * stride;
   const out = Buffer.alloc(total * XA_SECTOR);

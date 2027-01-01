@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { EXE, run, pool, glob, mtime, ensureDir, toPosix, cIdent, formatBytes, exists } = require('./util');
 const assets = require('./assets');
 const { elfToPsExe } = require('./psexe');
+const { tr, trn } = require('./i18n');
 
 const ARCH_FLAGS = [
   '-march=mips1', '-mabi=32', '-EL', '-fno-pic', '-mno-shared', '-mno-abicalls', '-mfp32',
@@ -56,10 +57,10 @@ function parseDiagnostics(text, cwd) {
         line: loc ? Number(loc[2]) : 0,
         column: 1,
         severity: 'error',
-        message: `Undefinierte Referenz auf „${u[1]}“ (Funktion/Variable fehlt oder Bibliothek nicht gelinkt)`,
+        message: tr('Undefinierte Referenz auf „{name}“ (Funktion/Variable fehlt oder Bibliothek nicht gelinkt)', { name: u[1] }),
       });
     } else if (/region `ram' overflowed|will not fit in region/.test(line)) {
-      out.push({ file: null, line: 0, column: 1, severity: 'error', message: 'Das Programm passt nicht mehr in den 2 MB RAM der PS1.' });
+      out.push({ file: null, line: 0, column: 1, severity: 'error', message: tr('Das Programm passt nicht mehr in den 2 MB RAM der PS1.') });
     }
   }
   return out;
@@ -158,7 +159,7 @@ class Builder {
       if (opts.onDiagnostics) opts.onDiagnostics(list);
     };
 
-    if (!SDKS.includes(cfg.sdk)) throw new Error(`Unbekanntes SDK im Projekt: „${cfg.sdk}“ (möglich: ${SDKS.join(', ')}).`);
+    if (!SDKS.includes(cfg.sdk)) throw new Error(tr('Unbekanntes SDK im Projekt: „{sdk}“ (möglich: {list}).', { sdk: cfg.sdk, list: SDKS.join(', ') }));
     const psn00b = cfg.sdk === 'psn00bsdk';
     const tools = this.toolchain.require(['gcc', cfg.sdk]);
     const sdkDir = tools[cfg.sdk];
@@ -173,7 +174,7 @@ class Builder {
     const nm = path.join(tools.gcc, 'mipsel-none-elf-nm' + EXE);
     const runOpts = { cwd: project.dir, pathPrepend: [tools.gcc], signal: opts.signal };
 
-    log(`== Build „${cfg.name}“ (${buildConfig === 'release' ? 'Release' : 'Debug'}) ==\n`);
+    log(`== ${tr('Build „{name}“ ({config})', { name: cfg.name, config: buildConfig === 'release' ? 'Release' : 'Debug' })} ==\n`);
     await ensureDir(out.objDir);
     await ensureDir(out.genDir);
 
@@ -232,7 +233,7 @@ class Builder {
     }
 
     const rel = await glob(project.dir, cfg.sources);
-    if (!rel.length) throw new Error(`Keine Quelldateien gefunden (Muster: ${cfg.sources.join(', ')}).`);
+    if (!rel.length) throw new Error(tr('Keine Quelldateien gefunden (Muster: {list}).', { list: cfg.sources.join(', ') }));
     const units = rel.map((r) => ({
       src: path.join(project.dir, r),
       obj: path.join(out.objDir, r.replace(/\.[^.]+$/, '') + '.o'),
@@ -257,7 +258,7 @@ class Builder {
     for (const u of units) {
       if (await this._isStale(u, flagsChanged)) stale.push(u);
     }
-    log(stale.length ? `Kompiliere ${stale.length} von ${units.length} Dateien …\n` : 'Alle Quelldateien sind aktuell.\n');
+    log((stale.length ? tr('Kompiliere {n} von {total} Dateien …', { n: stale.length, total: units.length }) : tr('Alle Quelldateien sind aktuell.')) + '\n');
 
     let compileFailed = false;
     const jobs = Math.max(1, os.cpus().length);
@@ -278,9 +279,9 @@ class Builder {
       }
       report(parseDiagnostics(text, project.dir));
     });
-    if (opts.signal && opts.signal.aborted) throw new Error('Build abgebrochen');
+    if (opts.signal && opts.signal.aborted) throw new Error(tr('Build abgebrochen'));
     if (compileFailed) {
-      log('\nBuild fehlgeschlagen: Fehler beim Kompilieren.\n');
+      log('\n' + tr('Build fehlgeschlagen: Fehler beim Kompilieren.') + '\n');
       return { ok: false, outputs: out, diagnostics, stats: { ms: Date.now() - started } };
     }
     await fsp.writeFile(flagsFile, flagsHash);
@@ -311,7 +312,7 @@ class Builder {
           relIn, obj,
         ];
         const res = await run(objcopy, args, runOpts);
-        if (res.code !== 0) throw new Error(`objcopy für ${asset.id} fehlgeschlagen:\n${res.stderr}`);
+        if (res.code !== 0) throw new Error(tr('objcopy für {id} fehlgeschlagen:', { id: asset.id }) + '\n' + res.stderr);
         await fsp.writeFile(symFile, sym + '|' + relIn);
       }
       assetObjs.push(obj);
@@ -322,7 +323,7 @@ class Builder {
     const newestObj = Math.max(...(await Promise.all(objs.map(mtime))));
     const needLink = flagsChanged || (await mtime(out.exe)) < newestObj || (await mtime(out.elf)) < newestObj || !(await exists(out.exe));
     if (needLink || stale.length) {
-      log('Linke …\n');
+      log(tr('Linke …') + '\n');
       const rsp = path.join(out.objDir, 'link.rsp');
       await fsp.writeFile(rsp, objs.map(quoteRsp).join('\n'));
       const largs = psn00b
@@ -355,17 +356,17 @@ class Builder {
       if (text) log(indent(text) + '\n');
       report(parseDiagnostics(text, project.dir));
       if (res.code !== 0) {
-        log('\nBuild fehlgeschlagen: Linker-Fehler.\n');
+        log('\n' + tr('Build fehlgeschlagen: Linker-Fehler.') + '\n');
         return { ok: false, outputs: out, diagnostics, stats: { ms: Date.now() - started } };
       }
       if (psn00b) {
         await fsp.writeFile(out.exe, elfToPsExe(await fsp.readFile(out.elf), { stack: RAM_TOP }));
       } else {
         const oc = await run(objcopy, ['-O', 'binary', out.elf, out.exe], runOpts);
-        if (oc.code !== 0) throw new Error(`objcopy (ps-exe) fehlgeschlagen:\n${oc.stderr}`);
+        if (oc.code !== 0) throw new Error(tr('objcopy (ps-exe) fehlgeschlagen:') + '\n' + oc.stderr);
       }
     } else {
-      log('EXE ist aktuell.\n');
+      log(tr('EXE ist aktuell.') + '\n');
     }
 
     // memory statistics
@@ -387,14 +388,15 @@ class Builder {
       /* stats are optional */
     }
     if (stats.ramUsed) {
-      log(`Speicher: ${formatBytes(stats.ramUsed)} belegt (EXE ${formatBytes(stats.exeSize)}, BSS ${formatBytes(stats.bss)}), ` +
-        `${formatBytes(stats.ramFree)} frei für Heap und Stack.\n`);
+      log(tr('Speicher: {used} belegt (EXE {exe}, BSS {bss}), {free} frei für Heap und Stack.', {
+        used: formatBytes(stats.ramUsed), exe: formatBytes(stats.exeSize), bss: formatBytes(stats.bss), free: formatBytes(stats.ramFree),
+      }) + '\n');
     }
 
     // 5) disc image --------------------------------------------------------------------------
     if (opts.disc !== false) {
       if (!optional.mkpsxiso.found) {
-        log('Hinweis: mkpsxiso fehlt, es wird nur die EXE gebaut (kein CD-Image).\n');
+        log(tr('Hinweis: mkpsxiso fehlt, es wird nur die EXE gebaut (kein CD-Image).') + '\n');
       } else {
         await this._buildDisc(project, out, assetResults, optional.mkpsxiso.path, runOpts, log, report);
         stats.discSize = 0;
@@ -403,8 +405,10 @@ class Builder {
     }
 
     stats.ms = Date.now() - started;
-    const more = stats.discSize && out.discs.length > 1 ? ` (und ${out.discs.length - 1} weitere CD${out.discs.length > 2 ? 's' : ''}, Liste: ${path.basename(out.m3u)})` : '';
-    log(`\nFertig in ${(stats.ms / 1000).toFixed(1)} s → ${path.relative(project.dir, stats.discSize ? out.cue : out.exe)}${more}\n`);
+    const more = stats.discSize && out.discs.length > 1
+      ? ' ' + trn('(und {n} weitere CD, Liste: {list})', '(und {n} weitere CDs, Liste: {list})', out.discs.length - 1, { list: path.basename(out.m3u) })
+      : '';
+    log('\n' + tr('Fertig in {seconds} s → {path}', { seconds: (stats.ms / 1000).toFixed(1), path: path.relative(project.dir, stats.discSize ? out.cue : out.exe) }) + more + '\n');
     return { ok: true, outputs: out, diagnostics, stats };
   }
 
@@ -454,8 +458,10 @@ class Builder {
     // still builds as one disc, e.g. for a quick test)
     for (const f of all) {
       if (f.on > layout.count) {
-        const message = `„${f.id}“ soll auf CD ${f.on}, das Projekt hat aber ${layout.count === 1 ? 'nur eine CD' : `nur ${layout.count} CDs`} (Projekteinstellungen › Anzahl CDs). Die Datei kommt auf CD ${layout.count}.`;
-        log(`Warnung: ${message}\n`);
+        const message = layout.count === 1
+          ? tr('„{id}“ soll auf CD {on}, das Projekt hat aber nur eine CD (Projekteinstellungen › Anzahl CDs). Die Datei kommt auf CD {last}.', { id: f.id, on: f.on, last: layout.count })
+          : tr('„{id}“ soll auf CD {on}, das Projekt hat aber nur {count} CDs (Projekteinstellungen › Anzahl CDs). Die Datei kommt auf CD {last}.', { id: f.id, on: f.on, count: layout.count, last: layout.count });
+        log(tr('Warnung: {message}', { message }) + '\n');
         report([{ file: path.join(project.dir, 'ps1project.json'), line: 1, column: 1, severity: 'warning', message }]);
         f.on = layout.count === 1 ? 0 : layout.count;
       }
@@ -466,7 +472,7 @@ class Builder {
       const seen = new Set();
       for (const f of files) {
         const key = f.name.toUpperCase();
-        if (seen.has(key)) throw new Error(`Dateiname doppelt auf der CD: ${f.name}`);
+        if (seen.has(key)) throw new Error(tr('Dateiname doppelt auf der CD: {name}', { name: f.name }));
         seen.add(key);
       }
       const vol = layout.volume(d.n);
@@ -487,11 +493,13 @@ class Builder {
         `</iso_project>\n`;
       const xmlFile = path.join(out.discDir, out.discs.length > 1 ? `disc${d.n}.xml` : 'disc.xml');
       await fsp.writeFile(xmlFile, xml);
-      log(out.discs.length > 1 ? `CD ${d.n} von ${out.discs.length} (${files.length} Dateien, Volume ${vol}) …\n` : `CD-Image (${files.length} Dateien) …\n`);
+      log((out.discs.length > 1
+        ? tr('CD {n} von {total} ({files} Dateien, Volume {volume}) …', { n: d.n, total: out.discs.length, files: files.length, volume: vol })
+        : tr('CD-Image ({files} Dateien) …', { files: files.length })) + '\n');
       const res = await run(mkpsxiso, ['-y', '-q', '-o', d.bin, '-c', d.cue, xmlFile], { ...runOpts, cwd: out.discDir });
       const text = (res.stdout + res.stderr).trim();
       if (text) log(indent(text) + '\n');
-      if (res.code !== 0) throw new Error(`mkpsxiso ist fehlgeschlagen (Code ${res.code}).`);
+      if (res.code !== 0) throw new Error(tr('mkpsxiso ist fehlgeschlagen (Code {code}).', { code: res.code }));
     }
     // playlist for emulators that switch discs themselves (DuckStation, Beetle PSX, ...)
     if (out.m3u) await fsp.writeFile(out.m3u, out.discs.map((d) => path.basename(d.cue)).join('\r\n') + '\r\n');
