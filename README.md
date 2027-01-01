@@ -498,6 +498,37 @@ Die Gegner holen sich Angriffsmarken (`tokens_on`), höchstens zwei je Spieler, 
 Atlanten, Porträts, Symbole und Logo aus `tools/gen-assets/brawl-art.js`, Musik und Geräusche aus
 `tools/gen-assets/brawl-sound.js`.
 
+Für ein eigenes Beat'em up gibt es die Snippets der Kategorie „Beat'em up (3D)“, ganz ohne
+Grafik-Dateien. Die Grundlage ist `ps1brawl`:
+- Eine Straße aus drei Zeilen Text, je Feld (2,56 m) ein Zeichen. Häuser: `#` Wand, `F` Schaufenster,
+  `D` Haustür, `T` Toreinfahrt, `Z` Bauzaun mit Brache und Stadt dahinter. Boden: `a` Asphalt,
+  `g` Straßenbahngleise, `p` Pflaster. Davor: `L` Laterne.
+- Daraus entstehen Fahrbahn, Bordstein, Gehweg und zweistöckige Häuser als Meshes in Kacheln. Das Licht
+  von Laternen und Schaufenstern steckt in den Eckfarben, Figuren werden im Dunkeln dunkler.
+- Die Kamera rückt mit der Heldin vor und hält in Zonen (`BrZone`), bis alle Gegner liegen. Die Gegner
+  kommen nacheinander von links, rechts oder aus der nächsten Tür, etwa `"S> S<50 S^40"`.
+- TILDA schlägt eine Kette aus drei Schlägen, springt und tritt aus der Luft. Treffer lassen kurz
+  stillstehen und werfen nach genug Schaden um.
+- Die Schläger greifen mit Angriffsmarken an, höchstens zwei zugleich, die anderen lauern im Halbkreis.
+- Eigene Gegner meldet man mit `br_kind()` an (Buchstabe, Leben, Tempo, Zähigkeit, Angriff, Figur, KI).
+
+Darauf bauen auf:
+- `ps1brawlgrab`: in einen Gegner hineinlaufen packt ihn. Dann Knie, Wurf über die Schulter oder in eine
+  Richtung, und der Geworfene reißt andere mit um.
+- `ps1brawlmoves`: Doppeltipp zum Rennen, Rempler aus dem Lauf, Rundumschlag (kostet Leben, befreit aus
+  dem Klammergriff) und Drehtritt nach hinten.
+- `ps1brawlprops`: Kiste (`k`), Fass (`f`) und Tonne (`m`) zum Zerschlagen, mit Apfel, Brathähnchen
+  und Geld darin.
+- `ps1brawlfoes`: Flaschenwerfer (`W`), Raufbold mit Anlauf (`R`) und Klammerer (`K`), der die Heldin
+  von hinten festhält.
+- `ps1brawlboss`: Endgegner BOLLE (`B`) mit Vorstellung, Stampfer mit Druckwelle, Verstärkung und
+  eigenem Lebensbalken.
+- `ps1brawl2p`: Spieler 2 steigt mit START am zweiten Controller ein.
+
+Die Zusätze melden sich mit `br_addon()` an. Es gibt Haken für Start, Dinge, Schritt, Zeichnen, HUD,
+Spieler, Tasten, Treffer, Besiegt, Erscheinen und Zonen; eigene Zustände für Kämpfer beginnen bei
+`BRS_USER`. `brEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

@@ -354,6 +354,22 @@ sie zusammen mit der Liste der einzelnen Änderungen.
     und Bestwert). Neue Musik und Geräusche.
 
   Mit PSYQ oder PSn00bSDK.
+- Snippets **Beat'em up (3D)**: ein Beat'em up von vorn ganz ohne Grafik-Dateien (`ps1brawl`).
+  - Die Straße ist Text, je Feld ein Zeichen für Häuser, Boden und Laternen. Daraus entstehen beim Laden
+    Fahrbahn, Gehweg und Häuser als Meshes in Kacheln, mit eingebackenem Licht.
+  - Die Kamera hält in Zonen, bis alle Gegner liegen. Die Gegner kommen von links, rechts oder aus einer
+    Tür.
+  - TILDA schlägt eine Kette aus drei Schlägen und tritt aus dem Sprung. Treffer lassen kurz stillstehen,
+    sprühen Funken und werfen um.
+  - Höchstens zwei Schläger greifen zugleich an, die anderen lauern im Halbkreis.
+
+  Darauf bauen auf:
+  - Packen, Knie und Wurf, der andere mit umreißt (`ps1brawlgrab`).
+  - Rennen, Rempler, Rundumschlag und Drehtritt (`ps1brawlmoves`).
+  - Kisten, Fässer und Tonnen mit Essen und Geld (`ps1brawlprops`).
+  - Flaschenwerfer, Raufbold mit Anlauf und Klammerer (`ps1brawlfoes`).
+  - Endgegner mit Stampfer, Druckwelle und Verstärkung (`ps1brawlboss`).
+  - Zu zweit: Spieler 2 steigt mit START ein (`ps1brawl2p`).
 
 
 
