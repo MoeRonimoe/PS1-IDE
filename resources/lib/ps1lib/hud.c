@@ -69,6 +69,7 @@ void hud_gauge(int cx, int cy, int radius, int value, int max, int red, int z)
     }
 
     /* dunkle runde Scheibe als Hintergrund (halbtransparent) */
+    blend_mode(0, z);   /* danach wieder 50/50 (wird nach der Scheibe ausgefuehrt) */
     for (i = 0; i < 16; i++) {
         int a0 = i * 256, a1 = (i + 1) * 256;
         tri(cx, cy,
@@ -102,6 +103,7 @@ void hud_panel(int x, int y, int w, int h, int z)
     setXY0(t, x, y);
     setWH(t, w, h);
     setRGB0(t, 60, 60, 60);
+    blend_mode(0, z);   /* danach wieder 50/50 (wird nach der Flaeche ausgefuehrt) */
     addPrim(gfx_ot() + z, t);
     blend_mode(2, z);
 }

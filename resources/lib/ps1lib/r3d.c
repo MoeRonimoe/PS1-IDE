@@ -1266,6 +1266,12 @@ void r3d_shadow(const VECTOR *pos, int radius, int darkness)
     idx = ot_index(sz[8]) - 2;                  /* knapp vor dem Boden einsortieren */
     if (idx < R3D_OT_FIRST) idx = R3D_OT_FIRST;
     ot = gfx_ot() + idx;
+    /* nach den Dreiecken wieder Mischmodus 0 (50/50): sonst dunkeln alle spaeter gezeichneten
+       halbtransparenten Flaechen ohne Textur ebenfalls ab */
+    tp = (DR_TPAGE *)gfx_alloc(sizeof(DR_TPAGE));
+    if (!tp) return;
+    setDrawTPage(tp, 0, 1, getTPage(0, 0, 0, 0));
+    addPrim(ot, tp);
     for (i = 0; i < 8; i++) {
         POLY_F3 *p = (POLY_F3 *)gfx_alloc(sizeof(POLY_F3));
         if (!p) return;

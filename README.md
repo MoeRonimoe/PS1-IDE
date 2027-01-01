@@ -635,6 +635,36 @@ und der Ausrüstung kommt auf die Memory Card. Modelle kommen aus `tools/gen-ass
 Bilder der Sprecher (`tools/gen-assets/portrait.js`) und Logo aus `tools/gen-assets/quest-art.js`, Musik
 und Geräusche aus `tools/gen-assets/quest-sound.js`.
 
+Die Snippets „Rollenspiel (3D)“ bauen dasselbe ohne Grafik-Dateien und ohne Generator, alles steht im
+Code. Die Grundlage `ps1quest` zeigt das Dorf Erlengrund am Tag vor dem Erntefest:
+- Die Karte besteht aus 24 Zeilen mit je 32 Zeichen (`QsMap`): `.` Gras, `,` Wiese, `:` Weg, `=` Pflaster,
+  `_` Bohlen, `~` Wasser, `H` Haus, `D` Tür, dazu Bäume, Büsche, Felsen, Zäune, Brunnen, Schild, Laternen,
+  Fässer und Kisten. Leute, Truhen und Gegner stehen in der Legende. Beim Laden entstehen der Boden in
+  Kacheln mit eingebackenem Sonnenlicht, Fachwerkhäuser und ein Umland aus Wald rund um die Karte.
+- Leute sind Modelle aus Quadern mit Bones (`QsLook`: Kleidung, Rock, Hut, Bart, Schürze, Zopf, Größe).
+- Das Skript (`qsScriptDefault`) ist eine Liste von Textzeilen und wird erst zur Laufzeit gelesen:
+  `@name`, `Name: Text`, `* Erzähler`, `if`/`elif`/`else` mit Merkern und `addon NAME`, `ask` mit bis zu
+  vier Antworten, `set`, `walk`, `turn`, `pose`, `hide`, `warp`, `map`, `fade`, `wait`, `call`, `ende`.
+  Zeilen, die die Grundlage nicht kennt, gehen an die Zusätze; fehlt der passende, werden sie
+  übersprungen. So läuft dasselbe Skript mit jeder Auswahl an Snippets.
+
+Darauf bauen auf:
+- `ps1questitems`: Tasche (START), Truhen und Taler; `give`, `take`, `gold`, `if has`, `if gold`.
+- `ps1questshop`: Läden zum Kaufen und Verkaufen (`shop ID`) und Übernachten im Gasthaus (`inn N`).
+- `ps1questparty`: bis zu drei Gefährten folgen der Heldin (`join`, `leave`, `if party`), Dreieck redet
+  mit ihnen.
+- `ps1questjournal`: Wanderbuch (SELECT) mit Aufträgen und Schritten (`quest ID N`), ein goldenes
+  Zeichen über der Person, zu der der nächste Schritt führt.
+- `ps1questfight`: Gegner laufen sichtbar über die Karte, Kämpfe in Runden an Ort und Stelle mit
+  Gefährten, Kräutern, Stufen und Beute (`fight ID`, `heal`, `if won`).
+- `ps1questsave`: Spielstand auf der Memory Card (`save`, `if saved`), beim Start „Weiterspielen“ oder
+  „Neues Spiel“.
+
+Die Zusätze melden sich mit `qs_addon()` an. Es gibt Haken für Karte, fremde Zeichen der Karte, Schritt,
+Zeichnen, HUD, Tasten, X vor einem Feld, Hinweis, Skriptzeilen und Bedingungen. Was in den Spielstand
+gehört, meldet ein Zusatz mit `qs_keep()` an. `qsEvents` sagt, was im Bild passiert ist, eigene
+Ereignisse beginnen bei `QSE_USER`.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

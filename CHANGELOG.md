@@ -442,6 +442,29 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 - ps1lib: `skel_update` rechnet die Bones jetzt mit der GTE statt in Software, Bit für Bit mit demselben
   Ergebnis. Eine Figur mit elf Bones kostet damit deutlich weniger Rechenzeit, das hilft allen Vorlagen
   mit Figuren. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
+- Snippets **Rollenspiel (3D)**: ein Rollenspiel ganz ohne Grafik-Dateien (`ps1quest`).
+  - Das Dorf Erlengrund am Tag vor dem Erntefest, in 3D schräg von oben. Die Karte ist Text, beim Laden
+    entstehen der Boden in Kacheln mit eingebackenem Sonnenlicht, Fachwerkhäuser, Bäume, Zäune, Brunnen
+    und ein Umland aus Wald rund um die Karte. Häuser vor der Heldin werden durchsichtig, L1 und R1
+    drehen die Kamera.
+  - Leute aus Quadern mit Bones gehen, reden, arbeiten und gehen umher.
+  - Gespräche und Abläufe stehen in einem Skript aus Textzeilen, das erst zur Laufzeit gelesen wird, mit
+    Bedingungen, Merkern und Antworten zur Auswahl. Zeilen für fehlende Zusätze werden übersprungen.
+  - Als Beispiel eine kleine Geschichte mit acht Leuten: Brief, Öl für die Mühle, Mehl für das Festbrot.
+
+  Darauf bauen auf:
+  - Tasche, Truhen und Taler (`ps1questitems`).
+  - Laden und Gasthaus (`ps1questshop`).
+  - Gefährten, die der Heldin folgen (`ps1questparty`).
+  - Wanderbuch mit Aufträgen und einem Zeichen über der nächsten Person (`ps1questjournal`).
+  - Sichtbare Gegner und Kämpfe in Runden mit Gefährten, Kräutern, Stufen und Beute (`ps1questfight`).
+  - Spielstand auf der Memory Card mit „Weiterspielen“ beim Start (`ps1questsave`).
+
+  Mit PSYQ oder PSn00bSDK (mit PSYQ gemessen: 30 Bilder pro Sekunde).
+- ps1lib: Nach den Schatten von `r3d_shadow` und nach `hud_panel` und der Scheibe von `hud_gauge` steht
+  die Mischart wieder auf 50/50. Vorher dunkelten danach gezeichnete halbdurchsichtige Flächen ohne
+  Textur (`PSM_SEMI`) ab, statt durchsichtig zu werden. „ps1lib aktualisieren“ bringt das in
+  bestehende Projekte.
 
 
 
