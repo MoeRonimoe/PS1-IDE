@@ -1,0 +1,9 @@
+# kistendeckel materials
+newmtl wood
+Kd 0.620 0.400 0.200
+
+newmtl wood2
+Kd 0.460 0.290 0.130
+
+newmtl band
+Kd 0.560 0.540 0.500

@@ -1,0 +1,15 @@
+# schlammling materials
+newmtl mud
+Kd 0.340 0.270 0.180
+
+newmtl mud2
+Kd 0.250 0.200 0.130
+
+newmtl wet
+Kd 0.420 0.360 0.260
+
+newmtl eye
+Kd 1.000 0.860 0.400
+
+newmtl reed
+Kd 0.520 0.560 0.260

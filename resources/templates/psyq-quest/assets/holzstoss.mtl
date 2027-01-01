@@ -1,0 +1,9 @@
+# holzstoss materials
+newmtl log
+Kd 0.500 0.360 0.220
+
+newmtl cut
+Kd 0.820 0.660 0.440
+
+newmtl roof
+Kd 0.400 0.300 0.200

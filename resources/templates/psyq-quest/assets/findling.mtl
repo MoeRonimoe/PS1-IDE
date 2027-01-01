@@ -1,0 +1,9 @@
+# findling materials
+newmtl r1
+Kd 0.560 0.540 0.500
+
+newmtl r2
+Kd 0.420 0.400 0.380
+
+newmtl moss
+Kd 0.380 0.500 0.240

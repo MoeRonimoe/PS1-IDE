@@ -1,0 +1,9 @@
+# bierfass materials
+newmtl wood
+Kd 0.560 0.380 0.200
+
+newmtl wood2
+Kd 0.420 0.280 0.140
+
+newmtl band
+Kd 0.320 0.320 0.340

@@ -1,0 +1,18 @@
+# moorkroete materials
+newmtl skin
+Kd 0.380 0.460 0.220
+
+newmtl skin2
+Kd 0.280 0.340 0.160
+
+newmtl belly
+Kd 0.740 0.700 0.420
+
+newmtl wart
+Kd 0.520 0.300 0.200
+
+newmtl eye
+Kd 0.960 0.660 0.120
+
+newmtl pupil
+Kd 0.060 0.050 0.040

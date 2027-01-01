@@ -1,0 +1,27 @@
+# obstbaum materials
+newmtl trunk
+Kd 0.420 0.300 0.200
+
+newmtl trunk2
+Kd 0.300 0.210 0.140
+
+newmtl mark
+Kd 0.140 0.130 0.120
+
+newmtl l1
+Kd 0.300 0.520 0.200
+
+newmtl l2
+Kd 0.200 0.380 0.140
+
+newmtl l3
+Kd 0.420 0.640 0.260
+
+newmtl n1
+Kd 0.120 0.300 0.160
+
+newmtl n2
+Kd 0.160 0.380 0.200
+
+newmtl fruit
+Kd 0.860 0.200 0.140

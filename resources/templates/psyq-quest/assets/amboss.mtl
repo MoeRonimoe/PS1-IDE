@@ -1,0 +1,9 @@
+# amboss materials
+newmtl iron
+Kd 0.360 0.360 0.400
+
+newmtl iron2
+Kd 0.240 0.240 0.280
+
+newmtl wood
+Kd 0.460 0.320 0.200

@@ -1,0 +1,19 @@
+{
+  "name": "Rollenspiel (3D)",
+  "description": "BRÜCKENSCHLAG: Greta ist Zimmerin auf der Walz und kommt nach Lindenau, kurz nachdem das Hochwasser die Brücke über die Lind fortgerissen hat. Lindenau und Birkenfeld am anderen Ufer geben einander die Schuld, und im Moor staut der Moorwicht den Bach. Mit der Kräuterfrau Alwine und dem Lausbuben Fips baut Greta erst einen Steg und dann, mit beiden Dörfern, die neue Brücke. Acht Karten in 3D, schräg von oben: zwei Dörfer mit Fachwerkhäusern, Gasthaus, Schmiede und Laden, der Eichwald mit Köhler und Alter Eiche, das Moor mit Staudamm. Boden in Kacheln aus einem Texturatlas mit eingebackenem Sonnenlicht und Schatten, Wald als Laubdach, Wasser mit schimmernden Farben; verdeckt ein Haus oder Wald die Heldin, wird er durchsichtig, L1/R1 drehen die Kamera. Die Welt steht als Text in tools/gen-assets/quest-world.js: Karten aus Zeichen, Figuren, Gegenstände, Läden, Aufträge und Dialoge in einer kleinen Skriptsprache mit Bedingungen, Merkern und Antworten zur Auswahl; der Generator prüft alles und schreibt src/world.h. Figuren mit Bones gehen, reden und arbeiten, die Gruppe folgt der Heldin, Leute gehen umher, Hühner picken. Dialoge mit Bildern der Sprecher in einer eigenen Schrift mit Umlauten, Wanderbuch mit acht Aufträgen, Gegenstände, Ausrüstung (Waffe, Kleidung, Talisman), Läden, Gasthäuser, Truhen, Bildstöcke zum Rasten. Gegner laufen sichtbar über die Karte; wer sie berührt, kämpft rundenbasiert nach Tempo wie in MONDKLINGE: Techniken, Kräuter und Kniffe, Feuer und Kraut mit Schwächen, Gift, Schlaf, Mut und Wurzeln, Stehlen, Fliehen, Erfahrung, Stufen, Taler und Beute, zwei Endgegner. Spielstand auf der Memory Card, Musik für Titel, Dörfer, Wald, Moor, Kampf, Endgegner und Fest, Sounds sind dabei. Die Karten laufen mit 30 Bildern pro Sekunde. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 28,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

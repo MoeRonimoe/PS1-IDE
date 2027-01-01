@@ -1,0 +1,63 @@
+# veit materials
+newmtl skin
+Kd 0.700 0.580 0.500
+
+newmtl skin2
+Kd 0.602 0.499 0.430
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl hair
+Kd 0.200 0.180 0.160
+
+newmtl hair2
+Kd 0.156 0.140 0.125
+
+newmtl shirt
+Kd 0.360 0.340 0.320
+
+newmtl shirt2
+Kd 0.302 0.286 0.269
+
+newmtl pants
+Kd 0.240 0.220 0.220
+
+newmtl pants2
+Kd 0.192 0.176 0.176
+
+newmtl shoe
+Kd 0.240 0.160 0.100
+
+newmtl wood
+Kd 0.500 0.340 0.180
+
+newmtl wood2
+Kd 0.360 0.240 0.120
+
+newmtl iron
+Kd 0.440 0.440 0.480
+
+newmtl iron2
+Kd 0.300 0.300 0.340
+
+newmtl vest
+Kd 0.220 0.200 0.200
+
+newmtl vest2
+Kd 0.176 0.160 0.160
+
+newmtl hat
+Kd 0.220 0.200 0.180
+
+newmtl hat2
+Kd 0.172 0.156 0.140
+
+newmtl band
+Kd 0.110 0.100 0.090
+
+newmtl beard
+Kd 0.220 0.200 0.180
+
+newmtl beard2
+Kd 0.187 0.170 0.153

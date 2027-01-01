@@ -1,0 +1,21 @@
+# ziehbrunnen materials
+newmtl stone
+Kd 0.620 0.600 0.560
+
+newmtl stone2
+Kd 0.480 0.460 0.420
+
+newmtl water
+Kd 0.200 0.320 0.400
+
+newmtl wood
+Kd 0.520 0.360 0.200
+
+newmtl wood2
+Kd 0.380 0.260 0.140
+
+newmtl roof
+Kd 0.580 0.240 0.160
+
+newmtl roof2
+Kd 0.440 0.180 0.120

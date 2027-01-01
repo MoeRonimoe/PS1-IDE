@@ -1,0 +1,15 @@
+# meiler materials
+newmtl earth
+Kd 0.300 0.260 0.200
+
+newmtl earth2
+Kd 0.220 0.190 0.150
+
+newmtl turf
+Kd 0.300 0.380 0.180
+
+newmtl glow
+Kd 1.000 0.440 0.140
+
+newmtl wood
+Kd 0.500 0.360 0.200

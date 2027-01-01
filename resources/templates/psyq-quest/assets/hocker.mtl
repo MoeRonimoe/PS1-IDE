@@ -1,0 +1,6 @@
+# hocker materials
+newmtl wood
+Kd 0.600 0.420 0.240
+
+newmtl wood2
+Kd 0.440 0.300 0.160

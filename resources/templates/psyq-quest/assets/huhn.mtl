@@ -1,0 +1,15 @@
+# huhn materials
+newmtl f
+Kd 0.940 0.920 0.880
+
+newmtl f2
+Kd 0.752 0.736 0.704
+
+newmtl comb
+Kd 0.860 0.140 0.120
+
+newmtl beak
+Kd 0.920 0.720 0.200
+
+newmtl eye
+Kd 0.080 0.060 0.060

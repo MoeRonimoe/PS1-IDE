@@ -1,0 +1,12 @@
+# heuwagen materials
+newmtl wood
+Kd 0.560 0.400 0.220
+
+newmtl wood2
+Kd 0.420 0.280 0.140
+
+newmtl hay
+Kd 0.860 0.760 0.400
+
+newmtl hay2
+Kd 0.720 0.620 0.300

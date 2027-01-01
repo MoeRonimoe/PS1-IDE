@@ -1,0 +1,9 @@
+# wegweiser materials
+newmtl wood
+Kd 0.560 0.400 0.220
+
+newmtl wood2
+Kd 0.420 0.300 0.160
+
+newmtl paint
+Kd 0.920 0.900 0.820

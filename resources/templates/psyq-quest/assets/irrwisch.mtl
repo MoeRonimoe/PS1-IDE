@@ -1,0 +1,12 @@
+# irrwisch materials
+newmtl core
+Kd 0.860 1.000 0.660
+
+newmtl core2
+Kd 0.560 0.900 0.500
+
+newmtl tail
+Kd 0.360 0.720 0.440
+
+newmtl eye
+Kd 0.100 0.200 0.100

@@ -1,0 +1,12 @@
+# wirtstisch materials
+newmtl wood
+Kd 0.600 0.420 0.240
+
+newmtl wood2
+Kd 0.440 0.300 0.160
+
+newmtl cloth
+Kd 0.860 0.840 0.800
+
+newmtl bread
+Kd 0.780 0.560 0.280

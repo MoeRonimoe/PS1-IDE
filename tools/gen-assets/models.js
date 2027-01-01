@@ -5195,6 +5195,759 @@ function rlFence() {
 
 // ------------------------------------------------------------------------------------------
 
+// ------------------------------------------------------------------------------------------
+// BRUECKENSCHLAG (RPG): Greta, Alwine, Fips, the villagers and the Moorwicht have the 11 bones of
+// MONDKLINGE. Their joints depend only on the body type (QB), so the C code needs one table of
+// pivots per type (models.js prints them). Animals, monsters and the scenery are rigid meshes.
+// The front of every model is -z (the converter turns it to +z), 1 unit = 1 m.
+// ------------------------------------------------------------------------------------------
+
+const QB = {
+  mann: { J: rpgJoints(), k: 1.0 },
+  frau: { J: rpgJoints(), k: 0.95 },
+  kind: { J: rpgJoints(), k: 0.72 },
+  dick: { J: rpgJoints({ sx: 0.25 }), k: 1.0 },
+  wicht: { J: rpgJoints({ hip: 0.9, waist: 1.0, shoulder: 1.44, neck: 1.52, elbow: 1.14, knee: 0.48, sx: 0.27, lx: 0.11 }), k: 1.12 },
+};
+
+const QSKIN = [0.93, 0.74, 0.6];
+
+/**
+ * A person of the village. s: skin, hair, style (kurz, glatze, dutt, zopf, zoepfe, lang), shirt,
+ * vest, coat (long coat), dress (skirt to the calves), apron, pants, shoes, socks, shorts, hat
+ * {kind: krempe, filz, kappe, tuch, haube, zylinder, col, band}, beard {col, long}, stache,
+ * belly, bare (forearms), scarf (neckerchief), chain, tool (right hand: hammer, stab, schleuder,
+ * stock, zange, korb), left (left hand: stenz, korb, brief), big (head scale for children)
+ */
+function qPerson(name, type, s) {
+  const { J, k } = QB[type];
+  const o = new Obj(name)
+    .material('skin', s.skin || QSKIN).material('skin2', dim(s.skin || QSKIN, 0.86)).material('eye', [0.1, 0.07, 0.06])
+    .material('hair', s.hair || [0.35, 0.22, 0.12]).material('hair2', dim(s.hair || [0.35, 0.22, 0.12], 0.78))
+    .material('shirt', s.shirt || [0.86, 0.84, 0.78]).material('shirt2', dim(s.shirt || [0.86, 0.84, 0.78], 0.84))
+    .material('pants', s.pants || [0.3, 0.26, 0.22]).material('pants2', dim(s.pants || [0.3, 0.26, 0.22], 0.8))
+    .material('shoe', s.shoes || [0.24, 0.16, 0.1]).material('wood', [0.5, 0.34, 0.18]).material('wood2', [0.36, 0.24, 0.12])
+    .material('iron', [0.44, 0.44, 0.48]).material('iron2', [0.3, 0.3, 0.34]);
+  if (s.vest) o.material('vest', s.vest).material('vest2', dim(s.vest, 0.8));
+  if (s.coat) o.material('coat', s.coat).material('coat2', dim(s.coat, 0.8));
+  if (s.dress) o.material('dress', s.dress).material('dress2', dim(s.dress, 0.8));
+  if (s.apron) o.material('apron', s.apron);
+  if (s.hat) o.material('hat', s.hat.col).material('hat2', dim(s.hat.col, 0.78)).material('band', s.hat.band || dim(s.hat.col, 0.5));
+  if (s.beard) o.material('beard', s.beard.col).material('beard2', dim(s.beard.col, 0.85));
+  else if (s.stache) o.material('beard', dim(s.hair || [0.35, 0.22, 0.12], 0.9));       // moustache only: hair colour
+  if (s.scarf) o.material('scarf', s.scarf);
+  if (s.chain) o.material('gold', [0.94, 0.78, 0.3]);
+  if (s.socks) o.material('socks', s.socks);
+  if (s.accent) o.material('accent', s.accent);
+  const sx = J.sx;
+  const lx = J.lx;
+  const hb = s.big || 1;                         // children: bigger head
+  const body = s.coat ? 'coat' : s.vest ? 'vest' : 'shirt';
+  const body2 = body + '2';
+  const top = s.dress && !s.vest ? 'dress' : body;
+  const W = s.belly ? 0.36 : 0.3;
+  const D = s.belly ? 0.26 : 0.2;
+  return rpgFigure(o, J, k, {
+    hips: () => {
+      if (s.dress) {
+        // skirt from the waist to the calves, wider at the hem
+        box(o, [0, 0.63, 0], [0.38, 0.52, 0.32], { front: 'dress', back: 'dress2', left: 'dress2', right: 'dress', bottom: 'dress2' }, { taper: [0.74, 0.66] });
+        if (s.apron) o.poly([[-0.12, 0.88, -0.109], [0.12, 0.88, -0.109], [0.15, 0.42, -0.165], [-0.15, 0.42, -0.165]], { inside: [0, 0.63, 0], mat: 'apron' });
+      } else if (s.coat) {
+        box(o, [0, 0.72, 0], [0.34, 0.36, 0.24], { front: 'coat', back: 'coat2', left: 'coat2', right: 'coat', bottom: 'coat2' }, { taper: [0.9, 0.9] });
+        box(o, [0, 0.9, 0], [0.3, 0.06, 0.205], 'pants2');
+      } else {
+        box(o, [0, 0.86, 0], [W - 0.02, 0.16, D - 0.01], { front: 'pants', back: 'pants2', left: 'pants2', right: 'pants', bottom: 'pants2', top: 'pants2' });
+        if (s.apron) o.poly([[-0.13, 0.94, -D / 2 - 0.012], [0.13, 0.94, -D / 2 - 0.012], [0.14, 0.5, -D / 2 - 0.03], [-0.14, 0.5, -D / 2 - 0.03]], { inside: [0, 0.8, 0], mat: 'apron' });
+      }
+    },
+    torso: () => {
+      box(o, [0, 1.0, 0], [W - 0.04, 0.1, D - 0.02], s.dress && !s.vest ? 'dress' : 'shirt');
+      box(o, [0, 1.19, 0], [W, 0.3, D], { front: top, back: top === 'shirt' ? 'shirt2' : top + '2', left: top === 'shirt' ? 'shirt2' : top + '2', right: top, top }, { taper: [1.08, 1] });
+      if (s.belly) box(o, [0, 1.1, -D / 2 - 0.03], [W * 0.8, 0.2, 0.06], { front: top, left: top, right: top, bottom: top + (top === 'shirt' ? '2' : '2') });
+      if (s.vest || s.coat) box(o, [0, 1.25, -D / 2 - 0.002], [0.07, 0.18, 0.01], { front: 'shirt' });
+      if (s.buttons) box(o, [0, 1.16, -D / 2 - 0.006], [0.02, 0.2, 0.01], { front: 'accent' });
+      if (s.apron && !s.dress) o.poly([[-0.1, 1.2, -D / 2 - 0.006], [0.1, 1.2, -D / 2 - 0.006], [0.12, 1.02, -D / 2 - 0.01], [-0.12, 1.02, -D / 2 - 0.01]], { inside: [0, 1.1, 0], mat: 'apron' });
+      if (s.apron && s.dress) o.poly([[-0.09, 1.18, -D / 2 - 0.006], [0.09, 1.18, -D / 2 - 0.006], [0.11, 1.0, -D / 2 - 0.01], [-0.11, 1.0, -D / 2 - 0.01]], { inside: [0, 1.1, 0], mat: 'apron' });
+      if (s.suspenders) for (const x of [-0.07, 0.07]) box(o, [x, 1.19, -D / 2 - 0.004], [0.025, 0.3, 0.01], { front: 'pants' });
+      if (s.chain) o.poly([[-0.1, 1.3, -D / 2 - 0.008], [0.1, 1.3, -D / 2 - 0.008], [0.02, 1.16, -D / 2 - 0.012], [-0.02, 1.16, -D / 2 - 0.012]], { inside: [0, 1.2, 0], mat: 'gold' });
+      if (s.scarf) box(o, [0, 1.36, -0.04], [0.13, 0.05, 0.08], 'scarf');
+      box(o, [0, 1.38, 0], [0.08, 0.07, 0.08], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    head: () => {
+      const hs = (v) => v * hb;
+      const hy = 1.42 + hs(0.12);
+      const hw = hs(0.2), hh = hs(0.24), hd = hs(0.21);
+      const bald = s.style === 'glatze';
+      box(o, [0, hy, 0], [hw, hh, hd], { front: 'skin', left: 'skin2', right: 'skin', back: bald ? 'skin2' : 'hair', top: bald || s.hat ? 'skin' : 'hair', bottom: 'skin2' });
+      eyes(o, hy + hs(0.015), -hd / 2 - 0.001, hs(0.048), [hs(0.034), hs(0.03)], 'eye');
+      const top = hy + hh / 2;
+      if (!bald && !(s.hat && (s.hat.kind === 'tuch' || s.hat.kind === 'haube'))) {
+        box(o, [0, top - hs(0.04), hs(0.012)], [hw + 0.016, hs(0.1), hd + 0.02], { top: 'hair', back: 'hair2', left: 'hair', right: 'hair2', front: 'hair' });
+        if (s.style === 'lang' || s.style === 'zoepfe') box(o, [0, hy - hs(0.04), hd / 2 + 0.01], [hw + 0.01, hh * 0.8, 0.03], { back: 'hair2', left: 'hair', right: 'hair' });
+      }
+      if (bald) for (const x of [-1, 1]) box(o, [x * (hw / 2 + 0.005), hy - hs(0.01), hs(0.04)], [0.012, hs(0.08), hs(0.12)], { left: 'hair', right: 'hair' });
+      if (s.style === 'dutt') box(o, [0, top - hs(0.06), hd / 2 + hs(0.04)], [hs(0.1), hs(0.1), hs(0.08)], 'hair');
+      if (s.style === 'zopf') limb(o, [0, hy - hs(0.04), hd / 2 + 0.01], [0, hy - hs(0.34), hd / 2 + hs(0.05)], hs(0.055), hs(0.05), { side: 'hair', b: 'hair2' }, { taper: 0.6 });
+      if (s.style === 'zoepfe') for (const x of [-1, 1]) limb(o, [x * (hw / 2 + 0.01), hy - hs(0.04), 0.03], [x * (hw / 2 + 0.03), hy - hs(0.3), 0.05], hs(0.045), hs(0.045), { side: 'hair', b: 'hair2' }, { taper: 0.6 });
+      if (s.stache) box(o, [0, hy - hs(0.045), -hd / 2 - 0.004], [hs(0.11), hs(0.025), 0.01], { front: 'beard' });
+      if (s.beard) {
+        if (s.beard.long) box(o, [0, hy - hs(0.13), -hd / 2 + 0.01], [hs(0.17), hs(0.26), hs(0.07)], { front: 'beard', left: 'beard2', right: 'beard2', bottom: 'beard2' }, { taper: [1.15, 1.2] });
+        else box(o, [0, hy - hs(0.09), -hd / 2 + 0.01], [hw + 0.01, hs(0.1), hs(0.07)], { front: 'beard', left: 'beard2', right: 'beard2', bottom: 'beard2' });
+      }
+      const h = s.hat;
+      if (!h) return;
+      if (h.kind === 'krempe' || h.kind === 'filz' || h.kind === 'zylinder') {
+        const br = h.kind === 'krempe' ? 0.44 : 0.3;
+        box(o, [0, top + 0.005, 0], [hs(br), 0.024, hs(br)], { top: 'hat', bottom: 'hat2', front: 'hat2', back: 'hat2', left: 'hat2', right: 'hat2' });
+        const ch = h.kind === 'zylinder' ? 0.22 : 0.12;
+        box(o, [0, top + 0.017 + hs(ch) / 2, 0], [hw + 0.01, hs(ch), hd + 0.01], { top: 'hat', front: 'hat', back: 'hat2', left: 'hat2', right: 'hat' }, { taper: [0.88, 0.88] });
+        box(o, [0, top + 0.03, 0], [hw + 0.016, 0.025, hd + 0.016], { front: 'band', back: 'band', left: 'band', right: 'band' });
+      } else if (h.kind === 'kappe') {
+        box(o, [0, top + 0.01, hs(0.01)], [hw + 0.02, hs(0.06), hd + 0.03], { top: 'hat', front: 'hat', back: 'hat2', left: 'hat2', right: 'hat' }, { taper: [1.06, 1.06] });
+        box(o, [0, top - 0.005, -hd / 2 - hs(0.04)], [hw - 0.02, 0.018, hs(0.08)], { top: 'hat2', front: 'hat2', bottom: 'hat2' });
+      } else if (h.kind === 'tuch' || h.kind === 'haube') {
+        box(o, [0, top - hs(0.05), hs(0.015)], [hw + 0.02, hs(0.15), hd + 0.025], { top: 'hat', back: 'hat2', left: 'hat', right: 'hat2', front: 'hat' });
+        if (h.kind === 'tuch') o.poly([[-hs(0.06), hy - hs(0.02), hd / 2 + 0.016], [hs(0.06), hy - hs(0.02), hd / 2 + 0.016], [0, hy - hs(0.15), hd / 2 + 0.04]], { inside: [0, hy, 0], mat: 'hat2' });
+        else box(o, [0, top - hs(0.005), -hd / 2 - 0.01], [hw + 0.04, hs(0.04), 0.02], { top: 'hat', front: 'hat', bottom: 'hat2' });
+      }
+    },
+    uarm: (o2, side) => box(o, [side * sx, 1.2, 0], [0.095, 0.24, 0.105], { front: body, back: body2, left: side < 0 ? body2 : body, right: side < 0 ? body : body2, top: body }),
+    larm: (o2, side) => {
+      const sl = s.bare ? 'skin' : s.coat ? 'coat' : 'shirt';
+      box(o, [side * sx, 0.96, 0], [0.085, 0.22, 0.095], { front: sl, back: sl === 'skin' ? 'skin2' : sl + '2', left: sl, right: sl === 'skin' ? 'skin2' : sl + '2' });
+      box(o, [side * sx, 0.81, 0], [0.075, 0.08, 0.085], { front: 'skin', back: 'skin2', left: 'skin', right: 'skin2', bottom: 'skin2' });
+      const x = side * sx;
+      const t = side > 0 ? s.tool : s.left;
+      if (t === 'hammer') {
+        box(o, [x, 0.81, -0.15], [0.028, 0.028, 0.3], { top: 'wood', bottom: 'wood2', left: 'wood', right: 'wood2', front: 'wood2' });
+        box(o, [x, 0.81, -0.31], [0.05, 0.15, 0.06], { top: 'iron', bottom: 'iron2', front: 'iron', back: 'iron2', left: 'iron', right: 'iron2' });
+      } else if (t === 'stab') {
+        box(o, [x, 0.8, -0.2], [0.035, 0.035, 1.3], { top: 'wood', bottom: 'wood2', left: 'wood', right: 'wood2', front: 'wood2', back: 'wood2' });
+        o.material('leaf', [0.36, 0.62, 0.26]).material('leaf2', [0.24, 0.46, 0.18]).material('blossom', [0.96, 0.92, 0.7]);
+        bipyr(o, [x, 0.8, -0.86], 0.07, 0.07, 0.07, 5, 'leaf', 'leaf2');
+        box(o, [x, 0.86, -0.86], [0.05, 0.04, 0.05], 'blossom');
+      } else if (t === 'schleuder') {
+        box(o, [x, 0.81, -0.09], [0.026, 0.026, 0.14], { top: 'wood', bottom: 'wood2', left: 'wood', right: 'wood2', front: 'wood2' });
+        for (const d of [-1, 1]) limb(o, [x, 0.81, -0.16], [x + d * 0.045, 0.81, -0.26], 0.024, 0.024, { side: 'wood', b: 'wood2' });
+        o.material('strap', [0.56, 0.3, 0.18]);
+        box(o, [x, 0.81, -0.255], [0.09, 0.012, 0.012], 'strap');
+      } else if (t === 'stock' || t === 'stenz') {
+        const lo = t === 'stenz' ? -0.62 : -0.8;
+        const hi = t === 'stenz' ? 0.72 : 0.1;
+        box(o, [x, 0.81 + (lo + hi) / 2, -0.055], [0.034, hi - lo, 0.034], { front: 'wood', back: 'wood2', left: 'wood', right: 'wood2', top: 'wood2', bottom: 'wood2' });
+        if (t === 'stenz') for (const dy of [0.1, 0.3, 0.5]) box(o, [x, 0.81 + dy, -0.055], [0.044, 0.03, 0.044], { front: 'wood2', left: 'wood2', right: 'wood2', back: 'wood2' });
+      } else if (t === 'zange') {
+        box(o, [x, 0.81, -0.14], [0.02, 0.02, 0.26], 'iron');
+        box(o, [x, 0.81, -0.28], [0.04, 0.03, 0.05], 'iron2');
+      } else if (t === 'korb') {
+        o.material('weide', [0.72, 0.56, 0.32]).material('weide2', [0.54, 0.4, 0.22]);
+        box(o, [x, 0.7, -0.02], [0.2, 0.14, 0.16], { front: 'weide', back: 'weide2', left: 'weide2', right: 'weide', bottom: 'weide2' });
+        box(o, [x, 0.79, -0.02], [0.02, 0.06, 0.15], { front: 'weide2', back: 'weide2' });
+      } else if (t === 'brief') {
+        o.material('paper', [0.96, 0.94, 0.86]);
+        box(o, [x, 0.81, -0.07], [0.01, 0.1, 0.07], { left: 'paper', right: 'paper' });
+      } else if (t === 'laterne') {
+        o.material('lamp', [1, 0.86, 0.4]);
+        box(o, [x, 0.7, -0.03], [0.1, 0.14, 0.1], { front: 'lamp', back: 'lamp', left: 'lamp', right: 'lamp', top: 'iron', bottom: 'iron2' });
+        box(o, [x, 0.79, -0.03], [0.02, 0.05, 0.02], 'iron2');
+      }
+    },
+    thigh: (o2, side) => {
+      if (s.dress) { box(o, [side * lx, 0.7, 0], [0.09, 0.26, 0.1], { front: 'pants', back: 'pants2' }); return; }
+      if (s.coat) { box(o, [side * lx, 0.62, 0], [0.11, 0.3, 0.125], { front: 'pants', back: 'pants2', left: 'pants2', right: 'pants' }); return; }
+      if (s.shorts) {
+        box(o, [side * lx, 0.76, 0], [0.12, 0.2, 0.135], { front: 'pants', back: 'pants2', left: side < 0 ? 'pants2' : 'pants', right: side < 0 ? 'pants' : 'pants2', bottom: 'pants2' });
+        box(o, [side * lx, 0.56, 0], [0.095, 0.2, 0.105], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+        return;
+      }
+      box(o, [side * lx, 0.66, 0], [0.115, 0.38, 0.13], { front: 'pants', back: 'pants2', left: side < 0 ? 'pants2' : 'pants', right: side < 0 ? 'pants' : 'pants2' });
+    },
+    shin: (o2, side) => {
+      const x = side * lx;
+      const leg = s.socks ? 'socks' : s.dress ? 'skin' : 'pants';
+      const leg2 = s.socks ? 'socks' : s.dress ? 'skin2' : 'pants2';
+      box(o, [x, 0.27, 0], s.bell ? [0.13, 0.36, 0.145] : [0.1, 0.36, 0.115], { front: leg, back: leg2, left: side < 0 ? leg2 : leg, right: side < 0 ? leg : leg2 }, { taper: s.bell ? [0.74, 0.74] : [1, 1] });
+      box(o, [x, 0.045, -0.04], [0.105, 0.09, 0.21], { top: 'shoe', front: 'shoe', left: 'shoe', right: 'shoe', back: 'shoe' }, { taper: [1, 0.8] });
+    },
+  });
+}
+
+function qGreta() {
+  return qPerson('greta', 'frau', {
+    hair: [0.9, 0.74, 0.38], style: 'zopf', shirt: [0.94, 0.92, 0.86], vest: [0.15, 0.14, 0.16], buttons: true, accent: [0.92, 0.9, 0.84],
+    pants: [0.17, 0.16, 0.18], bell: true, shoes: [0.2, 0.13, 0.08], hat: { kind: 'krempe', col: [0.14, 0.13, 0.15], band: [0.08, 0.08, 0.09] },
+    scarf: [0.78, 0.16, 0.14], tool: 'hammer', left: 'stenz',
+  });
+}
+function qAlwine() {
+  return qPerson('alwine', 'frau', {
+    hair: [0.72, 0.7, 0.68], style: 'dutt', shirt: [0.86, 0.8, 0.66], dress: [0.24, 0.38, 0.22], apron: [0.52, 0.38, 0.24],
+    hat: { kind: 'tuch', col: [0.62, 0.2, 0.16] }, shoes: [0.3, 0.2, 0.12], tool: 'stab', skin: [0.9, 0.72, 0.6],
+  });
+}
+function qFips() {
+  return qPerson('fips', 'kind', {
+    hair: [0.82, 0.38, 0.14], style: 'kurz', shirt: [0.62, 0.72, 0.88], pants: [0.44, 0.31, 0.18], shorts: true, suspenders: true,
+    socks: [0.88, 0.88, 0.84], shoes: [0.3, 0.2, 0.12], hat: { kind: 'kappe', col: [0.46, 0.34, 0.22] }, tool: 'schleuder', big: 1.25,
+  });
+}
+
+// the villagers: the generic ones (knecht, magd, bub) fill the streets
+const Q_PEOPLE = {
+  anselm: ['dick', { hair: [0.6, 0.58, 0.56], style: 'glatze', shirt: [0.9, 0.88, 0.82], vest: [0.2, 0.42, 0.26], coat: [0.36, 0.22, 0.14], belly: true, chain: true, stache: true, beard: null, hat: { kind: 'zylinder', col: [0.16, 0.14, 0.14] }, pants: [0.26, 0.2, 0.16] }],
+  rosa: ['frau', { hair: [0.44, 0.26, 0.14], style: 'dutt', shirt: [0.96, 0.94, 0.9], vest: [0.7, 0.16, 0.16], dress: [0.22, 0.32, 0.6], apron: [0.94, 0.92, 0.86], tool: 'korb' }],
+  korbinian: ['dick', { hair: [0.16, 0.12, 0.1], style: 'glatze', beard: { col: [0.16, 0.12, 0.1] }, shirt: [0.62, 0.56, 0.48], apron: [0.36, 0.24, 0.16], bare: true, belly: true, pants: [0.3, 0.28, 0.28], tool: 'zange', skin: [0.88, 0.66, 0.52] }],
+  hanne: ['frau', { hair: [0.52, 0.4, 0.3], style: 'kurz', shirt: [0.8, 0.78, 0.74], dress: [0.46, 0.46, 0.48], apron: [0.32, 0.46, 0.66], hat: { kind: 'haube', col: [0.95, 0.95, 0.92] } }],
+  lene: ['frau', { hair: [0.3, 0.18, 0.1], style: 'zoepfe', shirt: [0.96, 0.94, 0.9], dress: [0.9, 0.74, 0.3], vest: [0.3, 0.5, 0.3], left: 'brief' }],
+  veit: ['mann', { hair: [0.2, 0.18, 0.16], style: 'kurz', beard: { col: [0.22, 0.2, 0.18] }, shirt: [0.36, 0.34, 0.32], vest: [0.22, 0.2, 0.2], pants: [0.24, 0.22, 0.22], hat: { kind: 'filz', col: [0.22, 0.2, 0.18] }, skin: [0.7, 0.58, 0.5], tool: 'stock' }],
+  wendelin: ['mann', { hair: [0.9, 0.9, 0.88], style: 'kurz', beard: { col: [0.92, 0.92, 0.9], long: true }, shirt: [0.82, 0.8, 0.74], coat: [0.2, 0.26, 0.42], hat: { kind: 'filz', col: [0.4, 0.38, 0.36] }, tool: 'stock', skin: [0.9, 0.74, 0.64] }],
+  jakob: ['mann', { hair: [0.86, 0.74, 0.5], style: 'kurz', shirt: [0.94, 0.92, 0.86], vest: [0.76, 0.72, 0.62], pants: [0.82, 0.8, 0.74], hat: { kind: 'kappe', col: [0.9, 0.88, 0.82] }, apron: [0.96, 0.95, 0.92] }],
+  marthe: ['frau', { hair: [0.6, 0.4, 0.22], style: 'dutt', shirt: [0.9, 0.86, 0.78], dress: [0.36, 0.5, 0.26], apron: [0.56, 0.4, 0.26], hat: { kind: 'tuch', col: [0.88, 0.72, 0.24] }, tool: 'korb' }],
+  dorle: ['frau', { hair: [0.78, 0.36, 0.14], style: 'dutt', shirt: [0.9, 0.88, 0.82], dress: [0.46, 0.3, 0.2], apron: [0.92, 0.9, 0.86] }],
+  ottokar: ['dick', { hair: [0.5, 0.36, 0.24], style: 'glatze', stache: true, shirt: [0.92, 0.9, 0.84], vest: [0.62, 0.18, 0.14], apron: [0.3, 0.44, 0.3], belly: true, pants: [0.3, 0.26, 0.22] }],
+  knecht: ['mann', { hair: [0.4, 0.28, 0.16], style: 'kurz', shirt: [0.8, 0.74, 0.62], pants: [0.34, 0.3, 0.24], hat: { kind: 'filz', col: [0.5, 0.44, 0.3] } }],
+  magd: ['frau', { hair: [0.8, 0.62, 0.34], style: 'zopf', shirt: [0.94, 0.92, 0.88], dress: [0.56, 0.3, 0.34], apron: [0.9, 0.88, 0.82] }],
+  bub: ['kind', { hair: [0.5, 0.36, 0.2], style: 'kurz', shirt: [0.86, 0.7, 0.5], pants: [0.34, 0.3, 0.42], suspenders: true, big: 1.25 }],
+};
+
+/** The Moorwicht: a tall spirit of the moor, of peat and roots, with a lantern of will-o'-wisp light. */
+function qMoorwicht() {
+  const { J, k } = QB.wicht;
+  const o = new Obj('moorwicht')
+    .material('peat', [0.3, 0.24, 0.18]).material('peat2', [0.22, 0.17, 0.13]).material('moss', [0.3, 0.42, 0.2]).material('moss2', [0.22, 0.32, 0.16])
+    .material('root', [0.44, 0.34, 0.24]).material('eye', [0.7, 1, 0.5]).material('lamp', [0.6, 1, 0.5]).material('iron', [0.24, 0.24, 0.26]);
+  const P = { front: 'peat', back: 'peat2', left: 'peat2', right: 'peat', top: 'moss', bottom: 'peat2' };
+  return rpgFigure(o, J, k, {
+    hips: () => {
+      box(o, [0, 0.82, 0], [0.34, 0.2, 0.24], P);
+      for (const [x, z] of [[-0.14, -0.1], [0.12, -0.11], [0, 0.12]]) limb(o, [x, 0.76, z], [x * 1.3, 0.5, z * 1.4], 0.06, 0.04, 'moss2', { taper: 0.2 });
+    },
+    torso: () => {
+      box(o, [0, 1.2, 0], [0.42, 0.44, 0.3], { ...P, top: 'moss' }, { taper: [1.15, 1.1] });
+      box(o, [0, 1.45, 0.02], [0.52, 0.1, 0.34], { top: 'moss', front: 'moss', back: 'moss2', left: 'moss2', right: 'moss' });
+      for (const [x, y] of [[-0.12, 1.25], [0.1, 1.1], [0.02, 1.32]]) limb(o, [x, y, -0.15], [x + 0.05, y - 0.2, -0.17], 0.03, 0.02, 'root', { taper: 0.3 });
+    },
+    head: () => {
+      box(o, [0, 1.66, -0.02], [0.24, 0.26, 0.24], { front: 'peat', back: 'peat2', left: 'peat2', right: 'peat', top: 'moss', bottom: 'peat2' }, { taper: [0.8, 0.9] });
+      eyes(o, 1.68, -0.141, 0.055, [0.05, 0.035], 'eye');
+      for (const s of [-1, 1]) {
+        limb(o, [s * 0.08, 1.77, 0], [s * 0.2, 1.96, 0.04], 0.04, 0.04, 'root', { taper: 0.3 });
+        limb(o, [s * 0.16, 1.88, 0.02], [s * 0.26, 1.92, -0.06], 0.025, 0.025, 'root', { taper: 0.3 });
+      }
+    },
+    uarm: (o2, s) => box(o, [s * 0.27, 1.3, 0], [0.12, 0.3, 0.13], P),
+    larm: (o2, s) => {
+      limb(o, [s * 0.27, 1.15, 0], [s * 0.27, 0.82, 0], 0.11, 0.11, { side: 'peat', a: 'peat2' }, { taper: 0.8 });
+      for (const d of [-0.04, 0, 0.04]) limb(o, [s * 0.27 + d, 0.82, -0.02], [s * 0.27 + d * 1.6, 0.7, -0.06], 0.025, 0.025, 'root', { taper: 0.4 });
+      if (s > 0) {
+        box(o, [0.27, 0.78, -0.2], [0.03, 0.03, 0.3], 'root');
+        box(o, [0.27, 0.78, -0.4], [0.12, 0.14, 0.12], { front: 'lamp', back: 'lamp', left: 'lamp', right: 'lamp', top: 'iron', bottom: 'iron' });
+      }
+    },
+    thigh: (o2, s) => box(o, [s * 0.11, 0.69, 0], [0.13, 0.42, 0.15], P),
+    shin: (o2, s) => {
+      limb(o, [s * 0.11, 0.48, 0], [s * 0.11, 0.08, 0], 0.12, 0.13, { side: 'peat2' }, { taper: 1.2 });
+      box(o, [s * 0.11, 0.05, -0.05], [0.16, 0.1, 0.26], { top: 'moss', front: 'root', left: 'root', right: 'root', back: 'root' });
+    },
+  });
+}
+
+// ---- animals ----
+
+/** Strolch, Fips' dog: a shaggy brown mongrel with a white chest (rigid, the game bobs it). */
+function qStrolch() {
+  const o = new Obj('strolch').material('fur', [0.52, 0.38, 0.22]).material('fur2', [0.38, 0.27, 0.15]).material('white', [0.92, 0.9, 0.84])
+    .material('nose', [0.06, 0.05, 0.05]).material('eye', [0.1, 0.07, 0.05]).material('collar', [0.2, 0.36, 0.7]);
+  const F = (m) => ({ top: 'fur', front: m, back: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur2' });
+  box(o, [0, 0.42, 0.04], [0.24, 0.22, 0.52], F('fur'), { taper: [0.92, 0.95] });
+  box(o, [0, 0.44, -0.24], [0.2, 0.2, 0.1], { front: 'white', left: 'fur2', right: 'fur', top: 'fur', bottom: 'white' });
+  box(o, [0, 0.52, -0.28], [0.16, 0.04, 0.08], 'collar');
+  box(o, [0, 0.58, -0.36], [0.17, 0.17, 0.17], F('fur'));
+  box(o, [0, 0.54, -0.49], [0.09, 0.08, 0.12], { top: 'fur', front: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur2' });
+  box(o, [0, 0.56, -0.551], [0.04, 0.03, 0.01], { front: 'nose' });
+  eyes(o, 0.61, -0.451, 0.045, [0.03, 0.025], 'eye');
+  for (const s of [-1, 1]) limb(o, [s * 0.08, 0.66, -0.34], [s * 0.13, 0.56, -0.32], 0.06, 0.02, 'fur2', { taper: 0.6 });
+  for (const s of [-1, 1]) for (const z of [-0.18, 0.24]) limb(o, [s * 0.08, 0.36, z], [s * 0.08, 0.02, z - 0.02], 0.07, 0.08, { side: z < 0 ? 'white' : 'fur2', b: 'fur2' });
+  limb(o, [0, 0.5, 0.3], [0, 0.66, 0.46], 0.06, 0.06, { side: 'fur', b: 'fur2' }, { taper: 0.4 });
+  return o;
+}
+
+/** Minka, Hanne's cat: grey with white paws. */
+function qMinka() {
+  const o = new Obj('minka').material('fur', [0.56, 0.56, 0.58]).material('fur2', [0.4, 0.4, 0.43]).material('white', [0.94, 0.94, 0.92]).material('eye', [0.6, 0.8, 0.2]);
+  box(o, [0, 0.16, 0.02], [0.12, 0.12, 0.3], { top: 'fur', front: 'white', back: 'fur2', left: 'fur2', right: 'fur' });
+  box(o, [0, 0.27, -0.16], [0.12, 0.11, 0.1], { top: 'fur', front: 'fur', left: 'fur2', right: 'fur', back: 'fur2', bottom: 'white' });
+  eyes(o, 0.28, -0.211, 0.03, [0.025, 0.02], 'eye');
+  for (const s of [-1, 1]) cone(o, [s * 0.035, 0.32, -0.16], 0.025, 0.05, 3, 'fur2', null);
+  for (const s of [-1, 1]) for (const z of [-0.08, 0.12]) box(o, [s * 0.04, 0.05, z], [0.035, 0.1, 0.035], { front: 'white', left: 'fur2', right: 'fur2', back: 'fur2' });
+  limb(o, [0, 0.2, 0.16], [0, 0.4, 0.26], 0.03, 0.03, { side: 'fur2' }, { taper: 0.6 });
+  return o;
+}
+
+/** A chicken of the village: white or brown, with a red comb. */
+function qChicken(name, col) {
+  const o = new Obj(name).material('f', col).material('f2', dim(col, 0.8)).material('comb', [0.86, 0.14, 0.12]).material('beak', [0.92, 0.72, 0.2]).material('eye', [0.08, 0.06, 0.06]);
+  box(o, [0, 0.2, 0.02], [0.16, 0.16, 0.24], { top: 'f', front: 'f', back: 'f2', left: 'f2', right: 'f' }, { taper: [0.8, 0.9] });
+  box(o, [0, 0.31, -0.1], [0.08, 0.1, 0.08], { top: 'f', front: 'f', left: 'f2', right: 'f', back: 'f2' });
+  box(o, [0, 0.38, -0.1], [0.02, 0.04, 0.06], { left: 'comb', right: 'comb', top: 'comb' });
+  box(o, [0, 0.3, -0.155], [0.03, 0.025, 0.03], { top: 'beak', front: 'beak', left: 'beak', right: 'beak' });
+  box(o, [0, 0.27, 0.15], [0.1, 0.14, 0.06], { top: 'f2', back: 'f2', left: 'f2', right: 'f' }, { taper: [0.7, 1] });
+  for (const s of [-1, 1]) box(o, [s * 0.04, 0.06, 0], [0.02, 0.12, 0.02], { front: 'beak', left: 'beak' });
+  return o;
+}
+
+// ---- monsters (rigid, the game squashes, tilts and shrinks them) ----
+
+function qBoar(name, big) {
+  const k = big ? 1 : 0.62;
+  const o = new Obj(name).material('fur', big ? [0.3, 0.24, 0.2] : [0.6, 0.44, 0.3]).material('fur2', big ? [0.22, 0.18, 0.15] : [0.46, 0.33, 0.22])
+    .material('stripe', [0.78, 0.66, 0.46]).material('snout', [0.58, 0.44, 0.4]).material('tusk', [0.94, 0.92, 0.82]).material('eye', [0.9, 0.3, 0.1]).material('hoof', [0.14, 0.12, 0.1]);
+  const K = (v) => v.map((x) => x * k);
+  const F = { top: 'fur2', front: 'fur', back: 'fur2', left: 'fur2', right: 'fur', bottom: 'fur2' };
+  box(o, K([0, 0.56, 0.08]), K([0.5, 0.46, 0.9]), F, { taper: [0.8, 0.9] });
+  box(o, K([0, 0.58, -0.4]), K([0.46, 0.5, 0.28]), F, { taper: [0.9, 0.9] });
+  if (!big) for (const x of [-0.1, 0.1]) box(o, K([x, 0.79, 0.05]), K([0.05, 0.01, 0.9]), { top: 'stripe' });
+  if (big) box(o, K([0, 0.86, -0.1]), K([0.12, 0.08, 0.7]), { top: 'fur2', left: 'fur2', right: 'fur2', front: 'fur2' });
+  box(o, K([0, 0.5, -0.66]), K([0.28, 0.3, 0.28]), F, { taper: [0.86, 0.9] });
+  box(o, K([0, 0.44, -0.84]), K([0.16, 0.14, 0.12]), { top: 'snout', front: 'snout', left: 'snout', right: 'snout', bottom: 'snout' });
+  eyes(o, 0.58 * k, -0.801 * k, 0.09 * k, [0.035 * k, 0.03 * k], 'eye');
+  for (const s of [-1, 1]) cone(o, K([s * 0.1, 0.64, -0.6]), 0.05 * k, 0.12 * k, 3, 'fur2', null);
+  if (big) for (const s of [-1, 1]) limb(o, K([s * 0.08, 0.42, -0.86]), K([s * 0.13, 0.55, -0.92]), 0.03, 0.03, 'tusk', { taper: 0.2 });
+  for (const s of [-1, 1]) for (const z of [-0.3, 0.38]) {
+    limb(o, K([s * 0.16, 0.42, z]), K([s * 0.16, 0.06, z]), 0.1 * k, 0.11 * k, { side: 'fur2' });
+    box(o, K([s * 0.16, 0.04, z - 0.02]), K([0.09, 0.08, 0.1]), 'hoof');
+  }
+  limb(o, K([0, 0.62, 0.52]), K([0, 0.5, 0.62]), 0.04 * k, 0.04 * k, 'fur2', { taper: 0.5 });
+  return o;
+}
+
+function qCrow() {
+  const o = new Obj('kraehe').material('f', [0.16, 0.16, 0.2]).material('f2', [0.1, 0.1, 0.13]).material('sheen', [0.24, 0.26, 0.36]).material('beak', [0.3, 0.28, 0.26]).material('eye', [0.9, 0.8, 0.3]);
+  box(o, [0, 0.0, 0], [0.18, 0.18, 0.36], { top: 'sheen', front: 'f', back: 'f2', left: 'f2', right: 'f', bottom: 'f2' }, { taper: [0.8, 0.9] });
+  box(o, [0, 0.08, -0.22], [0.13, 0.13, 0.13], { top: 'sheen', front: 'f', left: 'f2', right: 'f', back: 'f2', bottom: 'f2' });
+  box(o, [0, 0.06, -0.34], [0.05, 0.045, 0.12], { top: 'beak', left: 'beak', right: 'beak', bottom: 'beak' }, { taper: [0.5, 1] });
+  eyes(o, 0.11, -0.286, 0.045, [0.025, 0.022], 'eye');
+  for (const s of [-1, 1]) o.poly([[s * 0.08, 0.04, -0.12], [s * 0.08, 0.04, 0.12], [s * 0.5, 0.1, 0.18], [s * 0.42, 0.08, -0.06]], { inside: [s * 0.2, -0.2, 0], mat: s < 0 ? 'f2' : 'f' });
+  o.poly([[-0.06, 0.02, 0.17], [0.06, 0.02, 0.17], [0.12, 0.0, 0.42], [-0.12, 0.0, 0.42]], { inside: [0, -0.2, 0.3], mat: 'f2' });
+  return o;
+}
+
+function qBeetle(name, size, col) {
+  const k = size;
+  const o = new Obj(name).material('shell', col.shell).material('shell2', dim(col.shell, 0.72)).material('bark', col.bark).material('leg', [0.2, 0.15, 0.12])
+    .material('eye', col.eye).material('horn', col.horn);
+  const K = (v) => v.map((x) => x * k);
+  box(o, K([0, 0.32, 0.06]), K([0.62, 0.34, 0.8]), { top: 'shell', front: 'shell2', back: 'shell2', left: 'shell2', right: 'shell', bottom: 'leg' }, { taper: [0.7, 0.78] });
+  box(o, K([0, 0.5, 0.08]), K([0.02, 0.02, 0.62]), { top: 'shell2' });
+  for (const [x, z] of [[-0.14, -0.1], [0.12, 0.12], [-0.08, 0.26], [0.16, -0.18]]) box(o, K([x, 0.49, z]), K([0.12, 0.04, 0.12]), { top: 'bark', front: 'bark', left: 'bark' });
+  box(o, K([0, 0.28, -0.44]), K([0.3, 0.2, 0.18]), { top: 'shell2', front: 'shell2', left: 'shell2', right: 'shell2' });
+  eyes(o, 0.32 * k, -0.531 * k, 0.1 * k, [0.05 * k, 0.04 * k], 'eye');
+  for (const s of [-1, 1]) {
+    limb(o, K([s * 0.1, 0.26, -0.52]), K([s * 0.2, 0.3, -0.8]), 0.05 * k, 0.05 * k, 'horn', { taper: 0.3 });
+    if (col.antler) limb(o, K([s * 0.2, 0.3, -0.78]), K([s * 0.32, 0.5, -0.86]), 0.04 * k, 0.04 * k, 'horn', { taper: 0.3 });
+    for (const z of [-0.24, 0.02, 0.28]) limb(o, K([s * 0.26, 0.22, z]), K([s * 0.46, 0.02, z - 0.04]), 0.05 * k, 0.05 * k, 'leg', { taper: 0.5 });
+  }
+  return o;
+}
+
+function qWisp() {
+  const o = new Obj('irrwisch').material('core', [0.86, 1, 0.66]).material('core2', [0.56, 0.9, 0.5]).material('tail', [0.36, 0.72, 0.44]).material('eye', [0.1, 0.2, 0.1]);
+  bipyr(o, [0, 0, 0], 0.13, 0.16, 0.14, 6, 'core', 'core2');
+  eyes(o, 0.02, -0.122, 0.04, [0.03, 0.04], 'eye');
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    limb(o, [Math.cos(a) * 0.06, -0.1, Math.sin(a) * 0.06 + 0.04], [Math.cos(a) * 0.1, -0.36, Math.sin(a) * 0.1 + 0.12], 0.05, 0.05, 'tail', { taper: 0.1 });
+  }
+  return o;
+}
+
+function qToad() {
+  const o = new Obj('moorkroete').material('skin', [0.38, 0.46, 0.22]).material('skin2', [0.28, 0.34, 0.16]).material('belly', [0.74, 0.7, 0.42])
+    .material('wart', [0.52, 0.3, 0.2]).material('eye', [0.96, 0.66, 0.12]).material('pupil', [0.06, 0.05, 0.04]);
+  box(o, [0, 0.3, 0.04], [0.7, 0.42, 0.66], { top: 'skin', front: 'belly', back: 'skin2', left: 'skin2', right: 'skin', bottom: 'skin2' }, { taper: [0.7, 0.7] });
+  box(o, [0, 0.36, -0.3], [0.56, 0.26, 0.24], { top: 'skin', front: 'skin', left: 'skin2', right: 'skin', bottom: 'belly' }, { taper: [0.86, 0.8] });
+  for (const s of [-1, 1]) {
+    box(o, [s * 0.16, 0.52, -0.32], [0.14, 0.12, 0.14], { top: 'eye', front: 'eye', left: 'eye', right: 'eye', back: 'skin2' });
+    box(o, [s * 0.16, 0.53, -0.391], [0.05, 0.06, 0.01], { front: 'pupil' });
+    box(o, [s * 0.34, 0.08, -0.22], [0.16, 0.14, 0.2], { top: 'skin', front: 'skin', left: 'skin2', right: 'skin' });
+    box(o, [s * 0.36, 0.12, 0.26], [0.22, 0.2, 0.34], { top: 'skin', front: 'skin2', left: 'skin2', right: 'skin', back: 'skin2' });
+  }
+  for (const [x, z] of [[-0.14, 0.04], [0.16, 0.14], [0.02, 0.26], [-0.2, 0.24], [0.2, -0.06]]) box(o, [x, 0.51, z], [0.06, 0.03, 0.06], { top: 'wart', front: 'wart', left: 'wart', right: 'wart' });
+  return o;
+}
+
+function qMudling() {
+  const o = new Obj('schlammling').material('mud', [0.34, 0.27, 0.18]).material('mud2', [0.25, 0.2, 0.13]).material('wet', [0.42, 0.36, 0.26]).material('eye', [1, 0.86, 0.4]).material('reed', [0.52, 0.56, 0.26]);
+  blob(o, [0, 0.3, 0], 0.42, 0.5, 0.3, 7, 'mud', 'mud2');
+  blob(o, [0.18, 0.62, -0.04], 0.2, 0.26, 0.12, 5, 'wet', 'mud');
+  eyes(o, 0.5, -0.29, 0.1, [0.06, 0.05], 'eye');
+  for (const [x, z, h] of [[-0.14, 0.1, 0.4], [0.06, 0.16, 0.5], [0.2, 0.02, 0.3]]) limb(o, [x, 0.6, z], [x * 1.2, 0.6 + h, z * 1.3], 0.025, 0.025, 'reed', { taper: 0.3 });
+  for (const s of [-1, 1]) limb(o, [s * 0.34, 0.36, -0.06], [s * 0.56, 0.18, -0.2], 0.12, 0.12, { side: 'mud2', b: 'mud' }, { taper: 0.5 });
+  return o;
+}
+
+// ---- scenery (the game places them on the tiles; 1 tile = 1.28 m) ----
+
+function qTree(name, kind) {
+  const o = new Obj(name).material('trunk', kind === 'birke' ? [0.88, 0.87, 0.82] : [0.42, 0.3, 0.2]).material('trunk2', kind === 'birke' ? [0.7, 0.7, 0.66] : [0.3, 0.21, 0.14])
+    .material('mark', [0.14, 0.13, 0.12]).material('l1', [0.3, 0.52, 0.2]).material('l2', [0.2, 0.38, 0.14]).material('l3', [0.42, 0.64, 0.26])
+    .material('n1', [0.12, 0.3, 0.16]).material('n2', [0.16, 0.38, 0.2]).material('fruit', [0.86, 0.2, 0.14]);
+  // Sparsam: ein Wald hat viele Baeume im Bild. Kegel ohne Boden (die Kamera schaut immer
+  // von oben), Staemme mit vier Seiten, Kronen aus wenigen Segmenten
+  if (kind === 'tanne') {
+    cylinder(o, [0, 0.4, 0], 0.13, 0.8, 4, 'y', 'trunk', null, 0.1);
+    cone(o, [0, 0.6, 0], 1.0, 1.6, 6, 'n1', null);
+    cone(o, [0, 1.6, 0], 0.78, 1.5, 6, 'n2', null);
+    cone(o, [0, 2.6, 0], 0.52, 1.5, 6, 'n1', null);
+    return o;
+  }
+  if (kind === 'birke') {
+    cylinder(o, [0, 1.3, 0], 0.09, 2.6, 5, 'y', 'trunk', null, 0.07);
+    for (const y of [0.6, 1.3, 1.9]) box(o, [0, y, 0], [0.19, 0.06, 0.19], { front: 'mark', left: 'mark' });
+    const b = (c, s) => box(o, c, s, { top: 'l3', bottom: 'l2', front: 'l3', back: 'l2', left: 'l2', right: 'l1' }, { taper: [0.55, 0.55] });
+    b([0, 2.5, 0], [1.2, 1.3, 1.2]);
+    b([0.2, 3.2, -0.1], [0.8, 0.8, 0.8]);
+    return o;
+  }
+  const big = kind === 'linde';
+  const K = big ? 1.7 : 1;
+  cylinder(o, [0, 0.8 * K, 0], 0.15 * K, 1.6 * K, big ? 6 : 4, 'y', 'trunk', null, 0.11 * K);
+  blob(o, [0, 2.2 * K, 0], 1.05 * K, 0.9 * K, 0.55 * K, big ? 7 : 6, 'l1', 'l2');
+  blob(o, [0.6 * K, 1.95 * K, 0.3 * K], 0.66 * K, 0.6 * K, 0.36 * K, big ? 6 : 5, 'l3', 'l2');
+  blob(o, [-0.55 * K, 2.0 * K, -0.36 * K], 0.7 * K, 0.62 * K, 0.38 * K, big ? 6 : 5, 'l3', 'l2');
+  const fruitFaces = { top: 'fruit', front: 'fruit', back: 'fruit', left: 'fruit', right: 'fruit' };
+  if (kind === 'obst') for (const [x, y, z] of [[0.6, 1.7, -0.5], [-0.5, 1.8, -0.62], [0.84, 2.0, 0.1]]) box(o, [x, y, z], [0.1, 0.1, 0.1], fruitFaces);
+  if (big) for (const a of [0, 2.1, 4.2]) limb(o, [0, 0.2, 0], [Math.cos(a) * 0.55, 0.02, Math.sin(a) * 0.55], 0.16, 0.12, 'trunk2', { taper: 0.4 });
+  return o;
+}
+
+function qBush() {
+  const o = new Obj('hasel').material('l1', [0.26, 0.48, 0.2]).material('l2', [0.18, 0.34, 0.14]).material('l3', [0.34, 0.56, 0.24]).material('nut', [0.66, 0.46, 0.2]);
+  blob(o, [0, 0.34, 0], 0.56, 0.44, 0.34, 5, 'l1', 'l2');
+  blob(o, [0.38, 0.26, 0.2], 0.36, 0.32, 0.26, 4, 'l3', 'l2');
+  blob(o, [-0.34, 0.24, 0.16], 0.34, 0.3, 0.24, 4, 'l3', 'l2');
+  return o;
+}
+
+function qBoulder() {
+  const o = new Obj('findling').material('r1', [0.56, 0.54, 0.5]).material('r2', [0.42, 0.4, 0.38]).material('moss', [0.38, 0.5, 0.24]);
+  box(o, [0, 0.36, 0], [1.0, 0.72, 0.86], { top: 'moss', front: 'r1', back: 'r2', left: 'r2', right: 'r1' }, { taper: [0.7, 0.66], shiftTop: [0.06, -0.04] });
+  box(o, [0.38, 0.16, 0.34], [0.44, 0.32, 0.4], { top: 'r1', front: 'r2', back: 'r2', left: 'r1', right: 'r1' }, { taper: [0.6, 0.7] });
+  return o;
+}
+
+function qReeds() {
+  const o = new Obj('schilf').material('r1', [0.5, 0.56, 0.26]).material('r2', [0.38, 0.44, 0.2]).material('head', [0.44, 0.3, 0.18]);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, r = 0.12 + (i % 3) * 0.14, h = 0.9 + (i % 4) * 0.22;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    limb(o, [x, 0, z], [x * 1.3, h, z * 1.3], 0.035, 0.035, i & 1 ? 'r1' : 'r2', { taper: 0.4 });
+    if (i % 2 === 0) box(o, [x * 1.3, h - 0.08, z * 1.3], [0.05, 0.16, 0.05], 'head');
+  }
+  return o;
+}
+
+function qStump() {
+  const o = new Obj('baumstumpf').material('bark', [0.4, 0.3, 0.2]).material('wood', [0.74, 0.6, 0.4]).material('ring', [0.6, 0.46, 0.3]).material('moss', [0.34, 0.48, 0.22]);
+  cylinder(o, [0, 0.22, 0], 0.32, 0.44, 7, 'y', 'bark', 'wood', 0.28);
+  cylinder(o, [0, 0.445, 0], 0.16, 0.01, 7, 'y', null, 'ring');
+  for (const a of [0.4, 2.4, 4.4]) limb(o, [Math.cos(a) * 0.2, 0.1, Math.sin(a) * 0.2], [Math.cos(a) * 0.5, 0.0, Math.sin(a) * 0.5], 0.12, 0.08, 'bark', { taper: 0.4 });
+  box(o, [0.18, 0.3, -0.24], [0.14, 0.1, 0.06], 'moss');
+  return o;
+}
+
+function qBarrel() {
+  const o = new Obj('bierfass').material('wood', [0.56, 0.38, 0.2]).material('wood2', [0.42, 0.28, 0.14]).material('band', [0.32, 0.32, 0.34]);
+  cylinder(o, [0, 0.36, 0], 0.26, 0.42, 8, 'y', 'wood', 'wood2', 0.22);
+  cylinder(o, [0, 0.05, 0], 0.22, 0.1, 8, 'y', 'wood', null, 0.26);
+  for (const y of [0.12, 0.56]) cylinder(o, [0, y, 0], 0.265, 0.04, 8, 'y', 'band', null);
+  return o;
+}
+
+function qCrates() {
+  const o = new Obj('kistenstapel').material('wood', [0.62, 0.46, 0.26]).material('wood2', [0.48, 0.34, 0.18]).material('dark', [0.3, 0.2, 0.1]);
+  const c = (x, y, z, s) => {
+    box(o, [x, y + s / 2, z], [s, s, s], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+    box(o, [x, y + s / 2, z - s / 2 - 0.003], [s * 0.9, 0.04, 0.01], { front: 'dark' });
+  };
+  c(-0.2, 0, 0, 0.5);
+  c(0.32, 0, 0.08, 0.44);
+  c(-0.12, 0.5, 0.04, 0.4);
+  return o;
+}
+
+function qLamp() {
+  const o = new Obj('dorflaterne').material('iron', [0.18, 0.18, 0.2]).material('iron2', [0.12, 0.12, 0.14]).material('glass', [1, 0.88, 0.5]).material('stone', [0.56, 0.54, 0.5]);
+  box(o, [0, 0.12, 0], [0.26, 0.24, 0.26], { top: 'stone', front: 'stone', back: 'stone', left: 'stone', right: 'stone' });
+  box(o, [0, 1.2, 0], [0.07, 1.96, 0.07], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' });
+  box(o, [0, 2.32, 0], [0.24, 0.28, 0.24], { front: 'glass', back: 'glass', left: 'glass', right: 'glass', bottom: 'iron' }, { taper: [1.2, 1.2] });
+  cone(o, [0, 2.46, 0], 0.2, 0.16, 4, 'iron', 'iron2');
+  return o;
+}
+
+function qWell() {
+  const o = new Obj('ziehbrunnen').material('stone', [0.62, 0.6, 0.56]).material('stone2', [0.48, 0.46, 0.42]).material('water', [0.2, 0.32, 0.4])
+    .material('wood', [0.52, 0.36, 0.2]).material('wood2', [0.38, 0.26, 0.14]).material('roof', [0.58, 0.24, 0.16]).material('roof2', [0.44, 0.18, 0.12]);
+  cylinder(o, [0, 0.36, 0], 0.5, 0.72, 8, 'y', 'stone', null, 0.5);
+  cylinder(o, [0, 0.66, 0], 0.4, 0.02, 8, 'y', null, 'water');
+  for (const s of [-1, 1]) box(o, [s * 0.44, 1.2, 0], [0.08, 1.0, 0.08], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 1.5, 0], [0.9, 0.06, 0.06], 'wood2');
+  for (const s of [-1, 1]) o.poly([[-0.56, 1.72, 0], [0.56, 1.72, 0], [0.56, 1.5, s * 0.5], [-0.56, 1.5, s * 0.5]], { inside: [0, 1.4, 0], mat: s < 0 ? 'roof' : 'roof2' });
+  box(o, [0, 1.2, 0], [0.18, 0.18, 0.18], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood', bottom: 'wood2' });
+  return o;
+}
+
+function qBench() {
+  const o = new Obj('dorfbank').material('wood', [0.6, 0.42, 0.22]).material('wood2', [0.44, 0.3, 0.16]);
+  box(o, [0, 0.44, 0], [1.2, 0.06, 0.34], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2', bottom: 'wood2' });
+  box(o, [0, 0.74, 0.15], [1.2, 0.2, 0.04], { front: 'wood', back: 'wood2', top: 'wood', left: 'wood2', right: 'wood2' });
+  for (const x of [-0.5, 0.5]) box(o, [x, 0.21, 0], [0.06, 0.42, 0.3], { front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood' });
+  return o;
+}
+
+/** The old oak of the Eichwald: broken by the storm, the trunk lies on the ground, the stump stands. */
+function qOldOak() {
+  const o = new Obj('alteiche').material('bark', [0.38, 0.3, 0.22]).material('bark2', [0.28, 0.22, 0.16]).material('wood', [0.78, 0.62, 0.42])
+    .material('l1', [0.28, 0.46, 0.18]).material('l2', [0.2, 0.34, 0.14]).material('moss', [0.32, 0.46, 0.2]);
+  cylinder(o, [0, 0.9, 0], 0.62, 1.8, 8, 'y', 'bark', 'wood', 0.5);
+  for (const a of [0.2, 1.8, 3.4, 5.0]) limb(o, [Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4], [Math.cos(a) * 1.2, 0.0, Math.sin(a) * 1.2], 0.36, 0.24, 'bark2', { taper: 0.4 });
+  for (const [x, z, h] of [[-0.2, 0.1, 0.5], [0.3, -0.2, 0.3], [0.1, 0.35, 0.4]]) limb(o, [x, 1.8, z], [x * 1.2, 1.8 + h, z * 1.2], 0.2, 0.16, 'bark', { taper: 0.3 });
+  // the fallen trunk to the east
+  limb(o, [0.6, 0.55, 0.2], [4.2, 0.5, 0.9], 0.9, 0.9, { side: 'bark', a: 'wood', b: 'wood' }, { taper: 0.7 });
+  limb(o, [2.6, 0.9, 0.6], [3.4, 2.0, -0.4], 0.32, 0.32, { side: 'bark2', b: 'wood' }, { taper: 0.5 });
+  blob(o, [4.4, 1.1, 1.0], 1.3, 0.9, 0.5, 7, 'l1', 'l2');
+  blob(o, [3.5, 2.2, -0.5], 0.9, 0.6, 0.4, 6, 'l1', 'l2');
+  box(o, [1.6, 1.0, 0.45], [0.6, 0.06, 0.5], 'moss');
+  return o;
+}
+
+/** Charcoal kiln of Veit: a dome of earth and turf over the stacked wood, smoke holes. */
+function qKiln() {
+  const o = new Obj('meiler').material('earth', [0.3, 0.26, 0.2]).material('earth2', [0.22, 0.19, 0.15]).material('turf', [0.3, 0.38, 0.18]).material('glow', [1, 0.44, 0.14]).material('wood', [0.5, 0.36, 0.2]);
+  blob(o, [0, 0.0, 0], 1.3, 1.4, 0.0, 8, 'earth', 'earth2');
+  cone(o, [0, 0.7, 0], 0.72, 0.62, 8, 'turf', null);
+  for (const a of [0.5, 2.6, 4.6]) box(o, [Math.cos(a) * 0.8, 0.5, Math.sin(a) * 0.8], [0.14, 0.1, 0.14], { top: 'glow', front: 'glow', left: 'glow', right: 'glow', back: 'glow' });
+  for (let i = 0; i < 4; i++) box(o, [1.5, 0.08 + i * 0.16, -0.4 + (i & 1) * 0.1], [0.9, 0.14, 0.14], { top: 'wood', front: 'wood', left: 'earth2', right: 'earth2' });
+  return o;
+}
+
+function qSignpost() {
+  const o = new Obj('wegweiser').material('wood', [0.56, 0.4, 0.22]).material('wood2', [0.42, 0.3, 0.16]).material('paint', [0.92, 0.9, 0.82]);
+  box(o, [0, 0.8, 0], [0.09, 1.6, 0.09], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0.3, 1.36, 0], [0.64, 0.16, 0.04], { front: 'paint', back: 'paint', top: 'wood', right: 'wood2', left: 'wood2' });
+  box(o, [-0.26, 1.12, 0], [0.56, 0.16, 0.04], { front: 'paint', back: 'paint', top: 'wood', right: 'wood2', left: 'wood2' });
+  cone(o, [0, 1.6, 0], 0.08, 0.08, 4, 'wood2', null);
+  return o;
+}
+
+/** Wayside shrine: the player saves here. */
+function qShrine() {
+  const o = new Obj('bildstock').material('stone', [0.7, 0.68, 0.62]).material('stone2', [0.54, 0.52, 0.48]).material('roof', [0.4, 0.26, 0.18]).material('pic', [0.4, 0.5, 0.8]).material('gold', [0.96, 0.8, 0.34]).material('flower', [0.9, 0.3, 0.3]);
+  box(o, [0, 0.6, 0], [0.22, 1.2, 0.22], { front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' });
+  box(o, [0, 1.42, 0], [0.42, 0.44, 0.32], { front: 'stone', back: 'stone2', left: 'stone2', right: 'stone', bottom: 'stone2' });
+  box(o, [0, 1.42, -0.161], [0.24, 0.28, 0.01], { front: 'pic' });
+  box(o, [0, 1.48, -0.163], [0.08, 0.08, 0.01], { front: 'gold' });
+  for (const s of [-1, 1]) o.poly([[-0.28, 1.8, 0], [0.28, 1.8, 0], [0.28, 1.6, s * 0.26], [-0.28, 1.6, s * 0.26]], { inside: [0, 1.5, 0], mat: 'roof' });
+  box(o, [0, 0.05, -0.2], [0.3, 0.1, 0.14], { top: 'flower', front: 'stone2' });
+  return o;
+}
+
+function qMillWheel() {
+  const o = new Obj('muehlrad').material('wood', [0.5, 0.36, 0.22]).material('wood2', [0.36, 0.26, 0.15]).material('iron', [0.3, 0.3, 0.32]);
+  // wheel in the y-z plane around the x axis (the game turns it); radius 1.2 m
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+    const P = (r, t, x) => [x, Math.cos(t) * r, Math.sin(t) * r];
+    for (const x of [-0.24, 0.24]) o.poly([P(1.2, a, x), P(1.2, b, x), P(1.02, b, x), P(1.02, a, x)], { inside: [0, 0, 0], mat: 'wood2' });
+    o.poly([P(1.2, a, -0.24), P(1.2, a, 0.24), P(0.9, a, 0.24), P(0.9, a, -0.24)], { mat: 'wood' });
+    o.poly([P(0.9, a, 0.24), P(0.9, a, -0.24), P(1.2, a, -0.24), P(1.2, a, 0.24)], { mat: 'wood2' });
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = (i / 4) * Math.PI;
+    limb(o, [0, Math.cos(t) * 1.05, Math.sin(t) * 1.05], [0, -Math.cos(t) * 1.05, -Math.sin(t) * 1.05], 0.08, 0.08, 'wood2');
+  }
+  box(o, [0, 0, 0], [0.7, 0.14, 0.14], 'iron');
+  return o;
+}
+
+function qStall() {
+  const o = new Obj('krambude').material('wood', [0.58, 0.42, 0.24]).material('wood2', [0.44, 0.3, 0.16]).material('cloth', [0.86, 0.3, 0.24]).material('cloth2', [0.94, 0.9, 0.8])
+    .material('apple', [0.82, 0.2, 0.14]).material('bread', [0.82, 0.6, 0.3]).material('cab', [0.5, 0.7, 0.3]);
+  box(o, [0, 0.45, 0], [1.6, 0.9, 0.6], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const x of [-0.76, 0.76]) for (const z of [-0.28, 0.28]) box(o, [x, 1.4, z], [0.06, 1.0, 0.06], 'wood2');
+  for (let i = 0; i < 4; i++) o.poly([[-0.86 + i * 0.43, 2.0, 0.36], [-0.43 + i * 0.43, 2.0, 0.36], [-0.43 + i * 0.43, 1.82, -0.5], [-0.86 + i * 0.43, 1.82, -0.5]], { mat: i & 1 ? 'cloth2' : 'cloth', inside: [0, 0, 0] });
+  for (const [x, m] of [[-0.5, 'apple'], [0, 'bread'], [0.5, 'cab']]) box(o, [x, 0.96, -0.05], [0.36, 0.12, 0.3], { top: m, front: m, left: m, right: m });
+  return o;
+}
+
+function qHayCart() {
+  const o = new Obj('heuwagen').material('wood', [0.56, 0.4, 0.22]).material('wood2', [0.42, 0.28, 0.14]).material('hay', [0.86, 0.76, 0.4]).material('hay2', [0.72, 0.62, 0.3]);
+  box(o, [0, 0.62, 0], [1.2, 0.12, 2.0], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2', bottom: 'wood2' });
+  box(o, [0, 1.0, 0.04], [1.24, 0.66, 1.9], { top: 'hay', front: 'hay2', back: 'hay2', left: 'hay2', right: 'hay' }, { taper: [0.86, 0.92] });
+  for (const x of [-0.66, 0.66]) for (const z of [-0.66, 0.66]) cylinder(o, [x, 0.4, z], 0.38, 0.08, 8, 'x', 'wood2', 'wood');
+  limb(o, [0, 0.56, -1.0], [0, 0.3, -2.0], 0.06, 0.06, 'wood2');
+  return o;
+}
+
+function qWoodpile() {
+  const o = new Obj('holzstoss').material('log', [0.5, 0.36, 0.22]).material('cut', [0.82, 0.66, 0.44]).material('roof', [0.4, 0.3, 0.2]);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r >> 1); i++) cylinder(o, [-0.42 + i * 0.28 + (r & 1) * 0.14, 0.13 + r * 0.24, 0], 0.13, 0.5, 6, 'z', 'log', 'cut');
+  o.poly([[-0.7, 1.15, -0.35], [0.7, 1.15, -0.35], [0.7, 1.05, 0.35], [-0.7, 1.05, 0.35]], { mat: 'roof', inside: [0, 0, 0] });
+  return o;
+}
+
+function qBoat() {
+  const o = new Obj('kahn').material('wood', [0.5, 0.36, 0.22]).material('wood2', [0.36, 0.26, 0.15]).material('in', [0.42, 0.3, 0.18]);
+  const L = 1.6, W = 0.5;
+  const top = [[-W, 0.36, -L * 0.7], [W, 0.36, -L * 0.7], [W, 0.36, L], [-W, 0.36, L]];
+  o.poly([[0, 0.36, -L * 1.1], [W, 0.36, -L * 0.7], [W * 0.7, 0.05, -L * 0.6], [0, 0.1, -L]], { inside: [0, 0.5, 0], mat: 'wood' });
+  o.poly([[0, 0.36, -L * 1.1], [0, 0.1, -L], [-W * 0.7, 0.05, -L * 0.6], [-W, 0.36, -L * 0.7]], { inside: [0, 0.5, 0], mat: 'wood2' });
+  for (const s of [-1, 1]) o.poly([[s * W, 0.36, -L * 0.7], [s * W, 0.36, L], [s * W * 0.7, 0.05, L * 0.9], [s * W * 0.7, 0.05, -L * 0.6]], { inside: [0, 0.5, 0], mat: s < 0 ? 'wood2' : 'wood' });
+  o.poly([[-W, 0.36, L], [W, 0.36, L], [W * 0.7, 0.05, L * 0.9], [-W * 0.7, 0.05, L * 0.9]], { inside: [0, 0.5, 0], mat: 'wood2' });
+  o.poly(top.map(([x, y, z]) => [x * 0.9, 0.12, z * 0.9]), { mat: 'in', inside: [0, -1, 0] });
+  box(o, [0, 0.3, 0.3], [W * 1.9, 0.05, 0.24], 'wood');
+  return o;
+}
+
+/** what the flood left of the old bridge: a stone pier with broken beams */
+function qPier() {
+  const o = new Obj('pfeilerstumpf').material('stone', [0.6, 0.58, 0.54]).material('stone2', [0.46, 0.44, 0.4]).material('wood', [0.46, 0.34, 0.22]).material('moss', [0.3, 0.42, 0.22]);
+  box(o, [0, 0.2, 0], [0.9, 1.2, 0.9], { top: 'moss', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' }, { taper: [0.9, 0.9] });
+  limb(o, [-0.2, 0.82, 0], [-0.9, 0.5, 0.3], 0.16, 0.14, 'wood', { taper: 0.9 });
+  limb(o, [0.2, 0.82, 0.1], [0.5, 1.1, -0.6], 0.14, 0.12, 'wood', { taper: 0.9 });
+  return o;
+}
+
+function qPost() {
+  const o = new Obj('stegpfosten').material('wood', [0.52, 0.38, 0.22]).material('wood2', [0.38, 0.27, 0.15]).material('rope', [0.76, 0.66, 0.44]);
+  box(o, [0, 0.2, 0], [0.14, 1.4, 0.14], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 0.7, 0], [0.17, 0.06, 0.17], { front: 'rope', back: 'rope', left: 'rope', right: 'rope' });
+  return o;
+}
+
+/** railing of the new bridge: posts and a rail along x (one tile) */
+function qRailing() {
+  const o = new Obj('gelaender').material('wood', [0.58, 0.42, 0.24]).material('wood2', [0.44, 0.3, 0.16]);
+  for (const x of [-0.6, 0.6]) box(o, [x, 0.5, 0], [0.1, 1.0, 0.1], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood', top: 'wood' });
+  box(o, [0, 0.96, 0], [1.3, 0.08, 0.08], { top: 'wood', front: 'wood', back: 'wood2', bottom: 'wood2' });
+  box(o, [0, 0.5, 0], [1.2, 0.06, 0.05], { front: 'wood2', back: 'wood2', top: 'wood' });
+  return o;
+}
+
+function qChest() {
+  const o = new Obj('schatzkiste').material('wood', [0.56, 0.36, 0.18]).material('wood2', [0.42, 0.26, 0.12]).material('band', [0.5, 0.48, 0.44]).material('gold', [0.94, 0.78, 0.3]).material('dark', [0.12, 0.08, 0.05]);
+  box(o, [0, 0.2, 0], [0.7, 0.4, 0.46], { top: 'dark', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const x of [-0.24, 0.24]) box(o, [x, 0.2, 0], [0.06, 0.41, 0.47], { front: 'band', back: 'band', left: 'band', right: 'band' });
+  box(o, [0, 0.32, -0.235], [0.08, 0.1, 0.01], { front: 'gold' });
+  return o;
+}
+/** its lid: hinge at the origin (back edge), it reaches forward along -z */
+function qChestLid() {
+  const o = new Obj('kistendeckel').material('wood', [0.62, 0.4, 0.2]).material('wood2', [0.46, 0.29, 0.13]).material('band', [0.56, 0.54, 0.5]);
+  const W = 0.36, D = 0.47;
+  const prof = [[0, 0], [0.08, -0.05], [0.12, -0.235], [0.08, -0.42], [0, -D]];
+  for (let k = 0; k + 1 < prof.length; k++) {
+    const [y0, z0] = prof[k];
+    const [y1, z1] = prof[k + 1];
+    o.poly([[-W, y0, z0], [W, y0, z0], [W, y1, z1], [-W, y1, z1]], { inside: [0, -0.2, -0.235], mat: k % 2 ? 'wood2' : 'wood' });
+  }
+  for (const s of [-1, 1]) o.poly(prof.map(([y, z]) => [s * W, y, z]), { inside: [0, 0.04, -0.235], mat: 'wood2' });
+  for (const x of [-0.24, 0.24]) box(o, [x, 0.07, -0.235], [0.06, 0.1, D + 0.01], { top: 'band', front: 'band', back: 'band' });
+  return o;
+}
+
+/** the dam of the Moorwicht: branches, peat and stones across the brook */
+function qDam() {
+  const o = new Obj('damm').material('wood', [0.42, 0.32, 0.22]).material('wood2', [0.32, 0.24, 0.16]).material('peat', [0.28, 0.22, 0.16]).material('moss', [0.3, 0.42, 0.2]);
+  box(o, [0, 0.4, 0], [3.6, 0.8, 1.2], { top: 'moss', front: 'peat', back: 'peat', left: 'peat', right: 'peat' }, { taper: [0.92, 0.6] });
+  for (let i = 0; i < 9; i++) {
+    const x = -1.6 + i * 0.4, a = (i * 1.7) % 1 - 0.5;
+    limb(o, [x, 0.3, -0.6], [x + a * 0.6, 1.2 + (i % 3) * 0.2, -0.1], 0.1, 0.1, i & 1 ? 'wood' : 'wood2', { taper: 0.6 });
+  }
+  return o;
+}
+
+function qDeadTree() {
+  const o = new Obj('moorbaum').material('bark', [0.32, 0.29, 0.26]).material('bark2', [0.24, 0.21, 0.19]).material('moss', [0.36, 0.44, 0.26]);
+  limb(o, [0, 0, 0], [0.06, 2.2, 0], 0.3, 0.3, { side: 'bark', b: 'bark2' }, { taper: 0.4 });
+  limb(o, [0.03, 1.2, 0], [0.8, 2.0, 0.1], 0.12, 0.12, { side: 'bark2', b: 'bark2' }, { taper: 0.3 });
+  limb(o, [0.04, 1.6, 0], [-0.6, 2.5, -0.14], 0.1, 0.1, { side: 'bark', b: 'bark2' }, { taper: 0.3 });
+  limb(o, [0.05, 2.0, 0], [0.2, 2.8, 0.3], 0.08, 0.08, { side: 'bark2', b: 'bark2' }, { taper: 0.3 });
+  box(o, [0.5, 1.7, 0.05], [0.3, 0.2, 0.02], { front: 'moss', back: 'moss' });
+  return o;
+}
+
+// furniture of the interiors
+function qCounter() {
+  const o = new Obj('tresen').material('wood', [0.5, 0.34, 0.2]).material('wood2', [0.36, 0.24, 0.13]).material('top', [0.62, 0.44, 0.26]).material('mug', [0.8, 0.76, 0.66]).material('beer', [0.9, 0.7, 0.3]);
+  box(o, [0, 0.5, 0], [2.4, 1.0, 0.56], { top: 'top', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (let i = 0; i < 5; i++) box(o, [-1.0 + i * 0.5, 0.5, -0.285], [0.04, 0.9, 0.01], { front: 'wood2' });
+  for (const x of [-0.6, 0.5]) { box(o, [x, 1.08, 0], [0.1, 0.16, 0.1], { top: 'beer', front: 'mug', left: 'mug', right: 'mug', back: 'mug' }); }
+  return o;
+}
+function qTable() {
+  const o = new Obj('wirtstisch').material('wood', [0.6, 0.42, 0.24]).material('wood2', [0.44, 0.3, 0.16]).material('cloth', [0.86, 0.84, 0.8]).material('bread', [0.78, 0.56, 0.28]);
+  box(o, [0, 0.76, 0], [1.2, 0.06, 0.8], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2', bottom: 'wood2' });
+  for (const x of [-0.5, 0.5]) for (const z of [-0.32, 0.32]) box(o, [x, 0.37, z], [0.07, 0.74, 0.07], { front: 'wood2', left: 'wood2', right: 'wood2', back: 'wood2' });
+  box(o, [0, 0.795, 0], [0.5, 0.01, 0.8], { top: 'cloth' });
+  box(o, [0.2, 0.83, 0.1], [0.2, 0.06, 0.12], { top: 'bread', front: 'bread', left: 'bread', right: 'bread' });
+  return o;
+}
+function qStool() {
+  const o = new Obj('hocker').material('wood', [0.6, 0.42, 0.24]).material('wood2', [0.44, 0.3, 0.16]);
+  cylinder(o, [0, 0.44, 0], 0.18, 0.05, 6, 'y', 'wood2', 'wood');
+  for (const a of [0, 2.1, 4.2]) limb(o, [Math.cos(a) * 0.1, 0.42, Math.sin(a) * 0.1], [Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16], 0.04, 0.04, 'wood2');
+  return o;
+}
+function qBed() {
+  const o = new Obj('bett').material('wood', [0.52, 0.36, 0.2]).material('wood2', [0.38, 0.26, 0.14]).material('sheet', [0.94, 0.94, 0.9]).material('quilt', [0.36, 0.5, 0.78]).material('quilt2', [0.28, 0.4, 0.66]);
+  box(o, [0, 0.25, 0], [1.0, 0.3, 2.0], { top: 'sheet', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  box(o, [0, 0.43, 0.3], [1.02, 0.1, 1.3], { top: 'quilt', front: 'quilt2', left: 'quilt2', right: 'quilt' });
+  box(o, [0, 0.45, -0.7], [0.6, 0.14, 0.34], { top: 'sheet', front: 'sheet', left: 'sheet', right: 'sheet', back: 'sheet' });
+  box(o, [0, 0.55, -1.02], [1.06, 1.1, 0.06], { front: 'wood', back: 'wood2', top: 'wood', left: 'wood2', right: 'wood2' });
+  return o;
+}
+function qShelf() {
+  const o = new Obj('regal').material('wood', [0.52, 0.36, 0.2]).material('wood2', [0.38, 0.26, 0.14]).material('a', [0.82, 0.3, 0.2]).material('b', [0.9, 0.82, 0.5]).material('c', [0.4, 0.6, 0.36]).material('d', [0.5, 0.6, 0.8]);
+  box(o, [0, 1.0, 0.1], [1.4, 2.0, 0.06], { front: 'wood2', top: 'wood' });
+  for (const x of [-0.68, 0.68]) box(o, [x, 1.0, -0.1], [0.06, 2.0, 0.44], { front: 'wood', left: 'wood2', right: 'wood', top: 'wood' });
+  for (let r = 0; r < 4; r++) {
+    box(o, [0, 0.1 + r * 0.55, -0.1], [1.32, 0.04, 0.4], { top: 'wood', front: 'wood' });
+    for (let i = 0; i < 4; i++) {
+      const m = 'abcd'[(r + i * 3) % 4];
+      box(o, [-0.48 + i * 0.32, 0.22 + r * 0.55, -0.12], [0.2, 0.2, 0.22], { top: m, front: m, left: m, right: m });
+    }
+  }
+  return o;
+}
+function qFireplace() {
+  const o = new Obj('kamin').material('stone', [0.6, 0.56, 0.5]).material('stone2', [0.46, 0.42, 0.38]).material('soot', [0.12, 0.1, 0.1]).material('fire', [1, 0.6, 0.2]).material('log', [0.4, 0.26, 0.14]);
+  box(o, [0, 1.2, 0.2], [1.6, 2.4, 0.5], { front: 'stone', top: 'stone2', left: 'stone2', right: 'stone' });
+  box(o, [0, 0.46, -0.06], [0.9, 0.8, 0.02], { front: 'soot' });
+  box(o, [0, 0.9, -0.12], [1.8, 0.1, 0.3], { top: 'stone', front: 'stone2', left: 'stone2', right: 'stone2', bottom: 'stone2' });
+  for (const d of [-0.12, 0.12]) limb(o, [-0.26, 0.1, -0.1 + d], [0.26, 0.14, -0.16 + d], 0.1, 0.1, 'log');
+  cone(o, [0, 0.14, -0.14], 0.2, 0.36, 4, 'fire', null);
+  return o;
+}
+function qAnvil() {
+  const o = new Obj('amboss').material('iron', [0.36, 0.36, 0.4]).material('iron2', [0.24, 0.24, 0.28]).material('wood', [0.46, 0.32, 0.2]);
+  cylinder(o, [0, 0.25, 0], 0.26, 0.5, 6, 'y', 'wood', 'wood');
+  box(o, [0, 0.6, 0], [0.24, 0.2, 0.2], { front: 'iron2', back: 'iron2', left: 'iron2', right: 'iron2' });
+  box(o, [0, 0.76, 0], [0.56, 0.12, 0.24], { top: 'iron', front: 'iron2', back: 'iron2', left: 'iron2', right: 'iron2', bottom: 'iron2' }, { taper: [1, 1] });
+  cone(o, [0.36, 0.76, 0], 0.08, 0.2, 4, 'iron', null);
+  return o;
+}
+function qForge() {
+  const o = new Obj('esse').material('brick', [0.56, 0.3, 0.22]).material('brick2', [0.42, 0.22, 0.16]).material('coal', [1, 0.46, 0.14]).material('hood', [0.28, 0.26, 0.26]);
+  box(o, [0, 0.45, 0], [1.4, 0.9, 1.0], { top: 'brick2', front: 'brick', back: 'brick2', left: 'brick2', right: 'brick' });
+  box(o, [0, 0.905, 0], [0.8, 0.02, 0.6], { top: 'coal' });
+  box(o, [0, 2.0, 0.1], [1.3, 0.6, 0.9], { front: 'hood', left: 'hood', right: 'hood', bottom: 'hood' }, { taper: [0.4, 0.5] });
+  box(o, [0, 2.6, 0.1], [0.4, 0.8, 0.4], { front: 'brick', left: 'brick2', right: 'brick' });
+  return o;
+}
+
 const MODELS = {
   car_red: () => car('car_red', [0.85, 0.08, 0.06], [0.95, 0.95, 0.95]),
   car_blue: () => car('car_blue', [0.1, 0.3, 0.85], [1, 0.85, 0.1]),
@@ -5493,6 +6246,62 @@ const MODELS = {
   splittafel: () => rlBoard('splittafel', false),
   stopptafel: () => rlBoard('stopptafel', true),
   zaun: rlFence,
+  // BRUECKENSCHLAG (RPG): Greta, Alwine, Fips, the villagers and the Moorwicht (with bones), animals, monsters, scenery
+  greta: qGreta,
+  alwine: qAlwine,
+  fips: qFips,
+  ...Object.fromEntries(Object.entries(Q_PEOPLE).map(([n, [t, s]]) => [n, () => qPerson(n, t, s)])),
+  moorwicht: qMoorwicht,
+  strolch: qStrolch,
+  minka: qMinka,
+  huhn: () => qChicken('huhn', [0.94, 0.92, 0.88]),
+  henne: () => qChicken('henne', [0.62, 0.4, 0.22]),
+  frischling: () => qBoar('frischling', false),
+  keiler: () => qBoar('keiler', true),
+  kraehe: qCrow,
+  borkenkaefer: () => qBeetle('borkenkaefer', 1.0, { shell: [0.36, 0.24, 0.16], bark: [0.5, 0.4, 0.3], eye: [0.9, 0.7, 0.2], horn: [0.3, 0.2, 0.14] }),
+  borkenfuerst: () => qBeetle('borkenfuerst', 2.0, { shell: [0.3, 0.2, 0.26], bark: [0.46, 0.44, 0.3], eye: [1, 0.4, 0.2], horn: [0.6, 0.5, 0.36], antler: true }),
+  irrwisch: qWisp,
+  moorkroete: qToad,
+  schlammling: qMudling,
+  waldbaum: () => qTree('waldbaum', 'laub'),
+  obstbaum: () => qTree('obstbaum', 'obst'),
+  waldtanne: () => qTree('waldtanne', 'tanne'),
+  weissbirke: () => qTree('weissbirke', 'birke'),
+  linde: () => qTree('linde', 'linde'),
+  hasel: qBush,
+  findling: qBoulder,
+  schilf: qReeds,
+  baumstumpf: qStump,
+  bierfass: qBarrel,
+  kistenstapel: qCrates,
+  dorflaterne: qLamp,
+  ziehbrunnen: qWell,
+  dorfbank: qBench,
+  alteiche: qOldOak,
+  meiler: qKiln,
+  wegweiser: qSignpost,
+  bildstock: qShrine,
+  muehlrad: qMillWheel,
+  krambude: qStall,
+  heuwagen: qHayCart,
+  holzstoss: qWoodpile,
+  kahn: qBoat,
+  pfeilerstumpf: qPier,
+  stegpfosten: qPost,
+  gelaender: qRailing,
+  schatzkiste: qChest,
+  kistendeckel: qChestLid,
+  damm: qDam,
+  moorbaum: qDeadTree,
+  tresen: qCounter,
+  wirtstisch: qTable,
+  hocker: qStool,
+  bett: qBed,
+  regal: qShelf,
+  kamin: qFireplace,
+  amboss: qAnvil,
+  esse: qForge,
 };
 
 const outDir = process.argv[2];

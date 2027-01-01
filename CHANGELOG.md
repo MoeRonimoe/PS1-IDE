@@ -418,6 +418,30 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   Einheit) liefen die Verschiebungen über und Meshes verschwanden oder lagen falsch. ps1lib ersetzt beide
   durch Fassungen, die wie PSYQ mit 32 Bit rechnen (`sdk.c`). „ps1lib aktualisieren“ bringt das in
   bestehende Projekte.
+- Neue Vorlage **Rollenspiel (3D)** „Brückenschlag“: Das Hochwasser hat die Brücke über die Lind
+  fortgerissen. Lindenau und Birkenfeld am anderen Ufer geben einander die Schuld, und im Moor staut der
+  Moorwicht den Bach. Greta, Zimmerin auf der Walz, baut mit der Kräuterfrau Alwine und dem Lausbuben Fips
+  erst einen Steg und dann, mit beiden Dörfern, die neue Brücke.
+  - Welt: acht Karten in 3D schräg von oben, zwei Dörfer mit Fachwerkhäusern, Gasthaus, Schmiede und
+    Laden, der Eichwald mit Köhler und Alter Eiche, das Hochmoor mit Staudamm. Boden in Kacheln aus einem
+    Texturatlas mit eingebackenem Sonnenlicht und Schatten, Wald als Laubdach, schimmerndes Wasser. Häuser
+    und Wald, die die Heldin verdecken, werden durchsichtig, L1 und R1 drehen die Kamera.
+  - Welt als Text: Karten aus Zeichen, Leute, Gegenstände, Läden, Aufträge und Dialoge stehen in
+    `tools/gen-assets/quest-world.js`, Dialoge in einer kleinen Skriptsprache mit Bedingungen, Merkern und
+    Antworten zur Auswahl. Das Skript prüft alles und schreibt `src/world.h`.
+  - Leute: Figuren mit Bones gehen, reden und arbeiten, die Gruppe folgt der Heldin, Leute gehen umher,
+    Hühner picken. Dialoge mit Bildern der Sprecher in einer eigenen Schrift mit Umlauten.
+  - Spiel: Wanderbuch mit acht Aufträgen, Gegenstände, Ausrüstung (Waffe, Kleidung, Talisman), Läden,
+    Gasthäuser, Truhen und Bildstöcke zum Rasten. Gegner laufen sichtbar über die Karte; wer sie berührt,
+    kämpft rundenweise nach Tempo mit Techniken, Kräutern und Kniffen, Schwächen gegen Feuer und Kraut,
+    Gift, Schlaf, Mut und Wurzeln, Stehlen und Fliehen, zwei Endgegner.
+  - Außerdem: Spielstand auf der Memory Card, Musik für Titel, Dörfer, Wald, Moor, Kampf, Endgegner und
+    Fest, Geräusche.
+
+  Mit PSYQ oder PSn00bSDK (mit PSYQ gemessen: 30 Bilder pro Sekunde auf den Karten).
+- ps1lib: `skel_update` rechnet die Bones jetzt mit der GTE statt in Software, Bit für Bit mit demselben
+  Ergebnis. Eine Figur mit elf Bones kostet damit deutlich weniger Rechenzeit, das hilft allen Vorlagen
+  mit Figuren. „ps1lib aktualisieren“ bringt das in bestehende Projekte.
 
 
 

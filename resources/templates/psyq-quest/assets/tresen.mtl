@@ -1,0 +1,15 @@
+# tresen materials
+newmtl wood
+Kd 0.500 0.340 0.200
+
+newmtl wood2
+Kd 0.360 0.240 0.130
+
+newmtl top
+Kd 0.620 0.440 0.260
+
+newmtl mug
+Kd 0.800 0.760 0.660
+
+newmtl beer
+Kd 0.900 0.700 0.300

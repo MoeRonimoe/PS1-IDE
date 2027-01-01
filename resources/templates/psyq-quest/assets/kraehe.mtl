@@ -1,0 +1,15 @@
+# kraehe materials
+newmtl f
+Kd 0.160 0.160 0.200
+
+newmtl f2
+Kd 0.100 0.100 0.130
+
+newmtl sheen
+Kd 0.240 0.260 0.360
+
+newmtl beak
+Kd 0.300 0.280 0.260
+
+newmtl eye
+Kd 0.900 0.800 0.300

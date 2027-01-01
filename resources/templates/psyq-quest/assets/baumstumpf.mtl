@@ -1,0 +1,12 @@
+# baumstumpf materials
+newmtl bark
+Kd 0.400 0.300 0.200
+
+newmtl wood
+Kd 0.740 0.600 0.400
+
+newmtl ring
+Kd 0.600 0.460 0.300
+
+newmtl moss
+Kd 0.340 0.480 0.220

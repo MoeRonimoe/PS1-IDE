@@ -1,0 +1,9 @@
+# stegpfosten materials
+newmtl wood
+Kd 0.520 0.380 0.220
+
+newmtl wood2
+Kd 0.380 0.270 0.150
+
+newmtl rope
+Kd 0.760 0.660 0.440

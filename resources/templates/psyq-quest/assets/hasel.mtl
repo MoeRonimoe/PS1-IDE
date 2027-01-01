@@ -1,0 +1,12 @@
+# hasel materials
+newmtl l1
+Kd 0.260 0.480 0.200
+
+newmtl l2
+Kd 0.180 0.340 0.140
+
+newmtl l3
+Kd 0.340 0.560 0.240
+
+newmtl nut
+Kd 0.660 0.460 0.200

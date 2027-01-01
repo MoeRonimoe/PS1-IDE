@@ -1,0 +1,12 @@
+# minka materials
+newmtl fur
+Kd 0.560 0.560 0.580
+
+newmtl fur2
+Kd 0.400 0.400 0.430
+
+newmtl white
+Kd 0.940 0.940 0.920
+
+newmtl eye
+Kd 0.600 0.800 0.200

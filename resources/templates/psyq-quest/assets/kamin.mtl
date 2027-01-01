@@ -1,0 +1,15 @@
+# kamin materials
+newmtl stone
+Kd 0.600 0.560 0.500
+
+newmtl stone2
+Kd 0.460 0.420 0.380
+
+newmtl soot
+Kd 0.120 0.100 0.100
+
+newmtl fire
+Kd 1.000 0.600 0.200
+
+newmtl log
+Kd 0.400 0.260 0.140

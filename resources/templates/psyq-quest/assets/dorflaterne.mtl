@@ -1,0 +1,12 @@
+# dorflaterne materials
+newmtl iron
+Kd 0.180 0.180 0.200
+
+newmtl iron2
+Kd 0.120 0.120 0.140
+
+newmtl glass
+Kd 1.000 0.880 0.500
+
+newmtl stone
+Kd 0.560 0.540 0.500

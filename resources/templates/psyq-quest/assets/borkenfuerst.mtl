@@ -1,0 +1,18 @@
+# borkenfuerst materials
+newmtl shell
+Kd 0.300 0.200 0.260
+
+newmtl shell2
+Kd 0.216 0.144 0.187
+
+newmtl bark
+Kd 0.460 0.440 0.300
+
+newmtl leg
+Kd 0.200 0.150 0.120
+
+newmtl eye
+Kd 1.000 0.400 0.200
+
+newmtl horn
+Kd 0.600 0.500 0.360

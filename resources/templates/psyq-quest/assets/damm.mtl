@@ -1,0 +1,12 @@
+# damm materials
+newmtl wood
+Kd 0.420 0.320 0.220
+
+newmtl wood2
+Kd 0.320 0.240 0.160
+
+newmtl peat
+Kd 0.280 0.220 0.160
+
+newmtl moss
+Kd 0.300 0.420 0.200

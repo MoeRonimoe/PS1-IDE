@@ -1,0 +1,51 @@
+# dorle materials
+newmtl skin
+Kd 0.930 0.740 0.600
+
+newmtl skin2
+Kd 0.800 0.636 0.516
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl hair
+Kd 0.780 0.360 0.140
+
+newmtl hair2
+Kd 0.608 0.281 0.109
+
+newmtl shirt
+Kd 0.900 0.880 0.820
+
+newmtl shirt2
+Kd 0.756 0.739 0.689
+
+newmtl pants
+Kd 0.300 0.260 0.220
+
+newmtl pants2
+Kd 0.240 0.208 0.176
+
+newmtl shoe
+Kd 0.240 0.160 0.100
+
+newmtl wood
+Kd 0.500 0.340 0.180
+
+newmtl wood2
+Kd 0.360 0.240 0.120
+
+newmtl iron
+Kd 0.440 0.440 0.480
+
+newmtl iron2
+Kd 0.300 0.300 0.340
+
+newmtl dress
+Kd 0.460 0.300 0.200
+
+newmtl dress2
+Kd 0.368 0.240 0.160
+
+newmtl apron
+Kd 0.920 0.900 0.860

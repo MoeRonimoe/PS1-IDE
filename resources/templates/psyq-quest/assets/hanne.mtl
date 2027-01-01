@@ -1,0 +1,60 @@
+# hanne materials
+newmtl skin
+Kd 0.930 0.740 0.600
+
+newmtl skin2
+Kd 0.800 0.636 0.516
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl hair
+Kd 0.520 0.400 0.300
+
+newmtl hair2
+Kd 0.406 0.312 0.234
+
+newmtl shirt
+Kd 0.800 0.780 0.740
+
+newmtl shirt2
+Kd 0.672 0.655 0.622
+
+newmtl pants
+Kd 0.300 0.260 0.220
+
+newmtl pants2
+Kd 0.240 0.208 0.176
+
+newmtl shoe
+Kd 0.240 0.160 0.100
+
+newmtl wood
+Kd 0.500 0.340 0.180
+
+newmtl wood2
+Kd 0.360 0.240 0.120
+
+newmtl iron
+Kd 0.440 0.440 0.480
+
+newmtl iron2
+Kd 0.300 0.300 0.340
+
+newmtl dress
+Kd 0.460 0.460 0.480
+
+newmtl dress2
+Kd 0.368 0.368 0.384
+
+newmtl apron
+Kd 0.320 0.460 0.660
+
+newmtl hat
+Kd 0.950 0.950 0.920
+
+newmtl hat2
+Kd 0.741 0.741 0.718
+
+newmtl band
+Kd 0.475 0.475 0.460

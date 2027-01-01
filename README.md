@@ -23,6 +23,7 @@ Dungeon Crawler (drei Sohlen einer Silbergrube im Jahr 1897 Feld für Feld in de
 Schleichspiel (Park, Villa und Galerie im Jahr 1928 schräg von oben, Wachen mit Sichtkegeln und Runden, Licht und Schatten, Geräusche, Verstecke, Dietrich und Tresor),
 Beat'em up (Hafen, Markthalle und Jahrmarkt im Jahr 1986 von vorn, allein oder zu zweit, Schlagketten, Griffe und Würfe, drei Endgegner, Kisten mit Essen),
 Rallye (drei Wertungsprüfungen auf Schotter, Asphalt und Schnee zwischen 420 und 1314 m Höhe, Fahrphysik mit Federn, Wanken und Reifen je Untergrund, Sprünge, Beifahrer mit Aufschrieb, Gesamtwertung gegen sieben Konkurrenten),
+Rollenspiel (zwei Dörfer, Wald und Moor in 3D schräg von oben, Welt und Dialoge als Text mit einer kleinen Skriptsprache, acht Aufträge, Läden und Ausrüstung, Gruppe aus drei Helden, Kämpfe rundenweise nach Tempo, Memory Card),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -592,6 +593,47 @@ Darauf bauen auf:
 Die Zusätze melden sich mit `rl_addon()` an. Es gibt Haken für Start, unbekannte Wörter im Aufschrieb,
 Bau, Eingaben, Schritt, Zeichnen, HUD, Ziel und Zurücksetzen. `rlEvents` sagt, was im Bild passiert ist,
 etwa für Klänge; eigene Ereignisse beginnen bei `RLE_USER`.
+
+## Rollenspiel: Welt als Text, Skripte und Kämpfe
+
+Die Vorlage „Rollenspiel (3D)“ (BRÜCKENSCHLAG) spielt in Lindenau und Birkenfeld, zwei Dörfern an der
+Lind, deren Brücke das Hochwasser fortgerissen hat. Greta, Zimmerin auf der Walz, baut mit der
+Kräuterfrau Alwine und dem Lausbuben Fips erst einen Steg und dann die neue Brücke. Es gibt acht Karten:
+Lindenau, Birkenfeld, Eichwald, Hochmoor und vier Innenräume (Gasthaus, Schmiede, Kramladen, Birkenkrug).
+
+Die ganze Welt steht als Text in `tools/gen-assets/quest-world.js`, oben in der Datei ist das Format
+erklärt:
+- Karten sind Zeilen aus Zeichen, ein Zeichen = eine Kachel von 1,28 m: `.` Gras, `:` Weg, `=` Pflaster,
+  `~` Wasser, `%` Moor, `W` Wald, `H` Haus (jedes Rechteck aus `H` ist ein Haus), `D` Tür, `|` Zaun und
+  Bäume, Felsen oder Fässer. Alle anderen Zeichen erklärt die Legende der Karte: Figur, Tier, Truhe,
+  sichtbarer Gegner, Ausgang, Tür, Ankunftsort, Bildstock zum Rasten, Stelle zum Ansehen oder Kachel, die
+  sich mit einem Merker ändert. `if:` blendet alles davon abhängig von einem Merker ein oder aus.
+- Dialoge und Abläufe sind Skripte: `@name` beginnt eines, `Name: Text` lässt jemanden sprechen,
+  `if`/`elif`/`else` prüfen Merker, Aufträge, Gegenstände, Taler und die Gruppe, `ask` stellt eine Frage
+  mit zwei bis vier Antworten. Dazu kommen `set`, `quest`, `give`, `take`, `gold`, `join`, `fight`,
+  `shop`, `inn`, `save`, `warp`, `music`, `turn`, `call` und `ending`.
+- Außerdem: Gegenstände, Ausrüstung, Läden, Gegnergruppen und die acht Aufträge des Wanderbuchs mit dem
+  Text jedes Schritts.
+
+Das Skript prüft alles, bevor gebaut wird: unbekannte Namen, Merker, die geprüft, aber nie gesetzt
+werden, Texte, die nicht in ihr Fenster passen. Es bricht die Texte für die Schrift mit Umlauten um
+(`tools/gen-assets/quest-font.js`) und schreibt `src/world.h`. Die Skripte werden dabei zu Befehlswörtern,
+die `script_run` im Spiel abarbeitet. Ein Skript wartet auf Text, Antworten, Überblendung oder Kampf und
+läuft danach weiter.
+
+Beim Betreten einer Karte baut `world_build` den Boden in Kacheln von 4 × 4 Feldern (`chunk_build`) mit
+einem Texturatlas und eingebackenem Sonnenlicht, dazu Wald als Laubdach, Häuser aus Fachwerk
+(`house_build`) und Wasser, dessen Eckfarben schimmern (`water_update`). Verdeckt ein Haus oder Wald die
+Heldin, wird er durchsichtig (`cutaway_update`). Figuren haben elf Bones und Posen aus der Tabelle
+`poses` (`fig_field`). Bones rechnet das Spiel nur für Leute, die im Bild sind, und nur einmal je Bild.
+
+Kämpfe (`battle_update`) laufen rundenweise nach Tempo wie in MONDKLINGE, auf einer eigenen kleinen
+Arena je Gegend (`arenas`). Helden stehen in `heroDefs`, Techniken in `skills`, Gegner in `monDefs`.
+Dazu gibt es Kräuter und Kniffe, Schwächen gegen Feuer und Kraut, Gift, Schlaf, Mut und Wurzeln,
+Stehlen, Fliehen, Stufen, Taler, Beute und zwei Endgegner. Der Spielstand mit allen Merkern, Aufträgen
+und der Ausrüstung kommt auf die Memory Card. Modelle kommen aus `tools/gen-assets/models.js`, Atlas,
+Bilder der Sprecher (`tools/gen-assets/portrait.js`) und Logo aus `tools/gen-assets/quest-art.js`, Musik
+und Geräusche aus `tools/gen-assets/quest-sound.js`.
 
 ## Debuggen
 

@@ -23,7 +23,63 @@ void skel_reset(Skeleton *s)
     for (i = 0; i < s->count; i++) s->rot[i].vx = s->rot[i].vy = s->rot[i].vz = 0;
 }
 
-/* m = a * b (nur Drehanteil, Software - veraendert die GTE-Register nicht) */
+/* o = a * (x, y, z) in Software */
+static void mulv(const MATRIX *a, long x, long y, long z, long *o)
+{
+    o[0] = (a->m[0][0] * x + a->m[0][1] * y + a->m[0][2] * z) >> 12;
+    o[1] = (a->m[1][0] * x + a->m[1][1] * y + a->m[1][2] * z) >> 12;
+    o[2] = (a->m[2][0] * x + a->m[2][1] * y + a->m[2][2] * z) >> 12;
+}
+
+#if defined(__mips__)
+/* ---- mit der GTE -----------------------------------------------------------
+ * Je Bone fallen eine Matrix mal Matrix und zwei Matrix mal Vektor an: in Software rund 45
+ * Multiplikationen (je bis zu 13 Takte), mit der GTE ein MVMVA-Befehl (8 Takte) je Spalte
+ * und Vektor - dasselbe Ergebnis, Bit fuer Bit (beide schieben um 12 nach rechts).
+ * Veraendert die Drehmatrix der GTE; r3d laedt sie vor jedem Zeichnen neu.
+ * Eigene Makros statt inline_c.h: die Fassungen in PSYQ und PSn00bSDK unterscheiden sich in
+ * den Clobber-Listen, hier lesen und schreiben alle ausdruecklich den Speicher ("memory"). */
+#define SK_SETROT(mat) __asm__ volatile ( \
+    "lw $12, 0(%0); lw $13, 4(%0); ctc2 $12, $0; ctc2 $13, $1; " \
+    "lw $12, 8(%0); lw $13, 12(%0); lw $14, 16(%0); ctc2 $12, $2; ctc2 $13, $3; ctc2 $14, $4" \
+    : : "r"(mat) : "$12", "$13", "$14", "memory")
+#define SK_LDV0(v)  __asm__ volatile ("lwc2 $0, 0(%0); lwc2 $1, 4(%0)" : : "r"(v) : "memory")
+#define SK_RTV0()   __asm__ volatile ("nop; nop; cop2 0x0486012" : : : "memory")   /* MAC = R * V0 >> 12 */
+#define SK_STMAC(o) __asm__ volatile ("swc2 $25, 0(%0); swc2 $26, 4(%0); swc2 $27, 8(%0)" : : "r"(o) : "memory")
+
+typedef union { SVECTOR s; long align; } SkVec;    /* lwc2 braucht 4-Byte-Ausrichtung */
+
+/* o = (geladene Drehmatrix a) * (x, y, z); ausserhalb von 16 Bit in Software */
+static void mulv_loaded(const MATRIX *a, long x, long y, long z, long *o)
+{
+    SkVec v;
+    if (x < -32768 || x > 32767 || y < -32768 || y > 32767 || z < -32768 || z > 32767) {
+        mulv(a, x, y, z, o);
+        return;
+    }
+    v.s.vx = (short)x; v.s.vy = (short)y; v.s.vz = (short)z; v.s.pad = 0;
+    SK_LDV0(&v.s);
+    SK_RTV0();
+    SK_STMAC(o);
+}
+
+/* m = a * b (nur Drehanteil); a bleibt danach in der GTE geladen */
+static void mul33(const MATRIX *a, const MATRIX *b, MATRIX *m)
+{
+    long o[3];
+    int j;
+    SK_SETROT(a);
+    for (j = 0; j < 3; j++) {
+        mulv_loaded(a, b->m[0][j], b->m[1][j], b->m[2][j], o);
+        m->m[0][j] = (short)o[0];
+        m->m[1][j] = (short)o[1];
+        m->m[2][j] = (short)o[2];
+    }
+}
+#define LOAD_ROT(mat) SK_SETROT(mat)
+
+#else
+/* ---- ohne GTE (z. B. Tests auf dem PC) ---- */
 static void mul33(const MATRIX *a, const MATRIX *b, MATRIX *m)
 {
     int i, j;
@@ -31,13 +87,9 @@ static void mul33(const MATRIX *a, const MATRIX *b, MATRIX *m)
         for (j = 0; j < 3; j++)
             m->m[i][j] = (a->m[i][0] * b->m[0][j] + a->m[i][1] * b->m[1][j] + a->m[i][2] * b->m[2][j]) >> 12;
 }
-
-static void mulv(const MATRIX *a, long x, long y, long z, long *o)
-{
-    o[0] = (a->m[0][0] * x + a->m[0][1] * y + a->m[0][2] * z) >> 12;
-    o[1] = (a->m[1][0] * x + a->m[1][1] * y + a->m[1][2] * z) >> 12;
-    o[2] = (a->m[2][0] * x + a->m[2][1] * y + a->m[2][2] * z) >> 12;
-}
+#define mulv_loaded mulv
+#define LOAD_ROT(mat) ((void)0)
+#endif
 
 void skel_update(Skeleton *s)
 {
@@ -56,14 +108,15 @@ void skel_update(Skeleton *s)
         } else {
             const SkelBone *p = &s->bones[bone->parent];
             const MATRIX *pm = &s->mat[bone->parent];
-            mul33(pm, &local, m);
-            mulv(pm, bone->pivot.vx - p->pivot.vx, bone->pivot.vy - p->pivot.vy, bone->pivot.vz - p->pivot.vz, off);
+            mul33(pm, &local, m);           /* laedt pm in die GTE */
+            mulv_loaded(pm, bone->pivot.vx - p->pivot.vx, bone->pivot.vy - p->pivot.vy, bone->pivot.vz - p->pivot.vz, off);
             s->joint[b].vx = s->joint[bone->parent].vx + off[0];
             s->joint[b].vy = s->joint[bone->parent].vy + off[1];
             s->joint[b].vz = s->joint[bone->parent].vz + off[2];
         }
         /* Translation so, dass der Pivot auf dem Gelenk landet */
-        mulv(m, bone->pivot.vx, bone->pivot.vy, bone->pivot.vz, rp);
+        LOAD_ROT(m);
+        mulv_loaded(m, bone->pivot.vx, bone->pivot.vy, bone->pivot.vz, rp);
         m->t[0] = s->joint[b].vx - rp[0];
         m->t[1] = s->joint[b].vy - rp[1];
         m->t[2] = s->joint[b].vz - rp[2];

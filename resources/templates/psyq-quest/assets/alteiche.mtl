@@ -1,0 +1,18 @@
+# alteiche materials
+newmtl bark
+Kd 0.380 0.300 0.220
+
+newmtl bark2
+Kd 0.280 0.220 0.160
+
+newmtl wood
+Kd 0.780 0.620 0.420
+
+newmtl l1
+Kd 0.280 0.460 0.180
+
+newmtl l2
+Kd 0.200 0.340 0.140
+
+newmtl moss
+Kd 0.320 0.460 0.200
