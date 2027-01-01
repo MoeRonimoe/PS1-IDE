@@ -1,0 +1,54 @@
+# pat materials
+newmtl top
+Kd 0.160 0.260 0.720
+
+newmtl top2
+Kd 0.112 0.182 0.504
+
+newmtl pants
+Kd 0.160 0.260 0.720
+
+newmtl pants2
+Kd 0.115 0.187 0.518
+
+newmtl skin
+Kd 0.860 0.660 0.520
+
+newmtl skin2
+Kd 0.688 0.528 0.416
+
+newmtl hair
+Kd 0.920 0.800 0.440
+
+newmtl hair2
+Kd 0.662 0.576 0.317
+
+newmtl shoe
+Kd 0.920 0.920 0.900
+
+newmtl shoe2
+Kd 0.644 0.644 0.630
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl fist
+Kd 0.860 0.660 0.520
+
+newmtl inner
+Kd 0.160 0.260 0.720
+
+newmtl belt
+Kd 0.120 0.090 0.070
+
+newmtl glass
+Kd 0.050 0.050 0.070
+
+newmtl extra
+Kd 0.940 0.940 0.920
+
+newmtl extra2
+Kd 0.705 0.705 0.690
+
+newmtl mouth
+Kd 0.500 0.220 0.200

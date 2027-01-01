@@ -1,0 +1,6 @@
+# muenzen materials
+newmtl gold
+Kd 0.960 0.780 0.260
+
+newmtl gold2
+Kd 0.720 0.560 0.160

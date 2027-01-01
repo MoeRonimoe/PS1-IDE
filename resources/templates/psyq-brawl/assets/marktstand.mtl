@@ -1,0 +1,24 @@
+# marktstand materials
+newmtl wood
+Kd 0.560 0.400 0.240
+
+newmtl wood2
+Kd 0.400 0.280 0.160
+
+newmtl cloth
+Kd 0.860 0.840 0.800
+
+newmtl stripe
+Kd 0.200 0.460 0.300
+
+newmtl apple
+Kd 0.780 0.160 0.120
+
+newmtl pear
+Kd 0.740 0.740 0.240
+
+newmtl veg
+Kd 0.300 0.600 0.220
+
+newmtl box
+Kd 0.660 0.500 0.300

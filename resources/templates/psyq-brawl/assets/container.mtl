@@ -1,0 +1,21 @@
+# container materials
+newmtl a
+Kd 0.700 0.200 0.140
+
+newmtl a2
+Kd 0.500 0.140 0.100
+
+newmtl b
+Kd 0.160 0.420 0.560
+
+newmtl b2
+Kd 0.110 0.300 0.400
+
+newmtl c
+Kd 0.860 0.600 0.160
+
+newmtl c2
+Kd 0.620 0.420 0.100
+
+newmtl rib
+Kd 0.200 0.200 0.220

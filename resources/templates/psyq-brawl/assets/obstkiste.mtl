@@ -1,0 +1,12 @@
+# obstkiste materials
+newmtl box
+Kd 0.660 0.500 0.300
+
+newmtl box2
+Kd 0.500 0.360 0.200
+
+newmtl orange
+Kd 0.940 0.560 0.120
+
+newmtl apple
+Kd 0.600 0.780 0.200

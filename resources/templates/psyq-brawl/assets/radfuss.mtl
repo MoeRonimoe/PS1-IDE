@@ -1,0 +1,9 @@
+# radfuss materials
+newmtl steel
+Kd 0.800 0.780 0.740
+
+newmtl steel2
+Kd 0.560 0.540 0.520
+
+newmtl base
+Kd 0.300 0.300 0.340

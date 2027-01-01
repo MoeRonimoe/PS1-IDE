@@ -1,0 +1,12 @@
+# gondel materials
+newmtl a
+Kd 0.860 0.240 0.200
+
+newmtl a2
+Kd 0.600 0.160 0.140
+
+newmtl roof
+Kd 0.940 0.860 0.300
+
+newmtl bar
+Kd 0.600 0.600 0.620

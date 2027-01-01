@@ -1,0 +1,9 @@
+# hafenlampe materials
+newmtl pole
+Kd 0.300 0.360 0.340
+
+newmtl pole2
+Kd 0.200 0.240 0.230
+
+newmtl light
+Kd 1.000 0.860 0.560

@@ -1,0 +1,9 @@
+# poller materials
+newmtl iron
+Kd 0.160 0.170 0.200
+
+newmtl iron2
+Kd 0.100 0.100 0.120
+
+newmtl paint
+Kd 0.860 0.760 0.200

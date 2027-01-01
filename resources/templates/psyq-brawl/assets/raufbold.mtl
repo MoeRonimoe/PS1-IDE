@@ -1,0 +1,54 @@
+# raufbold materials
+newmtl top
+Kd 0.280 0.380 0.560
+
+newmtl top2
+Kd 0.196 0.266 0.392
+
+newmtl pants
+Kd 0.200 0.200 0.220
+
+newmtl pants2
+Kd 0.144 0.144 0.158
+
+newmtl skin
+Kd 0.800 0.580 0.440
+
+newmtl skin2
+Kd 0.640 0.464 0.352
+
+newmtl hair
+Kd 0.180 0.120 0.080
+
+newmtl hair2
+Kd 0.130 0.086 0.058
+
+newmtl shoe
+Kd 0.120 0.100 0.080
+
+newmtl shoe2
+Kd 0.084 0.070 0.056
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl fist
+Kd 0.800 0.580 0.440
+
+newmtl inner
+Kd 0.880 0.860 0.800
+
+newmtl belt
+Kd 0.120 0.090 0.070
+
+newmtl glass
+Kd 0.050 0.050 0.070
+
+newmtl extra
+Kd 0.900 0.900 0.880
+
+newmtl extra2
+Kd 0.675 0.675 0.660
+
+newmtl mouth
+Kd 0.500 0.220 0.200

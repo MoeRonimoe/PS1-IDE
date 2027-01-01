@@ -21,6 +21,7 @@ Tower Defense (Käferwellen auf einem Asteroiden in 3D, vier Turmarten in drei S
 Hack'n'Slash (Action in der dritten Person durch eine Hafenstadt im Nebel, Hellebarde mit Schlagkette, Rolle und Parade, zwei Endgegner, Rast am Brunnen mit Memory Card),
 Dungeon Crawler (drei Sohlen einer Silbergrube im Jahr 1897 Feld für Feld in der Ego-Perspektive, drei Bergleute mit eigenen Werkzeugen, verschollene Kumpel retten, Rast im Förderkorb mit Memory Card),
 Schleichspiel (Park, Villa und Galerie im Jahr 1928 schräg von oben, Wachen mit Sichtkegeln und Runden, Licht und Schatten, Geräusche, Verstecke, Dietrich und Tresor),
+Beat'em up (Hafen, Markthalle und Jahrmarkt im Jahr 1986 von vorn, allein oder zu zweit, Schlagketten, Griffe und Würfe, drei Endgegner, Kisten mit Essen),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -467,6 +468,35 @@ Darauf bauen auf:
 Die Zusätze melden sich mit `sn_addon()` an. Es gibt Haken für Start, Felder, Schritt, Zeichnen, HUD,
 Tasten, Benutzen, Hinweis, Wachen und Erwischtwerden; eigene Zustände für Wachen beginnen bei `SG_USER`.
 `snEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
+## Beat'em up: Strecken, Zonen und Gegner
+
+Die Vorlage „Beat'em up (3D)“ (FAUSTREGEL) hat drei Abschnitte: Hafen, Markthalle und Jahrmarkt. Jeder ist
+ein Streifen aus Feldern von 2,56 m in `src/stages.h`, mit je einem Buchstaben für die Rückwand und einem
+für den Boden:
+- Rückwand: `w` offene Kaikante mit Wasser dahinter, `H` Speicherwand, `P` Speicherwand mit Plakaten,
+  `M` Hallenwand, `B` Bude, `O` offener Zaun mit dem Jahrmarkt dahinter. Türen, aus denen Gegner
+  kommen: `G` Speichertor, `S` Rollladen, `A` dunkler Torbogen, `T` Zelteingang.
+- Boden: `p` Bohlen, `c` Kopfsteinpflaster, `m` Fliesen der Markthalle, `s` Sägespäne.
+
+Dazu kommen Kulissen (Kisten, Fässer, Poller, Laternen, Stände, Säulen, Kutter, Kran, Container,
+Karussell, Riesenrad), in den zerbrechlichen steckt Essen oder Geld. Zonen sagen, wo die Kamera anhält und
+welche Gegner dort wann von links, rechts oder aus einer Tür kommen. Die Abschnitte entstehen mit
+`tools/gen-assets/brawl-stages.js`. Das Skript prüft sie auch: Türen in Sicht für Gegner aus der Tür,
+Zonen ohne Überschneidung, Laternen und Poller am Rand, genug Kisten mit Essen.
+
+Beim Laden baut das Spiel daraus Boden, Rückwand und den nahen Hintergrund als Meshes in Kacheln von vier
+Feldern (`chunk_build`), das Licht der Laternen steckt in den Eckfarben. Dahinter liegen fernes Wasser
+oder Wiese und einfarbige Silhouetten (`far_build`). Die Kamera (`camera_update`) rückt nur vor, nie
+zurück, und hält an der nächsten Zone, bis `zones_update` alle Gegner besiegt sieht.
+
+Kämpfer sind Figuren mit Bones und Posen aus einer Tabelle (`poses`). Angriffe stehen in `moves`:
+Posen, Ausholen, Treffer- und Erholzeit, Schaden, Reichweite, Rückstoß und der nächste Schlag der Kette.
+Die Gegner holen sich Angriffsmarken (`tokens_on`), höchstens zwei je Spieler, die anderen umkreisen ihn
+(`enemy_think`); die Endgegner haben eigene Muster (`boss_think`). Modelle kommen aus
+`tools/gen-assets/models.js` (`jule`, `ben`, `kraehe`, `hinnerk`, `rabe`, `kutter`, `riesenrad` …),
+Atlanten, Porträts, Symbole und Logo aus `tools/gen-assets/brawl-art.js`, Musik und Geräusche aus
+`tools/gen-assets/brawl-sound.js`.
 
 ## Debuggen
 

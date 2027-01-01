@@ -1,0 +1,15 @@
+# oelfass materials
+newmtl blue
+Kd 0.180 0.300 0.520
+
+newmtl blue2
+Kd 0.120 0.200 0.360
+
+newmtl ring
+Kd 0.360 0.380 0.420
+
+newmtl lid
+Kd 0.260 0.280 0.300
+
+newmtl rust
+Kd 0.500 0.260 0.120

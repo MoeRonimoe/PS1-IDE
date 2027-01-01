@@ -1,0 +1,12 @@
+# haengelampe materials
+newmtl cord
+Kd 0.100 0.100 0.100
+
+newmtl shade
+Kd 0.200 0.360 0.280
+
+newmtl shade2
+Kd 0.140 0.240 0.200
+
+newmtl bulb
+Kd 1.000 0.920 0.660

@@ -1,0 +1,12 @@
+# bratwurst materials
+newmtl tray
+Kd 0.920 0.920 0.880
+
+newmtl wurst
+Kd 0.620 0.320 0.160
+
+newmtl wurst2
+Kd 0.460 0.220 0.100
+
+newmtl mustard
+Kd 0.940 0.760 0.160

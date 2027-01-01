@@ -1,0 +1,15 @@
+# fischbroetchen materials
+newmtl bun
+Kd 0.860 0.620 0.300
+
+newmtl bun2
+Kd 0.660 0.440 0.200
+
+newmtl fish
+Kd 0.800 0.820 0.860
+
+newmtl onion
+Kd 0.900 0.880 0.800
+
+newmtl salad
+Kd 0.300 0.640 0.220

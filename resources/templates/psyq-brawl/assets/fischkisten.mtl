@@ -1,0 +1,15 @@
+# fischkisten materials
+newmtl blue
+Kd 0.200 0.420 0.660
+
+newmtl blue2
+Kd 0.140 0.300 0.480
+
+newmtl red
+Kd 0.720 0.200 0.160
+
+newmtl red2
+Kd 0.500 0.140 0.110
+
+newmtl ice
+Kd 0.860 0.900 0.940

@@ -1,0 +1,54 @@
+# kraehe materials
+newmtl top
+Kd 0.140 0.140 0.160
+
+newmtl top2
+Kd 0.098 0.098 0.112
+
+newmtl pants
+Kd 0.240 0.320 0.500
+
+newmtl pants2
+Kd 0.173 0.230 0.360
+
+newmtl skin
+Kd 0.860 0.660 0.520
+
+newmtl skin2
+Kd 0.688 0.528 0.416
+
+newmtl hair
+Kd 0.200 0.160 0.130
+
+newmtl hair2
+Kd 0.144 0.115 0.094
+
+newmtl shoe
+Kd 0.100 0.090 0.080
+
+newmtl shoe2
+Kd 0.070 0.063 0.056
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl fist
+Kd 0.860 0.660 0.520
+
+newmtl inner
+Kd 0.860 0.860 0.840
+
+newmtl belt
+Kd 0.120 0.090 0.070
+
+newmtl glass
+Kd 0.050 0.050 0.070
+
+newmtl extra
+Kd 0.900 0.900 0.880
+
+newmtl extra2
+Kd 0.675 0.675 0.660
+
+newmtl mouth
+Kd 0.500 0.220 0.200

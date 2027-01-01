@@ -329,6 +329,31 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   - Ein Wachhund, der riecht und bellt (`ps1sneakdog`).
 
   Mit PSYQ oder PSn00bSDK.
+- Neue Vorlage **Beat'em up (3D)** „Faustregel“: Möwenhafen an der Nordsee, Sommer 1986. Die Bande „Die
+  Krähen“ hat sich den Hafen, die alte Markthalle und den Jahrmarkt genommen, ihr Anführer Konrad Rabe
+  kassiert bei jeder Bude ab. Jule und Ben Hartmann, deren Eltern die Losbude betreiben, holen sich die
+  Stadt zurück, allein oder zu zweit: Spieler 2 steigt jederzeit mit START ein.
+  - Kamera: Sie schaut von vorn auf die Straße und bleibt in jeder Zone stehen, bis alle Gegner liegen.
+    Dann zeigt ein Pfeil „LOS!“ weiter.
+  - Kämpfen: Figuren mit Bones und Posen. Jule tritt eine Kette aus vier Schlägen, Ben boxt drei. Dazu
+    Sprungangriff, Anlauf mit Angriff aus dem Lauf und ein Spezialangriff, der Leben kostet. Wer in einen
+    Gegner hineinläuft, packt ihn: Knie oder Kopfstoß, dann der Wurf, der andere mit umreißt.
+  - Treffer: Trefferstopp, Funken und Rucken. Wer zu viel einsteckt, geht zu Boden und steht mit kurzer
+    Unverwundbarkeit wieder auf.
+  - Gegner: Höchstens zwei greifen einen Spieler gleichzeitig an, die anderen lauern im Halbkreis. Krähen
+    flankieren, Spatzen treten und sind weg, Elstern werfen Flaschen, Raufbolde rennen los und packen zu.
+  - Endgegner: Hinnerk der Kranführer mit Stampfer und Anlauf, die Zwillinge Pit und Pat (einer hält
+    fest, der andere schlägt) und Rabe mit Stock, Sprung, Abwehr und einem Schwarm Krähen.
+  - Kisten, Fässer und Fischkisten gehen zu Bruch. Darin liegen Äpfel, Fischbrötchen, Bratwurst, Münzen und
+    das Glücksschwein für ein Leben mehr.
+  - Strecken: Drei Abschnitte sind Text-Streifen aus `tools/gen-assets/brawl-stages.js`, das sie auch
+    prüft. Daraus entstehen beim Laden Pflaster, Kaimauer, Wasser, Hallenwände, Buden und Zelte in
+    Kacheln mit Texturatlas und eingebackenem Laternenlicht. Kutter schaukeln, Karussell und Riesenrad
+    drehen sich.
+  - Außerdem: Leben, Fortsetzungen, Punkte mit Zeit- und Lebensbonus, Memory Card (erreichter Abschnitt
+    und Bestwert). Neue Musik und Geräusche.
+
+  Mit PSYQ oder PSn00bSDK.
 
 
 

@@ -1,0 +1,54 @@
+# rabe materials
+newmtl top
+Kd 0.090 0.090 0.110
+
+newmtl top2
+Kd 0.050 0.050 0.060
+
+newmtl pants
+Kd 0.080 0.080 0.100
+
+newmtl pants2
+Kd 0.058 0.058 0.072
+
+newmtl skin
+Kd 0.840 0.680 0.580
+
+newmtl skin2
+Kd 0.672 0.544 0.464
+
+newmtl hair
+Kd 0.080 0.080 0.100
+
+newmtl hair2
+Kd 0.058 0.058 0.072
+
+newmtl shoe
+Kd 0.050 0.050 0.050
+
+newmtl shoe2
+Kd 0.035 0.035 0.035
+
+newmtl eye
+Kd 0.080 0.060 0.050
+
+newmtl fist
+Kd 0.100 0.100 0.110
+
+newmtl inner
+Kd 0.500 0.100 0.120
+
+newmtl belt
+Kd 0.120 0.090 0.070
+
+newmtl glass
+Kd 0.050 0.050 0.070
+
+newmtl extra
+Kd 0.940 0.940 0.920
+
+newmtl extra2
+Kd 0.705 0.705 0.690
+
+newmtl mouth
+Kd 0.500 0.220 0.200

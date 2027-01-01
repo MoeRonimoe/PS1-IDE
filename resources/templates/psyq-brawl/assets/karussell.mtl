@@ -1,0 +1,27 @@
+# karussell materials
+newmtl base
+Kd 0.660 0.200 0.200
+
+newmtl base2
+Kd 0.440 0.120 0.120
+
+newmtl roofA
+Kd 0.940 0.860 0.300
+
+newmtl roofB
+Kd 0.860 0.200 0.180
+
+newmtl pole
+Kd 0.900 0.780 0.400
+
+newmtl horse
+Kd 0.940 0.920 0.860
+
+newmtl horse2
+Kd 0.720 0.680 0.620
+
+newmtl saddle
+Kd 0.200 0.400 0.700
+
+newmtl core
+Kd 0.300 0.200 0.360

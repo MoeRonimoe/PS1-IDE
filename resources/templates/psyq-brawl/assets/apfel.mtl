@@ -1,0 +1,12 @@
+# apfel materials
+newmtl red
+Kd 0.860 0.140 0.120
+
+newmtl red2
+Kd 0.600 0.100 0.080
+
+newmtl stem
+Kd 0.360 0.240 0.100
+
+newmtl leaf
+Kd 0.300 0.620 0.200

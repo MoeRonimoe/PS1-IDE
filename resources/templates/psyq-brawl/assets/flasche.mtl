@@ -1,0 +1,9 @@
+# flasche materials
+newmtl glass
+Kd 0.280 0.560 0.300
+
+newmtl glass2
+Kd 0.180 0.400 0.200
+
+newmtl label
+Kd 0.920 0.880 0.740

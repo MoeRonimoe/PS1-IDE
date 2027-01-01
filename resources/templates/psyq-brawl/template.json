@@ -1,0 +1,19 @@
+{
+  "name": "Beat'em up (3D)",
+  "description": "FAUSTREGEL: Möwenhafen an der Nordsee, Sommer 1986. Die Bande „Die Krähen“ hat sich den Hafen, die alte Markthalle und den Jahrmarkt genommen, ihr Anführer Konrad Rabe kassiert bei jeder Bude ab. Jule und Ben Hartmann, deren Eltern die Losbude betreiben, holen sich die Stadt zurück, allein oder zu zweit (Spieler 2 steigt jederzeit mit START ein). Die Kamera schaut von vorn auf die Straße, die Figuren mit Bones laufen in ihrer Tiefe; in jeder Zone bleibt die Kamera stehen, bis alle Gegner liegen, dann zeigt ein Pfeil „LOS!“ weiter. Schlagketten (Jule tritt, Ben boxt), Sprungangriff, Anlauf mit Angriff aus dem Lauf, Spezialangriff, der Leben kostet, Greifen mit Knie oder Kopfstoß und Wurf, der andere mit umreißt. Trefferstopp, Funken und Rucken; wer zu viel einsteckt, geht zu Boden. Höchstens zwei Gegner greifen gleichzeitig an, die anderen lauern im Halbkreis. Krähen flankieren, Spatzen treten und sind weg, Elstern werfen Flaschen, Raufbolde rennen los und greifen; Endgegner sind Hinnerk mit Stampfer und Anlauf, die Zwillinge Pit und Pat (einer hält fest, der andere schlägt) und Rabe mit Stock, Sprung, Abwehr und Krähenschwarm. Kisten, Fässer und Fischkisten gehen zu Bruch, darin Äpfel, Fischbrötchen, Bratwurst, Münzen und das Glücksschwein. Drei Abschnitte als Text-Streifen (tools/gen-assets/brawl-stages.js), daraus Pflaster, Kaimauer, Wasser, Hallenwände und Zelte in Kacheln mit Texturatlas und eingebackenem Laternenlicht; Kutter schaukeln, Karussell und Riesenrad drehen sich. Leben, Fortsetzungen, Punkte, Memory Card. Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 26,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

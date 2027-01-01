@@ -4441,6 +4441,421 @@ function kzPearls() {
 }
 
 // ------------------------------------------------------------------------------------------
+// FAUSTREGEL (beat'em up): Jule and Ben Hartmann, the Kraehen gang and their bosses, props of
+// the harbour, the market hall and the fairground, food and the lucky pig. Summer 1986.
+// ------------------------------------------------------------------------------------------
+
+/**
+ * A fighter of FAUSTREGEL on the 11 bones of rpgFigure. p: colours and style:
+ *   top/top2 jacket or shirt, inner (shirt showing in front, optional), pants, shoe, skin, hair,
+ *   sleeves 'long' | 'rolled' (upper arm covered) | 'short' | 'none', hairStyle, fist (wraps/gloves),
+ *   belly, glasses, beard, stache, band (headband), coat (long coat skirt), stripe (tracksuit),
+ *   overall (bib overalls in pants colour), scarf, cane, streak (white strand in the hair).
+ * Heads and fists are a little large so they read at a distance.
+ */
+function frFighter(name, J, k, p) {
+  const skin2 = dim(p.skin, 0.8);
+  const o = new Obj(name)
+    .material('top', p.top).material('top2', p.top2 || dim(p.top, 0.7)).material('pants', p.pants).material('pants2', dim(p.pants, 0.72))
+    .material('skin', p.skin).material('skin2', skin2).material('hair', p.hair).material('hair2', dim(p.hair, 0.72))
+    .material('shoe', p.shoe).material('shoe2', dim(p.shoe, 0.7)).material('eye', [0.08, 0.06, 0.05]).material('fist', p.fist || p.skin)
+    .material('inner', p.inner || p.top).material('belt', [0.12, 0.09, 0.07]).material('glass', [0.05, 0.05, 0.07])
+    .material('extra', p.extra || [0.9, 0.9, 0.88]).material('extra2', dim(p.extra || [0.9, 0.9, 0.88], 0.75))
+    .material('mouth', [0.5, 0.22, 0.2]);
+  const W = p.wide || 1;
+  const arm = (lower) => (p.sleeves === 'none' || (p.sleeves === 'short' && lower) || (p.sleeves === 'rolled' && lower) ? 'skin' : 'top');
+  const arm2 = (lower) => (arm(lower) === 'skin' ? 'skin2' : 'top2');
+  const headY = J.neck + 0.14;
+  return mgFigure(o, J, k, {
+    hips: () => {
+      box(o, [0, J.hip, 0], [0.3 * W, 0.15, 0.21 * W], { front: p.overall ? 'pants' : 'belt', back: 'pants2', left: 'pants2', right: 'pants', bottom: 'pants2' });
+      if (p.coat) box(o, [0, J.hip - 0.2, 0.01], [0.38 * W, 0.44, 0.26 * W], { front: 'top', back: 'top2', left: 'top2', right: 'top', bottom: 'top2' }, { taper: [0.84, 0.84] });
+      if (p.belly) box(o, [0, J.hip + 0.05, -0.05], [0.34 * W, 0.14, 0.2 * W], { front: p.overall ? 'pants' : 'inner', left: 'pants2', right: 'pants', bottom: 'pants2' });
+    },
+    torso: () => {
+      const ty = (J.waist + J.neck) / 2 + 0.02;
+      const th = J.neck - J.waist + 0.02;
+      box(o, [0, ty, 0], [0.32 * W, th, 0.21 * W], { front: 'top', back: 'top2', left: 'top2', right: 'top', bottom: 'top2' }, { taper: [1.14, 1] });
+      if (p.inner) box(o, [0, ty - 0.02, -0.106 * W], [0.11 * W, th * 0.86, 0.012], { front: 'inner' }, { taper: [1.3, 1] });
+      if (p.overall) {
+        box(o, [0, J.waist + 0.1, -0.108 * W], [0.24 * W, 0.2, 0.012], { front: 'pants' });
+        for (const s of [-1, 1]) box(o, [s * 0.09 * W, ty + 0.08, -0.108 * W], [0.04, th * 0.6, 0.012], { front: 'pants' });
+      }
+      if (p.belly) box(o, [0, J.waist + 0.08, -0.07 * W], [0.34 * W, 0.24, 0.2 * W], { front: p.overall ? 'pants' : 'inner', left: 'top2', right: 'top', bottom: 'inner' }, { taper: [1.02, 0.9] });
+      if (p.stripe) for (const s of [-1, 1]) box(o, [s * 0.166 * W, ty, 0], [0.012, th * 0.9, 0.05], { left: 'extra', right: 'extra' });
+      if (p.scarf) {
+        box(o, [0, J.neck - 0.02, 0], [0.19, 0.07, 0.19], { front: 'extra', back: 'extra', left: 'extra2', right: 'extra', top: 'extra' });
+        box(o, [0.05, ty, -0.115 * W], [0.06, th * 0.7, 0.012], { front: 'extra' });
+      }
+      box(o, [0, J.neck + 0.01, 0], [0.1, 0.06, 0.1], { front: 'skin2', left: 'skin2', right: 'skin2', back: 'skin2' });
+    },
+    head: () => {
+      const hs = p.headSize || 1;
+      box(o, [0, headY, 0], [0.21 * hs, 0.25 * hs, 0.22 * hs], { front: 'skin', left: 'skin2', right: 'skin', back: 'skin2', bottom: 'skin2', top: 'skin' });
+      eyes(o, headY + 0.025, -0.111 * hs, 0.046, [0.036, 0.026], 'eye');
+      box(o, [0, headY - 0.07, -0.111 * hs], [0.06, 0.018, 0.01], { front: 'mouth' });
+      if (p.glasses) box(o, [0, headY + 0.025, -0.114 * hs], [0.17, 0.045, 0.012], { front: 'glass', left: 'glass', right: 'glass', top: 'glass' });
+      if (p.beard) box(o, [0, headY - 0.08, -0.03], [0.2 * hs, 0.11, 0.18], { front: 'hair', left: 'hair2', right: 'hair', bottom: 'hair2' });
+      if (p.stache) box(o, [0, headY - 0.045, -0.118 * hs], [0.13, 0.03, 0.02], { front: 'hair', top: 'hair', bottom: 'hair', left: 'hair', right: 'hair' });
+      const top = headY + 0.125 * hs;
+      switch (p.hairStyle) {
+        case 'ponytail':
+          box(o, [0, top - 0.02, 0.01], [0.23, 0.07, 0.23], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' });
+          box(o, [0, headY + 0.02, 0.1], [0.22, 0.2, 0.05], { back: 'hair', left: 'hair2', right: 'hair', bottom: 'hair2' });
+          box(o, [0, headY - 0.02, 0.17], [0.07, 0.26, 0.07], { back: 'hair', left: 'hair2', right: 'hair', bottom: 'hair2', front: 'hair2' }, { taper: [1.3, 1.3], shiftTop: [0, -0.04] });
+          break;
+        case 'flat':
+          box(o, [0, top + 0.03, 0], [0.22, 0.08, 0.22], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' });
+          for (const s of [-1, 1]) box(o, [s * 0.108, headY + 0.05, 0.02], [0.02, 0.1, 0.17], { left: 'hair2', right: 'hair' });
+          break;
+        case 'spiky':
+          box(o, [0, top - 0.01, 0.01], [0.22, 0.05, 0.22], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' });
+          for (const [x, z] of [[-0.06, -0.05], [0.06, -0.02], [-0.02, 0.06], [0.07, 0.07]]) cone(o, [x, top + 0.01, z], 0.05, 0.09, 4, 'hair', null);
+          break;
+        case 'mohawk':
+          box(o, [0, top + 0.05, 0.01], [0.05, 0.12, 0.22], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' }, { taper: [0.8, 1.1] });
+          break;
+        case 'cap':    // cap turned backwards: the brim points to +z
+          cylinder(o, [0, top - 0.01, 0], 0.122, 0.07, 8, 'y', 'extra', 'extra');
+          box(o, [0, top - 0.04, 0.15], [0.17, 0.02, 0.1], { top: 'extra2', bottom: 'extra2', back: 'extra2' });
+          break;
+        case 'mullet':
+          box(o, [0, top - 0.01, 0.01], [0.23, 0.07, 0.23], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' });
+          box(o, [0, headY - 0.04, 0.11], [0.2, 0.26, 0.05], { back: 'hair', left: 'hair2', right: 'hair', bottom: 'hair2' });
+          break;
+        case 'big':
+          box(o, [0, top, 0.02], [0.3, 0.13, 0.28], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' }, { taper: [0.86, 0.86] });
+          box(o, [0, headY - 0.02, 0.1], [0.3, 0.3, 0.1], { back: 'hair', left: 'hair2', right: 'hair', bottom: 'hair2' });
+          if (p.streak) box(o, [0.07, top + 0.066, -0.02], [0.05, 0.012, 0.2], { top: 'extra' });
+          break;
+        case 'slick':
+          box(o, [0, top - 0.02, 0.02], [0.22, 0.05, 0.23], { top: 'hair', front: 'hair', back: 'hair2', left: 'hair2', right: 'hair' });
+          box(o, [0, headY + 0.04, 0.11], [0.21, 0.14, 0.03], { back: 'hair', left: 'hair2', right: 'hair' });
+          break;
+        case 'hardhat':
+          cylinder(o, [0, top + 0.03, 0], 0.13, 0.1, 8, 'y', 'extra', 'extra', 0.1);
+          cylinder(o, [0, top - 0.02, -0.01], 0.16, 0.02, 8, 'y', 'extra2', 'extra2');
+          break;
+        default:        // bald: a fringe at the back
+          box(o, [0, headY + 0.03, 0.108], [0.18, 0.08, 0.02], { back: 'hair' });
+      }
+      if (p.band) box(o, [0, top - 0.035, 0], [0.225, 0.035, 0.232], { front: 'extra', back: 'extra', left: 'extra2', right: 'extra' });
+    },
+    uarm: (o2, s) => box(o, [s * J.sx * W, (J.shoulder + J.elbow) / 2, 0], [0.115, J.shoulder - J.elbow + 0.04, 0.125],
+      { front: arm(false), back: arm2(false), left: arm2(false), right: arm(false), top: arm(false) }),
+    larm: (o2, s) => {
+      box(o, [s * J.sx * W, J.elbow - 0.12, 0], [0.095, 0.26, 0.105], { front: arm(true), back: arm2(true), left: arm2(true), right: arm(true) });
+      if (p.sleeves === 'rolled') box(o, [s * J.sx * W, J.elbow + 0.005, 0], [0.12, 0.05, 0.13], { front: 'top', back: 'top2', left: 'top2', right: 'top' });
+      box(o, [s * J.sx * W, J.elbow - 0.285, -0.01], [0.105, 0.1, 0.11], { front: 'fist', back: 'fist', left: 'fist', right: 'fist', bottom: 'fist' });
+      if (s > 0 && p.cane) {            // a walking stick with a silver knob, held downwards
+        box(o, [J.sx * W, J.elbow - 0.62, -0.03], [0.03, 0.62, 0.03], { front: 'belt', back: 'belt', left: 'belt', right: 'belt', bottom: 'belt' });
+        box(o, [J.sx * W, J.elbow - 0.25, -0.03], [0.05, 0.05, 0.05], { front: 'extra', back: 'extra', left: 'extra', right: 'extra', top: 'extra' });
+      }
+    },
+    thigh: (o2, s) => box(o, [s * J.lx * W, (J.hip + J.knee) / 2, 0], [0.13, J.hip - J.knee + 0.02, 0.14], { front: 'pants', back: 'pants2', left: 'pants2', right: 'pants' }),
+    shin: (o2, s) => {
+      box(o, [s * J.lx * W, (J.knee + 0.08) / 2, 0], [0.115, J.knee - 0.06, 0.125], { front: 'pants', back: 'pants2', left: 'pants2', right: 'pants' });
+      if (p.stripe) box(o, [s * (J.lx * W + 0.058), (J.knee + 0.08) / 2, 0], [0.012, J.knee - 0.1, 0.04], { left: 'extra', right: 'extra' });
+      box(o, [s * J.lx * W, 0.045, -0.04], [0.12, 0.09, 0.23], { top: 'shoe', front: 'shoe', back: 'shoe2', left: 'shoe2', right: 'shoe' });
+    },
+  });
+}
+
+const FR_SKIN = [0.86, 0.66, 0.52];
+const FR_FIGURES = {
+  // Jule Hartmann: quick, kicks; cropped denim jacket over a red top, ponytail, white headband
+  jule: () => frFighter('jule', rpgJoints({ hip: 0.86, waist: 0.95, shoulder: 1.31, neck: 1.39, elbow: 1.06, knee: 0.46, sx: 0.19, lx: 0.088 }), 1.0,
+    { top: [0.3, 0.44, 0.7], inner: [0.82, 0.16, 0.14], pants: [0.12, 0.12, 0.15], shoe: [0.92, 0.92, 0.9], skin: FR_SKIN, hair: [0.72, 0.28, 0.12],
+      hairStyle: 'ponytail', band: true, extra: [0.95, 0.95, 0.92], sleeves: 'rolled', fist: [0.16, 0.14, 0.14] }),
+  // Ben Hartmann: strong, boxer; grey sweatshirt, black training pants with a stripe, hand wraps
+  ben: () => frFighter('ben', rpgJoints({ sx: 0.22 }), 1.06,
+    { top: [0.56, 0.58, 0.6], pants: [0.12, 0.12, 0.14], shoe: [0.62, 0.12, 0.1], skin: [0.8, 0.6, 0.46], hair: [0.1, 0.08, 0.07],
+      hairStyle: 'flat', sleeves: 'rolled', fist: [0.94, 0.93, 0.88], stripe: true, extra: [0.92, 0.92, 0.9], wide: 1.06 }),
+  // die Kraehen: leather jacket, spiky hair; the second kind in brown with a red mohawk
+  kraehe: () => frFighter('kraehe', rpgJoints(), 1.0,
+    { top: [0.14, 0.14, 0.16], inner: [0.86, 0.86, 0.84], pants: [0.24, 0.32, 0.5], shoe: [0.1, 0.09, 0.08], skin: FR_SKIN, hair: [0.2, 0.16, 0.13], hairStyle: 'spiky', sleeves: 'long' }),
+  kraehe2: () => frFighter('kraehe2', rpgJoints(), 1.02,
+    { top: [0.36, 0.22, 0.14], inner: [0.2, 0.2, 0.22], pants: [0.34, 0.34, 0.36], shoe: [0.1, 0.09, 0.08], skin: [0.78, 0.58, 0.44], hair: [0.8, 0.14, 0.1], hairStyle: 'mohawk', sleeves: 'long', glasses: true }),
+  // Spatz: small and quick, windbreaker, cap turned backwards
+  spatz: () => frFighter('spatz', rpgJoints(), 0.9,
+    { top: [0.86, 0.7, 0.18], inner: [0.3, 0.3, 0.34], pants: [0.4, 0.4, 0.44], shoe: [0.92, 0.92, 0.9], skin: FR_SKIN, hair: [0.4, 0.28, 0.16], hairStyle: 'cap', extra: [0.72, 0.14, 0.12], sleeves: 'long', stripe: false }),
+  // Brecher: big and heavy, bald, beard, a denim vest over a white vest
+  raufbold: () => frFighter('raufbold', rpgJoints({ sx: 0.24, lx: 0.11 }), 1.14,
+    { top: [0.28, 0.38, 0.56], inner: [0.88, 0.86, 0.8], pants: [0.2, 0.2, 0.22], shoe: [0.12, 0.1, 0.08], skin: [0.8, 0.58, 0.44], hair: [0.18, 0.12, 0.08], hairStyle: 'bald',
+      beard: true, sleeves: 'none', belly: true, wide: 1.12 }),
+  // Elster: black and white, big hair with a white strand, throws bottles
+  elster: () => frFighter('elster', rpgJoints({ hip: 0.87, waist: 0.96, shoulder: 1.31, neck: 1.39, elbow: 1.06, knee: 0.47, sx: 0.18, lx: 0.085 }), 1.0,
+    { top: [0.1, 0.1, 0.12], inner: [0.92, 0.92, 0.94], pants: [0.1, 0.1, 0.12], shoe: [0.5, 0.1, 0.16], skin: [0.88, 0.7, 0.6], hair: [0.06, 0.06, 0.08], hairStyle: 'big', streak: true, sleeves: 'long', fist: [0.88, 0.7, 0.6] }),
+  // Hinnerk, the crane driver: orange overalls, hard hat, moustache
+  hinnerk: () => frFighter('hinnerk', rpgJoints({ sx: 0.24, lx: 0.11 }), 1.3,
+    { top: [0.86, 0.84, 0.78], pants: [0.9, 0.46, 0.12], shoe: [0.2, 0.14, 0.1], skin: [0.82, 0.56, 0.42], hair: [0.5, 0.42, 0.34], hairStyle: 'hardhat', extra: [0.96, 0.8, 0.14],
+      stache: true, sleeves: 'short', overall: true, belly: true, wide: 1.1, fist: [0.5, 0.36, 0.2] }),
+  // Pit and Pat, the twins: matching tracksuits, blond mullets, sunglasses
+  pit: () => frFighter('pit', rpgJoints(), 1.0,
+    { top: [0.78, 0.14, 0.14], pants: [0.78, 0.14, 0.14], shoe: [0.92, 0.92, 0.9], skin: FR_SKIN, hair: [0.92, 0.8, 0.44], hairStyle: 'mullet', glasses: true, stripe: true, sleeves: 'long', extra: [0.94, 0.94, 0.92] }),
+  pat: () => frFighter('pat', rpgJoints(), 1.0,
+    { top: [0.16, 0.26, 0.72], pants: [0.16, 0.26, 0.72], shoe: [0.92, 0.92, 0.9], skin: FR_SKIN, hair: [0.92, 0.8, 0.44], hairStyle: 'mullet', glasses: true, stripe: true, sleeves: 'long', extra: [0.94, 0.94, 0.92] }),
+  // Konrad Rabe, head of the Kraehen: long black coat, white scarf, slicked hair, walking stick
+  rabe: () => frFighter('rabe', rpgJoints({ hip: 0.9, waist: 1.0, shoulder: 1.38, neck: 1.46, elbow: 1.11, knee: 0.48 }), 1.05,
+    { top: [0.09, 0.09, 0.11], top2: [0.05, 0.05, 0.06], inner: [0.5, 0.1, 0.12], pants: [0.08, 0.08, 0.1], shoe: [0.05, 0.05, 0.05], skin: [0.84, 0.68, 0.58], hair: [0.08, 0.08, 0.1],
+      hairStyle: 'slick', coat: true, scarf: true, extra: [0.94, 0.94, 0.92], sleeves: 'long', cane: true, fist: [0.1, 0.1, 0.11] }),
+};
+
+// ---- props of the harbour --------------------------------------------------------------------
+
+function frCrate() {
+  const o = new Obj('holzkiste').material('wood', [0.62, 0.44, 0.24]).material('wood2', [0.46, 0.31, 0.16]).material('slat', [0.38, 0.25, 0.12]).material('stamp', [0.2, 0.14, 0.1]);
+  box(o, [0, 0.3, 0], [0.6, 0.6, 0.6], { top: 'wood', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const z of [-0.305, 0.305]) {
+    box(o, [0, 0.3, z], [0.6, 0.08, 0.012], { front: 'slat', back: 'slat' });
+    box(o, [0, 0.3, z], [0.08, 0.6, 0.014], { front: 'slat', back: 'slat' });
+  }
+  box(o, [0.15, 0.44, -0.308], [0.16, 0.08, 0.01], { front: 'stamp' });
+  return o;
+}
+
+function frDrum() {
+  const o = new Obj('oelfass').material('blue', [0.18, 0.3, 0.52]).material('blue2', [0.12, 0.2, 0.36]).material('ring', [0.36, 0.38, 0.42]).material('lid', [0.26, 0.28, 0.3]).material('rust', [0.5, 0.26, 0.12]);
+  cylinder(o, [0, 0.44, 0], 0.29, 0.86, 8, 'y', 'blue', 'lid');
+  for (const y of [0.3, 0.6]) cylinder(o, [0, y, 0], 0.3, 0.04, 8, 'y', 'ring', null);
+  box(o, [0.12, 0.15, -0.27], [0.12, 0.1, 0.02], { front: 'rust' });
+  return o;
+}
+
+function frFishBoxes() {
+  const o = new Obj('fischkisten').material('blue', [0.2, 0.42, 0.66]).material('blue2', [0.14, 0.3, 0.48]).material('red', [0.72, 0.2, 0.16]).material('red2', [0.5, 0.14, 0.11]).material('ice', [0.86, 0.9, 0.94]);
+  const one = (y, dx, a, b) => {
+    box(o, [dx, y + 0.11, 0], [0.7, 0.22, 0.44], { top: 'ice', front: a, back: b, left: b, right: a });
+    box(o, [dx, y + 0.2, -0.223], [0.2, 0.05, 0.01], { front: b });
+  };
+  one(0, 0, 'blue', 'blue2');
+  one(0.22, 0.03, 'red', 'red2');
+  one(0.44, -0.02, 'blue', 'blue2');
+  return o;
+}
+
+function frBollard() {
+  const o = new Obj('poller').material('iron', [0.16, 0.17, 0.2]).material('iron2', [0.1, 0.1, 0.12]).material('paint', [0.86, 0.76, 0.2]);
+  cylinder(o, [0, 0.22, 0], 0.13, 0.44, 6, 'y', 'iron', null);
+  cylinder(o, [0, 0.47, 0], 0.18, 0.08, 6, 'y', 'iron2', 'paint');
+  return o;
+}
+
+function frHarbourLamp() {
+  const o = new Obj('hafenlampe').material('pole', [0.3, 0.36, 0.34]).material('pole2', [0.2, 0.24, 0.23]).material('light', [1, 0.86, 0.56]);
+  box(o, [0, 2.2, 0], [0.1, 4.4, 0.1], { front: 'pole', back: 'pole2', left: 'pole2', right: 'pole' }, { taper: [0.7, 0.7] });
+  box(o, [0, 4.36, -0.4], [0.06, 0.06, 0.8], { top: 'pole', front: 'pole', back: 'pole', left: 'pole2', right: 'pole', bottom: 'pole2' });
+  box(o, [0, 4.3, -0.82], [0.2, 0.12, 0.34], { top: 'pole', front: 'pole2', back: 'pole2', left: 'pole2', right: 'pole', bottom: 'light' }, { taper: [0.6, 0.8] });
+  box(o, [0, 0.2, 0], [0.2, 0.4, 0.2], { front: 'pole2', back: 'pole2', left: 'pole2', right: 'pole2', top: 'pole' });
+  return o;
+}
+
+/** A fishing cutter moored behind the quay (seen from its side, bow to +x), about 12 m long. */
+function frCutter() {
+  const o = new Obj('kutter').material('hull', [0.74, 0.18, 0.14]).material('hull2', [0.5, 0.12, 0.1]).material('band', [0.92, 0.9, 0.84]).material('deck', [0.46, 0.34, 0.22])
+    .material('cabin', [0.9, 0.9, 0.86]).material('cabin2', [0.66, 0.66, 0.64]).material('win', [0.98, 0.84, 0.5]).material('mast', [0.3, 0.3, 0.32]).material('roof', [0.2, 0.34, 0.5]);
+  box(o, [0, 0.9, 0], [12, 1.8, 3.2], { front: 'hull', back: 'hull2', left: 'hull2', right: 'hull', top: 'deck' }, { taper: [1.08, 1.05] });
+  box(o, [6.6, 1.2, 0], [1.4, 1.6, 2.6], { front: 'hull', back: 'hull2', right: 'hull', top: 'deck' }, { taper: [0.5, 0.6], shiftTop: [0.5, 0] });
+  box(o, [0, 1.75, -1.62], [12.4, 0.16, 0.02], { front: 'band' });
+  box(o, [-2.6, 2.9, 0], [2.6, 2.2, 2.2], { front: 'cabin', back: 'cabin2', left: 'cabin2', right: 'cabin', top: 'roof' });
+  for (const x of [-3.3, -2.5, -1.7]) box(o, [x, 3.3, -1.106], [0.5, 0.5, 0.01], { front: 'win' });
+  box(o, [1.4, 5.0, 0], [0.18, 6.4, 0.18], { front: 'mast', back: 'mast', left: 'mast', right: 'mast' });
+  limb(o, [1.4, 3.2, 0], [5.6, 2.0, 0], 0.1, 0.1, 'mast');
+  limb(o, [1.4, 7.9, 0], [6.8, 2.1, 0], 0.04, 0.04, 'mast');
+  limb(o, [1.4, 7.9, 0], [-4.6, 2.1, 0], 0.04, 0.04, 'mast');
+  return o;
+}
+
+/** A harbour crane far behind the quay: portal legs, a tower, a cabin and a long jib. */
+function frCrane() {
+  const o = new Obj('hafenkran').material('steel', [0.62, 0.52, 0.2]).material('steel2', [0.44, 0.36, 0.14]).material('cab', [0.3, 0.3, 0.32]).material('win', [1, 0.84, 0.5]);
+  for (const x of [-3, 3]) box(o, [x, 4, 0], [0.5, 8, 0.5], { front: 'steel', back: 'steel2', left: 'steel2', right: 'steel' });
+  box(o, [0, 8.2, 0], [7, 0.8, 1.2], { front: 'steel', back: 'steel2', left: 'steel2', right: 'steel', top: 'steel', bottom: 'steel2' });
+  box(o, [0, 11, 0], [1.2, 5, 1.2], { front: 'steel', back: 'steel2', left: 'steel2', right: 'steel' });
+  box(o, [-0.6, 13.8, 0], [2.6, 1.8, 2], { front: 'cab', back: 'cab', left: 'cab', right: 'cab', top: 'steel2' });
+  box(o, [-0.8, 13.9, -1.006], [1.4, 0.7, 0.01], { front: 'win' });
+  limb(o, [0.4, 14.2, 0], [16, 20, 0], 0.5, 0.5, { side: 'steel' });
+  limb(o, [-0.6, 15, 0], [-5, 15.6, 0], 0.6, 0.6, { side: 'steel2', b: 'steel2' });
+  limb(o, [0, 16.5, 0], [16, 20, 0], 0.08, 0.08, 'steel2');
+  limb(o, [14, 19.2, 0], [14, 9, 0], 0.05, 0.05, 'cab');
+  return o;
+}
+
+/** A stack of shipping containers (three colours), about 6 m long. */
+function frContainers() {
+  const o = new Obj('container').material('a', [0.7, 0.2, 0.14]).material('a2', [0.5, 0.14, 0.1]).material('b', [0.16, 0.42, 0.56]).material('b2', [0.11, 0.3, 0.4])
+    .material('c', [0.86, 0.6, 0.16]).material('c2', [0.62, 0.42, 0.1]).material('rib', [0.2, 0.2, 0.22]);
+  const one = (x, y, m) => {
+    box(o, [x, y + 1.3, 0], [6, 2.6, 2.4], { front: m, back: m + '2', left: m + '2', right: m, top: m + '2' });
+    for (const rx of [-2, 0, 2]) box(o, [x + rx, y + 1.3, -1.206], [0.08, 2.5, 0.01], { front: m + '2' });
+  };
+  one(0, 0, 'a');
+  one(0.4, 2.6, 'b');
+  one(6.2, 0, 'c');
+  return o;
+}
+
+// ---- props of the market hall ------------------------------------------------------------------
+
+/** A market stall: a table with goods, four posts and a striped awning. */
+function frStall() {
+  const o = new Obj('marktstand').material('wood', [0.56, 0.4, 0.24]).material('wood2', [0.4, 0.28, 0.16]).material('cloth', [0.86, 0.84, 0.8]).material('stripe', [0.2, 0.46, 0.3])
+    .material('apple', [0.78, 0.16, 0.12]).material('pear', [0.74, 0.74, 0.24]).material('veg', [0.3, 0.6, 0.22]).material('box', [0.66, 0.5, 0.3]);
+  box(o, [0, 0.42, 0], [2.2, 0.84, 0.9], { top: 'cloth', front: 'cloth', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const [x, z] of [[-1.05, -0.42], [1.05, -0.42], [-1.05, 0.42], [1.05, 0.42]]) box(o, [x, 1.3, z], [0.06, 2.6, 0.06], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (let i = 0; i < 6; i++) {
+    const x0 = -1.2 + i * 0.4;
+    o.poly([[x0, 2.5, 0.6], [x0 + 0.4, 2.5, 0.6], [x0 + 0.4, 2.2, -0.75], [x0, 2.2, -0.75]], { inside: [x0 + 0.2, 0, 0], mat: i % 2 ? 'cloth' : 'stripe' });
+  }
+  [['apple', -0.7], ['pear', -0.1], ['veg', 0.55]].forEach(([m, x]) => {
+    box(o, [x, 0.9, -0.1], [0.5, 0.1, 0.5], { front: 'box', left: 'box', right: 'box', back: 'box' });
+    box(o, [x, 0.97, -0.1], [0.44, 0.06, 0.44], { top: m }, { taper: [0.8, 0.8] });
+  });
+  return o;
+}
+
+function frFruitCrates() {
+  const o = new Obj('obstkiste').material('box', [0.66, 0.5, 0.3]).material('box2', [0.5, 0.36, 0.2]).material('orange', [0.94, 0.56, 0.12]).material('apple', [0.6, 0.78, 0.2]);
+  box(o, [0, 0.15, 0], [0.56, 0.3, 0.4], { front: 'box', back: 'box2', left: 'box2', right: 'box', top: 'orange' });
+  box(o, [0.04, 0.45, 0.02], [0.56, 0.3, 0.4], { front: 'box', back: 'box2', left: 'box2', right: 'box', top: 'apple' });
+  return o;
+}
+
+/** A cast-iron pillar of the market hall, 4.5 m high, with a capital. */
+function frHallPillar() {
+  const o = new Obj('hallensaeule').material('iron', [0.26, 0.34, 0.32]).material('iron2', [0.17, 0.23, 0.22]);
+  cylinder(o, [0, 2.2, 0], 0.13, 4.4, 6, 'y', 'iron', null);
+  box(o, [0, 0.15, 0], [0.36, 0.3, 0.36], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron', top: 'iron' });
+  box(o, [0, 4.4, 0], [0.5, 0.2, 0.5], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron', bottom: 'iron2' }, { taper: [1.4, 1.4] });
+  return o;
+}
+
+function frHangingLamp() {
+  const o = new Obj('haengelampe').material('cord', [0.1, 0.1, 0.1]).material('shade', [0.2, 0.36, 0.28]).material('shade2', [0.14, 0.24, 0.2]).material('bulb', [1, 0.92, 0.66]);
+  box(o, [0, 0.9, 0], [0.02, 1.6, 0.02], { front: 'cord', left: 'cord' });
+  cone(o, [0, 0, 0], 0.26, 0.2, 6, 'shade', null);
+  box(o, [0, 0.02, 0], [0.1, 0.06, 0.1], { bottom: 'bulb', front: 'bulb', back: 'bulb', left: 'bulb', right: 'bulb' });
+  return o;
+}
+
+// ---- props of the fairground --------------------------------------------------------------------
+
+/** A carousel: round base, six horses on poles and a striped roof (turns around y in the game). */
+function frCarousel() {
+  const o = new Obj('karussell').material('base', [0.66, 0.2, 0.2]).material('base2', [0.44, 0.12, 0.12]).material('roofA', [0.94, 0.86, 0.3]).material('roofB', [0.86, 0.2, 0.18])
+    .material('pole', [0.9, 0.78, 0.4]).material('horse', [0.94, 0.92, 0.86]).material('horse2', [0.72, 0.68, 0.62]).material('saddle', [0.2, 0.4, 0.7]).material('core', [0.3, 0.2, 0.36]);
+  cylinder(o, [0, 0.2, 0], 2.6, 0.4, 10, 'y', 'base', 'base2');
+  cylinder(o, [0, 1.8, 0], 0.5, 2.8, 6, 'y', 'core', null);
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    o.poly([[Math.cos(a0) * 2.8, 3.2, Math.sin(a0) * 2.8], [Math.cos(a1) * 2.8, 3.2, Math.sin(a1) * 2.8], [0, 4.4, 0]], { inside: [0, 3.5, 0], mat: i % 2 ? 'roofA' : 'roofB' });
+    o.poly([[Math.cos(a0) * 2.8, 3.2, Math.sin(a0) * 2.8], [Math.cos(a1) * 2.8, 3.2, Math.sin(a1) * 2.8], [Math.cos(a1) * 2.8, 2.9, Math.sin(a1) * 2.8], [Math.cos(a0) * 2.8, 2.9, Math.sin(a0) * 2.8]],
+      { inside: [0, 3, 0], mat: i % 2 ? 'roofB' : 'roofA' });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2, x = Math.cos(a) * 1.9, z = Math.sin(a) * 1.9, y = 1.0 + (i % 2) * 0.25;
+    box(o, [x, 1.8, z], [0.05, 2.4, 0.05], { front: 'pole', left: 'pole', right: 'pole', back: 'pole' });
+    const tz = [Math.sin(a), -Math.cos(a)];        // the horses run along the circle
+    limb(o, [x - tz[0] * 0.4, y, z - tz[1] * 0.4], [x + tz[0] * 0.4, y, z + tz[1] * 0.4], 0.2, 0.3, { side: 'horse', a: 'horse2', b: 'horse2' });
+    limb(o, [x + tz[0] * 0.35, y + 0.1, z + tz[1] * 0.35], [x + tz[0] * 0.55, y + 0.45, z + tz[1] * 0.55], 0.14, 0.18, { side: 'horse', b: 'horse' });
+    box(o, [x, y + 0.17, z], [0.22, 0.05, 0.22], { top: 'saddle' });
+  }
+  return o;
+}
+
+/** The ferris wheel: rim, spokes and hub (turns around z in the game); gondolas and legs apart. */
+function frWheel() {
+  const o = new Obj('riesenrad').material('rim', [0.92, 0.9, 0.84]).material('rim2', [0.7, 0.68, 0.64]).material('hub', [0.8, 0.2, 0.18]);
+  const R = 7, n = 16;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    limb(o, [Math.cos(a0) * R, Math.sin(a0) * R, 0], [Math.cos(a1) * R, Math.sin(a1) * R, 0], 0.22, 0.22, { side: i % 2 ? 'rim' : 'rim2' });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    limb(o, [0, 0, 0], [Math.cos(a) * R, Math.sin(a) * R, 0], 0.08, 0.08, { side: 'rim2' });
+  }
+  cylinder(o, [0, 0, 0], 0.6, 0.6, 8, 'z', 'hub', 'hub');
+  return o;
+}
+
+function frGondola() {
+  const o = new Obj('gondel').material('a', [0.86, 0.24, 0.2]).material('a2', [0.6, 0.16, 0.14]).material('roof', [0.94, 0.86, 0.3]).material('bar', [0.6, 0.6, 0.62]);
+  box(o, [0, -0.2, 0], [0.04, 0.4, 0.04], { front: 'bar', left: 'bar' });
+  box(o, [0, -0.5, 0], [1.1, 0.2, 0.9], { top: 'roof', front: 'roof', back: 'roof', left: 'roof', right: 'roof' }, { taper: [0.6, 0.6] });
+  box(o, [0, -1.1, 0], [0.9, 0.7, 0.8], { front: 'a', back: 'a2', left: 'a2', right: 'a', bottom: 'a2' });
+  return o;
+}
+
+function frWheelLegs() {
+  const o = new Obj('radfuss').material('steel', [0.8, 0.78, 0.74]).material('steel2', [0.56, 0.54, 0.52]).material('base', [0.3, 0.3, 0.34]);
+  for (const x of [-3.2, 3.2]) limb(o, [x, 0, 0], [0, 8, 0], 0.3, 0.3, { side: x < 0 ? 'steel' : 'steel2' });
+  limb(o, [-2, 3, 0], [2, 3, 0], 0.16, 0.16, { side: 'steel2' });
+  box(o, [0, 0.3, 0], [8, 0.6, 2], { top: 'base', front: 'base', left: 'base', right: 'base' });
+  return o;
+}
+
+// ---- food, points, bottles, splinters -----------------------------------------------------------
+
+function frApple() {
+  const o = new Obj('apfel').material('red', [0.86, 0.14, 0.12]).material('red2', [0.6, 0.1, 0.08]).material('stem', [0.36, 0.24, 0.1]).material('leaf', [0.3, 0.62, 0.2]);
+  bipyr(o, [0, 0.09, 0], 0.08, 0.06, 0.06, 6, 'red', 'red2');
+  box(o, [0, 0.17, 0], [0.015, 0.05, 0.015], { front: 'stem', left: 'stem', right: 'stem', back: 'stem' });
+  box(o, [0.03, 0.17, 0], [0.05, 0.01, 0.03], { top: 'leaf' });
+  return o;
+}
+
+function frFishRoll() {
+  const o = new Obj('fischbroetchen').material('bun', [0.86, 0.62, 0.3]).material('bun2', [0.66, 0.44, 0.2]).material('fish', [0.8, 0.82, 0.86]).material('onion', [0.9, 0.88, 0.8]).material('salad', [0.3, 0.64, 0.22]);
+  box(o, [0, 0.04, 0], [0.26, 0.07, 0.13], { top: 'bun2', front: 'bun', back: 'bun2', left: 'bun2', right: 'bun' }, { taper: [0.9, 0.86] });
+  box(o, [0, 0.085, 0], [0.3, 0.03, 0.12], { top: 'fish', front: 'fish', left: 'salad', right: 'salad' });
+  box(o, [0, 0.13, 0], [0.26, 0.07, 0.13], { top: 'bun', front: 'bun', back: 'bun2', left: 'bun2', right: 'bun' }, { taper: [0.8, 0.7] });
+  return o;
+}
+
+function frSausage() {
+  const o = new Obj('bratwurst').material('tray', [0.92, 0.92, 0.88]).material('wurst', [0.62, 0.32, 0.16]).material('wurst2', [0.46, 0.22, 0.1]).material('mustard', [0.94, 0.76, 0.16]);
+  box(o, [0, 0.02, 0], [0.34, 0.04, 0.14], { top: 'tray', front: 'tray', back: 'tray', left: 'tray', right: 'tray' });
+  limb(o, [-0.15, 0.07, 0], [0.15, 0.07, 0], 0.05, 0.05, { side: 'wurst', a: 'wurst2', b: 'wurst2' });
+  box(o, [0, 0.1, 0], [0.22, 0.008, 0.02], { top: 'mustard' });
+  return o;
+}
+
+function frCoins() {
+  const o = new Obj('muenzen').material('gold', [0.96, 0.78, 0.26]).material('gold2', [0.72, 0.56, 0.16]);
+  cylinder(o, [0, 0.03, 0], 0.08, 0.06, 8, 'y', 'gold2', 'gold');
+  cylinder(o, [0.05, 0.08, 0.02], 0.08, 0.04, 8, 'y', 'gold2', 'gold');
+  return o;
+}
+
+function frLuckyPig() {
+  const o = new Obj('gluecksschwein').material('pink', [0.98, 0.6, 0.64]).material('pink2', [0.8, 0.44, 0.5]).material('eye', [0.08, 0.06, 0.06]).material('clover', [0.2, 0.62, 0.22]);
+  box(o, [0, 0.14, 0], [0.24, 0.16, 0.18], { top: 'pink', front: 'pink', back: 'pink2', left: 'pink2', right: 'pink' });
+  box(o, [0, 0.16, -0.12], [0.14, 0.13, 0.08], { top: 'pink', front: 'pink', left: 'pink2', right: 'pink' });
+  box(o, [0, 0.14, -0.17], [0.07, 0.05, 0.02], { front: 'pink2' });
+  eyes(o, 0.19, -0.161, 0.035, [0.018, 0.018], 'eye');
+  for (const s of [-1, 1]) box(o, [s * 0.05, 0.24, -0.1], [0.04, 0.04, 0.02], { front: 'pink2', back: 'pink2' }, { taper: [0.3, 1] });
+  for (const [x, z] of [[-0.08, -0.05], [0.08, -0.05], [-0.08, 0.05], [0.08, 0.05]]) box(o, [x, 0.03, z], [0.04, 0.06, 0.04], { front: 'pink2', left: 'pink2', right: 'pink2', back: 'pink2' });
+  box(o, [0.06, 0.225, 0.02], [0.07, 0.01, 0.07], { top: 'clover' });
+  return o;
+}
+
+function frBottle() {
+  const o = new Obj('flasche').material('glass', [0.28, 0.56, 0.3]).material('glass2', [0.18, 0.4, 0.2]).material('label', [0.92, 0.88, 0.74]);
+  cylinder(o, [0, 0.1, 0], 0.04, 0.2, 6, 'y', 'glass', 'glass2');
+  cylinder(o, [0, 0.24, 0], 0.016, 0.08, 4, 'y', 'glass2', 'glass');
+  box(o, [0, 0.1, -0.041], [0.05, 0.06, 0.005], { front: 'label' });
+  return o;
+}
+
+function frSplinter() {
+  const o = new Obj('splitter').material('wood', [0.6, 0.42, 0.22]).material('wood2', [0.42, 0.28, 0.14]);
+  box(o, [0, 0, 0], [0.32, 0.04, 0.09], { top: 'wood', bottom: 'wood2', front: 'wood2', back: 'wood2', left: 'wood', right: 'wood' });
+  return o;
+}
+
+// ------------------------------------------------------------------------------------------
 // textures
 // ------------------------------------------------------------------------------------------
 
@@ -4777,6 +5192,31 @@ const MODELS = {
   geldboerse: kzPurse,
   besteck: kzCutlery,
   perlen: kzPearls,
+  // FAUSTREGEL (beat'em up): Jule, Ben, the Kraehen and their bosses, harbour, market hall, fairground, food
+  ...FR_FIGURES,
+  holzkiste: frCrate,
+  oelfass: frDrum,
+  fischkisten: frFishBoxes,
+  poller: frBollard,
+  hafenlampe: frHarbourLamp,
+  kutter: frCutter,
+  hafenkran: frCrane,
+  container: frContainers,
+  marktstand: frStall,
+  obstkiste: frFruitCrates,
+  hallensaeule: frHallPillar,
+  haengelampe: frHangingLamp,
+  karussell: frCarousel,
+  riesenrad: frWheel,
+  gondel: frGondola,
+  radfuss: frWheelLegs,
+  apfel: frApple,
+  fischbroetchen: frFishRoll,
+  bratwurst: frSausage,
+  muenzen: frCoins,
+  gluecksschwein: frLuckyPig,
+  flasche: frBottle,
+  splitter: frSplinter,
 };
 
 const outDir = process.argv[2];
