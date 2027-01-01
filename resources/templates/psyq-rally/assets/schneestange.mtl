@@ -1,0 +1,6 @@
+# schneestange materials
+newmtl orange
+Kd 1.000 0.420 0.080
+
+newmtl black
+Kd 0.100 0.100 0.100

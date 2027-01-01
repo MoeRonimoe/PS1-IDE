@@ -1,0 +1,15 @@
+# schneefichte_fern materials
+newmtl trunk
+Kd 0.320 0.220 0.140
+
+newmtl n1
+Kd 0.100 0.270 0.150
+
+newmtl n2
+Kd 0.130 0.330 0.180
+
+newmtl snow
+Kd 0.900 0.920 0.960
+
+newmtl snow2
+Kd 0.780 0.820 0.900

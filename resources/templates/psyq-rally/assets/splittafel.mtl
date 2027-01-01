@@ -1,0 +1,9 @@
+# splittafel materials
+newmtl post
+Kd 0.300 0.300 0.320
+
+newmtl face
+Kd 0.960 0.800 0.120
+
+newmtl mark
+Kd 0.080 0.080 0.080

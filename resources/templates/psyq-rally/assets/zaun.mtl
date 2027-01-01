@@ -1,0 +1,6 @@
+# zaun materials
+newmtl w1
+Kd 0.500 0.380 0.240
+
+newmtl w2
+Kd 0.380 0.280 0.180

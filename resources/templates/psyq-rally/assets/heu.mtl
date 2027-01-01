@@ -1,0 +1,9 @@
+# heu materials
+newmtl s1
+Kd 0.860 0.740 0.380
+
+newmtl s2
+Kd 0.740 0.620 0.300
+
+newmtl s3
+Kd 0.940 0.840 0.500

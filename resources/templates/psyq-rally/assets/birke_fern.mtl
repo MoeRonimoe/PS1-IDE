@@ -1,0 +1,15 @@
+# birke_fern materials
+newmtl trunk
+Kd 0.860 0.850 0.800
+
+newmtl mark
+Kd 0.150 0.140 0.130
+
+newmtl l1
+Kd 0.560 0.620 0.200
+
+newmtl l2
+Kd 0.460 0.540 0.160
+
+newmtl l3
+Kd 0.660 0.660 0.240

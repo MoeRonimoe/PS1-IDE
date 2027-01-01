@@ -4943,6 +4943,256 @@ const TEXTURES = {
     }),
 };
 
+// ---- HOEHENRAUSCH (rally): cars, wheel, trees with a far version, roadside things ------------
+// The cars have their origin in the centre of gravity (the C code draws them there), the wheel
+// in its hub. Front = -z like all models; the game turns them along the road.
+
+function rlCar(name, c) {
+  const o = new Obj(name)
+    .material('paint', c.paint).material('paint2', c.paint.map((x) => x * 0.8)).material('stripe', c.stripe).material('stripe2', c.stripe2)
+    .material('glass', [0.1, 0.13, 0.18]).material('glass2', [0.2, 0.26, 0.32]).material('dark', [0.07, 0.07, 0.08])
+    .material('light', [1, 0.96, 0.78]).material('lamp', [1, 0.84, 0.28]).material('rear', [0.78, 0.07, 0.05])
+    .material('plate', [0.95, 0.95, 0.9]).material('num', [0.08, 0.08, 0.08]).material('flap', c.flap);
+  const g = -c.cgH, W = c.wid, L = c.len, z0 = c.dz;
+  const front = z0 - L / 2, back = z0 + L / 2;
+  // lower body (a little narrower at the top) and the cabin
+  box(o, [0, g + 0.5, z0], [W, 0.56, L], { top: 'paint', bottom: 'dark', front: 'paint2', back: 'paint2', left: 'paint', right: 'paint' }, { taper: [0.96, 0.98] });
+  box(o, [0, g + 0.78 + c.cabH / 2, c.cabZ], [W * 0.92, c.cabH, c.cabL], { top: 'paint', front: 'glass2', back: 'glass', left: 'glass', right: 'glass' }, { taper: [0.84, c.cabTaper], shiftTop: [0, c.cabShift] });
+  const bodyEnd = o.body.length, bodyMat = o.curMat;
+  // bonnet and roof stripes
+  box(o, [0, g + 0.785, front + c.bonnet / 2], [0.42, 0.01, c.bonnet], { top: 'stripe' });
+  box(o, [0, g + 0.79 + c.cabH, c.cabZ + c.cabShift], [0.36, 0.01, c.cabL * c.cabTaper * 0.9], { top: 'stripe' });
+  // sides: stripes, number panel
+  for (const s of [-1, 1]) {
+    const side = s < 0 ? { left: 'stripe' } : { right: 'stripe' };
+    const side2 = s < 0 ? { left: 'stripe2' } : { right: 'stripe2' };
+    box(o, [s * (W / 2 + 0.004), g + 0.6, z0], [0.01, 0.13, L * 0.94], side);
+    box(o, [s * (W / 2 + 0.006), g + 0.46, z0], [0.01, 0.05, L * 0.94], side2);
+    box(o, [s * (W / 2 + 0.008), g + 0.56, c.cabZ - 0.15], [0.01, 0.26, 0.56], s < 0 ? { left: 'plate' } : { right: 'plate' });
+    box(o, [s * (W / 2 + 0.011), g + 0.56, c.cabZ - 0.15], [0.01, 0.16, 0.07], s < 0 ? { left: 'num' } : { right: 'num' });
+    box(o, [s * (W / 2 + 0.011), g + 0.56, c.cabZ - 0.03], [0.01, 0.16, 0.07], s < 0 ? { left: 'num' } : { right: 'num' });
+    // wheel arches (dark lips over the tyres) and mud flaps behind the wheels
+    for (const az of [c.zf, c.zr]) box(o, [s * (W / 2 + 0.01), g + 0.66, az], [0.03, 0.06, 0.78], { top: 'dark', left: 'dark', right: 'dark' });
+    for (const az of [c.zf, c.zr]) box(o, [s * (c.wx - 0.02), g + 0.2, az + 0.42], [0.2, 0.3, 0.02], { front: 'flap', back: 'flap' });
+  }
+  // front: headlights, four extra lamps on the bumper, grille; back: lights and number plate
+  for (const s of [-1, 1]) {
+    box(o, [s * (W / 2 - 0.22), g + 0.6, front - 0.005], [0.3, 0.13, 0.01], { front: 'light' });
+    for (const k of [0.16, 0.5]) box(o, [s * k, g + 0.36, front - 0.06], [0.16, 0.16, 0.1], { front: 'lamp', top: 'dark', left: 'dark', right: 'dark' });
+    box(o, [s * (W / 2 - 0.2), g + 0.6, back + 0.005], [0.28, 0.11, 0.01], { back: 'rear' });
+  }
+  box(o, [0, g + 0.6, front - 0.004], [W * 0.36, 0.1, 0.01], { front: 'dark' });
+  box(o, [0, g + 0.42, back + 0.006], [0.5, 0.11, 0.01], { back: 'plate' });
+  if (c.spoiler) {
+    box(o, [0, g + 0.86, back - 0.18], [W * 0.9, 0.05, 0.32], { top: 'dark', back: 'paint', front: 'dark', left: 'dark', right: 'dark' });
+    for (const s of [-0.5, 0.5]) box(o, [s, g + 0.8, back - 0.18], [0.05, 0.08, 0.12], { left: 'dark', right: 'dark' });
+  }
+  if (c.rack) {
+    const ry = g + 0.79 + c.cabH + 0.06;
+    box(o, [0, ry, c.cabZ + c.cabShift], [W * 0.72, 0.05, c.cabL * c.cabTaper * 0.9], { top: 'dark', front: 'dark', back: 'dark', left: 'dark', right: 'dark' });
+    cylinder(o, [0, ry + 0.1, c.cabZ + c.cabShift + 0.1], 0.3, 0.16, 8, 'y', 'dark', 'dark');
+  }
+  if (c.pod) box(o, [0, g + 0.86, front + 0.35], [0.9, 0.14, 0.12], { front: 'lamp', top: 'dark', back: 'dark', left: 'dark', right: 'dark' });
+  // Streifen, Lampen und Schilder liegen knapp auf der Karosserie und fallen oft in denselben
+  // OT-Eintrag: dort wird, was zuerst in der Liste steht, zuletzt gezeichnet, also nach vorn damit
+  const deco = o.body.splice(bodyEnd);
+  if (!/^usemtl /.test(deco[0])) deco.unshift(`usemtl ${bodyMat}`);
+  o.body.unshift(...deco);
+  o.curMat = null;
+  return o;
+}
+
+const RL_FALKE = { paint: [0.93, 0.93, 0.9], stripe: [0.12, 0.3, 0.78], stripe2: [0.86, 0.12, 0.1], flap: [0.86, 0.12, 0.1],
+  cgH: 0.46, wid: 1.64, len: 4.12, dz: 0.02, zf: -1.24, zr: 1.1, wx: 0.76,
+  cabH: 0.5, cabL: 2.0, cabZ: 0.3, cabTaper: 0.6, cabShift: 0.08, bonnet: 1.35, spoiler: true };
+const RL_BISON = { paint: [0.16, 0.36, 0.24], stripe: [0.98, 0.78, 0.12], stripe2: [0.95, 0.95, 0.9], flap: [0.1, 0.1, 0.1],
+  cgH: 0.5, wid: 1.7, len: 3.98, dz: 0.16, zf: -1.12, zr: 1.36, wx: 0.78,
+  cabH: 0.62, cabL: 2.5, cabZ: 0.55, cabTaper: 0.82, cabShift: 0.1, bonnet: 1.0, rack: true, pod: true };
+
+/** Wheel with the hub in the origin, axle along x, the outer side towards +x (the game turns the
+    left wheels round); the rim shows turning spokes. */
+function rlWheel() {
+  const o = new Obj('rad').material('tyre', [0.09, 0.09, 0.1]).material('tyre2', [0.14, 0.13, 0.12]).material('rim', [0.78, 0.78, 0.74]).material('rim2', [0.36, 0.36, 0.36]);
+  const n = 8, r = 0.31, w = 0.1, ri = 0.2;
+  const P = (i, x, rr) => { const a = (i / n) * Math.PI * 2; return [x, Math.cos(a) * rr, Math.sin(a) * rr]; };
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([P(i, -w, r), P(j, -w, r), P(j, w, r), P(i, w, r)], { inside: [0, 0, 0], mat: i & 1 ? 'tyre' : 'tyre2' });
+    o.poly([P(i, w, r), P(j, w, r), P(j, w, ri), P(i, w, ri)], { inside: [0, 0, 0], mat: 'tyre' });
+    o.poly([P(i, w, ri), P(j, w, ri), [w, 0, 0]], { inside: [0, 0, 0], mat: i & 1 ? 'rim' : 'rim2' });
+  }
+  return o;
+}
+
+/** Spruce; snowy: white layers; far: one pyramid. */
+function rlSpruce(name, snowy, far) {
+  const o = new Obj(name).material('trunk', [0.32, 0.22, 0.14]).material('n1', [0.1, 0.27, 0.15]).material('n2', [0.13, 0.33, 0.18]).material('snow', [0.9, 0.92, 0.96]).material('snow2', [0.78, 0.82, 0.9]);
+  if (far) {
+    cone(o, [0, 0.5, 0], 1.9, 7.2, 4, snowy ? 'snow2' : 'n1', null);
+    return o;
+  }
+  cylinder(o, [0, 0.6, 0], 0.18, 1.2, 4, 'y', 'trunk', null, 0.14);
+  const layers = [[1.0, 2.1, 2.6], [2.7, 1.6, 2.4], [4.3, 1.05, 2.5]];
+  layers.forEach(([y, r, h], k) => cone(o, [0, y, 0], r, h, 6, snowy ? (k & 1 ? 'snow2' : 'snow') : (k & 1 ? 'n2' : 'n1'), null));
+  if (snowy) for (const [y, r] of [[1.0, 2.1], [2.7, 1.6]]) cone(o, [0, y - 0.02, 0], r * 0.98, 0.45, 6, 'n1', null);
+  return o;
+}
+
+/** Deciduous trees: birch (white trunk, light crown) and beech (round dark crown). */
+function rlLeafTree(name, birch, far) {
+  const o = new Obj(name).material('trunk', birch ? [0.86, 0.85, 0.8] : [0.4, 0.34, 0.28]).material('mark', [0.15, 0.14, 0.13])
+    .material('l1', birch ? [0.56, 0.62, 0.2] : [0.62, 0.36, 0.12]).material('l2', birch ? [0.46, 0.54, 0.16] : [0.5, 0.27, 0.09]).material('l3', birch ? [0.66, 0.66, 0.24] : [0.72, 0.46, 0.16]);
+  const H = birch ? 7.5 : 8.5, R = birch ? 1.7 : 2.9;
+  if (far) {
+    box(o, [0, H * 0.35, 0], [0.3, H * 0.7, 0.3], { left: 'trunk', right: 'trunk', front: 'trunk', back: 'trunk' });
+    box(o, [0, H * 0.66, 0], [R * 1.9, H * 0.55, R * 1.9], { top: 'l3', front: 'l1', back: 'l2', left: 'l2', right: 'l1' }, { taper: [0.5, 0.5] });
+    return o;
+  }
+  cylinder(o, [0, H * 0.3, 0], birch ? 0.14 : 0.24, H * 0.6, 5, 'y', 'trunk', null, birch ? 0.1 : 0.18);
+  if (birch) for (const y of [1.2, 2.3, 3.1]) box(o, [0, y, 0], [0.3, 0.07, 0.3], { front: 'mark', left: 'mark' });
+  const blob = (c, s, m) => box(o, c, s, { top: 'l3', bottom: 'l2', front: m, back: 'l2', left: 'l2', right: m }, { taper: [0.62, 0.62] });
+  blob([0, H * 0.55, 0], [R * 2, H * 0.32, R * 2], 'l1');
+  blob([0.3, H * 0.8, -0.2], [R * 1.4, H * 0.28, R * 1.4], 'l1');
+  blob([-R * 0.7, H * 0.5, R * 0.5], [R * 1.1, H * 0.22, R * 1.1], 'l2');
+  return o;
+}
+
+/** Rock: a crooked block. */
+function rlRock() {
+  const o = new Obj('fels').material('r1', [0.5, 0.48, 0.45]).material('r2', [0.4, 0.38, 0.36]).material('moss', [0.36, 0.42, 0.24]);
+  box(o, [0, 0.55, 0], [2.4, 1.2, 1.8], { top: 'moss', front: 'r1', back: 'r2', left: 'r2', right: 'r1' }, { taper: [0.7, 0.62], shiftTop: [0.2, -0.1] });
+  box(o, [0.9, 0.3, 0.7], [1.2, 0.6, 1.0], { top: 'r1', front: 'r2', back: 'r2', left: 'r1', right: 'r1' }, { taper: [0.6, 0.7] });
+  return o;
+}
+
+/** Roadside post (white, black band, reflector towards the traffic) and snow pole. */
+function rlPost() {
+  const o = new Obj('leitpfosten').material('white', [0.94, 0.94, 0.92]).material('black', [0.08, 0.08, 0.08]).material('refl', [1, 0.6, 0.15]);
+  box(o, [0, 0.5, 0], [0.1, 1.0, 0.12], { top: 'black', front: 'white', back: 'white', left: 'white', right: 'white' });
+  box(o, [0, 0.88, 0], [0.11, 0.16, 0.13], { front: 'black', back: 'black', left: 'black', right: 'black' });
+  box(o, [0, 0.88, 0.066], [0.05, 0.08, 0.01], { back: 'refl' });
+  return o;
+}
+function rlSnowPole() {
+  const o = new Obj('schneestange').material('orange', [1, 0.42, 0.08]).material('black', [0.1, 0.1, 0.1]);
+  box(o, [0, 0.55, 0], [0.05, 1.1, 0.05], { front: 'orange', back: 'orange', left: 'orange', right: 'orange' });
+  box(o, [0, 1.5, 0], [0.05, 0.8, 0.05], { top: 'black', front: 'black', back: 'black', left: 'black', right: 'black' });
+  return o;
+}
+
+/** Straw bales in front of a hairpin: 4 m along x, two rows high. */
+function rlHay() {
+  const o = new Obj('heu').material('s1', [0.86, 0.74, 0.38]).material('s2', [0.74, 0.62, 0.3]).material('s3', [0.94, 0.84, 0.5]);
+  for (let k = 0; k < 3; k++) box(o, [-1.3 + k * 1.3, 0.3, 0], [1.24, 0.6, 0.8], { top: 's3', front: 's1', back: 's2', left: 's2', right: 's1' });
+  for (let k = 0; k < 2; k++) box(o, [-0.65 + k * 1.3, 0.9, 0.04], [1.24, 0.6, 0.76], { top: 's3', front: 's1', back: 's2', left: 's2', right: 's1' });
+  return o;
+}
+
+/** Buildings: front (door) towards -z, the game turns it to the road. */
+function rlGable(o, c, w, d, h, roofH, wall, wall2, roof, roof2) {
+  const [x, y, z] = c;
+  box(o, [x, y + h / 2, z], [w, h, d], { front: wall, back: wall2, left: wall2, right: wall });
+  const top = y + h + roofH, e = 0.3;
+  const A = [x - w / 2 - e, y + h - 0.1], B = [x + w / 2 + e, y + h - 0.1];
+  o.poly([[A[0], A[1], z - d / 2 - e], [x, top, z - d / 2 - e], [x, top, z + d / 2 + e], [A[0], A[1], z + d / 2 + e]], { inside: [x, y, z], mat: roof });
+  o.poly([[B[0], B[1], z - d / 2 - e], [B[0], B[1], z + d / 2 + e], [x, top, z + d / 2 + e], [x, top, z - d / 2 - e]], { inside: [x, y, z], mat: roof2 });
+  o.poly([[x - w / 2, y + h, z - d / 2], [x + w / 2, y + h, z - d / 2], [x, top - 0.05, z - d / 2]], { inside: [x, y + h, z], mat: wall });
+  o.poly([[x - w / 2, y + h, z + d / 2], [x + w / 2, y + h, z + d / 2], [x, top - 0.05, z + d / 2]], { inside: [x, y + h, z], mat: wall2 });
+}
+function rlBarn() {
+  const o = new Obj('scheune').material('wood', [0.46, 0.28, 0.16]).material('wood2', [0.34, 0.2, 0.12]).material('roof', [0.32, 0.3, 0.3]).material('roof2', [0.24, 0.22, 0.22]).material('door', [0.62, 0.14, 0.1]).material('x', [0.9, 0.88, 0.8]);
+  rlGable(o, [0, 0, 0], 10, 7, 4.2, 3.2, 'wood', 'wood2', 'roof', 'roof2');
+  box(o, [0, 1.6, -3.51], [3.4, 3.2, 0.02], { front: 'door' });
+  box(o, [0, 1.6, -3.53], [3.4, 0.2, 0.02], { front: 'x' });
+  box(o, [0, 1.6, -3.53], [0.2, 3.2, 0.02], { front: 'x' });
+  return o;
+}
+function rlHut() {
+  const o = new Obj('huette').material('stone', [0.52, 0.5, 0.48]).material('stone2', [0.42, 0.4, 0.38]).material('wood', [0.44, 0.3, 0.18]).material('wood2', [0.34, 0.22, 0.14])
+    .material('snow', [0.92, 0.94, 0.98]).material('snow2', [0.8, 0.84, 0.92]).material('win', [0.9, 0.72, 0.36]).material('door', [0.28, 0.18, 0.1]);
+  box(o, [0, 0.6, 0], [6, 1.2, 4.6], { front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' });
+  rlGable(o, [0, 1.2, 0], 6, 4.6, 1.6, 2.2, 'wood', 'wood2', 'snow', 'snow2');
+  box(o, [-1.4, 1.9, -2.31], [0.8, 0.7, 0.02], { front: 'win' });
+  box(o, [1.4, 1.9, -2.31], [0.8, 0.7, 0.02], { front: 'win' });
+  box(o, [0, 1.2, -2.31], [0.9, 2.0, 0.02], { front: 'door' });
+  box(o, [2.0, 4.6, 1.0], [0.5, 1.2, 0.5], { top: 'stone2', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' });
+  return o;
+}
+function rlChapel() {
+  const o = new Obj('kapelle').material('white', [0.92, 0.9, 0.84]).material('white2', [0.78, 0.76, 0.72]).material('roof', [0.62, 0.22, 0.14]).material('roof2', [0.48, 0.16, 0.1])
+    .material('door', [0.36, 0.22, 0.12]).material('win', [0.2, 0.26, 0.4]).material('gold', [0.86, 0.7, 0.24]);
+  rlGable(o, [0, 0, 0.6], 4, 5.6, 3.4, 2.4, 'white', 'white2', 'roof', 'roof2');
+  box(o, [0, 3.2, -2.5], [1.6, 6.4, 1.6], { front: 'white', back: 'white2', left: 'white2', right: 'white' });
+  box(o, [0, 7.3, -2.5], [1.7, 1.8, 1.7], { top: 'gold', front: 'roof', back: 'roof2', left: 'roof2', right: 'roof' }, { taper: [0.05, 0.05] });
+  box(o, [0, 1.1, -3.31], [0.9, 2.0, 0.02], { front: 'door' });
+  box(o, [0, 4.8, -3.31], [0.5, 0.8, 0.02], { front: 'win' });
+  for (const s of [-1, 1]) box(o, [s * 2.01, 1.9, 1.0], [0.02, 1.2, 0.7], s < 0 ? { left: 'win' } : { right: 'win' });
+  return o;
+}
+function rlMast() {
+  const o = new Obj('mast').material('wood', [0.36, 0.28, 0.2]).material('wood2', [0.28, 0.2, 0.14]).material('iso', [0.86, 0.86, 0.82]);
+  box(o, [0, 4, 0], [0.26, 8, 0.26], { front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' }, { taper: [0.7, 0.7] });
+  box(o, [0, 7.3, 0], [2.2, 0.16, 0.16], { top: 'wood', bottom: 'wood2', front: 'wood', back: 'wood2', left: 'wood2', right: 'wood' });
+  for (const x of [-0.9, 0, 0.9]) box(o, [x, 7.5, 0], [0.1, 0.22, 0.1], { top: 'iso', front: 'iso', back: 'iso', left: 'iso', right: 'iso' });
+  return o;
+}
+
+/** Three spectators in a row, looking towards -z (the game turns them to the road). */
+function rlCrowd() {
+  const o = new Obj('zuschauer').material('skin', [0.86, 0.66, 0.52]).material('pants', [0.18, 0.2, 0.28]).material('hair', [0.24, 0.16, 0.1]);
+  const coats = [[0.8, 0.18, 0.12], [0.2, 0.42, 0.7], [0.84, 0.7, 0.2], [0.26, 0.5, 0.3]];
+  coats.forEach((cc, k) => o.material('coat' + k, cc).material('coatb' + k, cc.map((x) => x * 0.75)));
+  [[-0.9, 0, 0, 1.0], [0, 1, 0.2, 1.08], [0.9, 2, -0.1, 0.94]].forEach(([x, k, z, s]) => {
+    box(o, [x, 0.42 * s, z], [0.36 * s, 0.84 * s, 0.24 * s], { front: 'pants', back: 'pants', left: 'pants', right: 'pants' });
+    box(o, [x, 1.12 * s, z], [0.5 * s, 0.6 * s, 0.3 * s], { top: 'coat' + k, front: 'coat' + k, back: 'coatb' + k, left: 'coatb' + k, right: 'coat' + k });
+    box(o, [x, 1.56 * s, z], [0.24 * s, 0.26 * s, 0.24 * s], { top: 'hair', front: 'skin', back: 'hair', left: 'skin', right: 'skin' });
+    if (k === 1) box(o, [x + 0.34, 1.6, z], [0.1, 0.5, 0.1], { front: 'coat1', left: 'coat1', right: 'coat1' });       // waves
+  });
+  return o;
+}
+
+/** Start and finish arches over the road (span along x), banner on both sides. */
+function rlArch(name, finish) {
+  const o = new Obj(name).material('post', [0.3, 0.3, 0.32]).material('post2', [0.22, 0.22, 0.24]).material('b1', finish ? [0.08, 0.08, 0.08] : [0.12, 0.34, 0.72])
+    .material('b2', finish ? [0.95, 0.95, 0.92] : [0.95, 0.82, 0.16]).material('foot', [0.5, 0.5, 0.5]);
+  for (const s of [-1, 1]) {
+    box(o, [s * 4.4, 2.6, 0], [0.3, 5.2, 0.3], { front: 'post', back: 'post2', left: 'post2', right: 'post' });
+    box(o, [s * 4.4, 0.2, 0], [0.8, 0.4, 0.8], { top: 'foot', front: 'foot', back: 'foot', left: 'foot', right: 'foot' });
+  }
+  const n = finish ? 10 : 6;
+  for (let k = 0; k < n; k++) {
+    for (let r = 0; r < (finish ? 2 : 1); r++) {
+      const m = (k + r) & 1 ? 'b1' : 'b2';
+      const h = finish ? 0.45 : 0.9, y = 5.05 - h / 2 - r * h;
+      box(o, [-4.25 + (k + 0.5) * (8.5 / n), y, 0], [8.5 / n, h, 0.08], { front: m, back: m, top: r === 0 ? 'post' : null, bottom: null });
+    }
+  }
+  return o;
+}
+
+/** Boards: split time (yellow with a clock) and stop (red); readable from both sides. */
+function rlBoard(name, stop) {
+  const o = new Obj(name).material('post', [0.3, 0.3, 0.32]).material('face', stop ? [0.8, 0.1, 0.08] : [0.96, 0.8, 0.12]).material('mark', stop ? [0.96, 0.96, 0.94] : [0.08, 0.08, 0.08]);
+  box(o, [0, 1.0, 0], [0.1, 2.0, 0.1], { front: 'post', back: 'post', left: 'post', right: 'post' });
+  box(o, [0, 2.3, 0], [1.2, 1.2, 0.06], { top: 'post', front: 'face', back: 'face', left: 'post', right: 'post' });
+  if (stop) box(o, [0, 2.3, 0], [0.9, 0.22, 0.08], { front: 'mark', back: 'mark' });
+  else {
+    box(o, [0, 2.3, 0], [0.62, 0.62, 0.07], { front: 'mark', back: 'mark' });
+    box(o, [0, 2.3, 0], [0.48, 0.48, 0.08], { front: 'face', back: 'face' });
+    box(o, [0, 2.4, 0], [0.05, 0.22, 0.09], { front: 'mark', back: 'mark' });
+    box(o, [0.07, 2.3, 0], [0.18, 0.05, 0.09], { front: 'mark', back: 'mark' });
+  }
+  return o;
+}
+
+/** Wooden fence, 8 m along z. */
+function rlFence() {
+  const o = new Obj('zaun').material('w1', [0.5, 0.38, 0.24]).material('w2', [0.38, 0.28, 0.18]);
+  for (const z of [-4, 0]) box(o, [0, 0.55, z], [0.12, 1.1, 0.12], { top: 'w1', front: 'w1', back: 'w2', left: 'w2', right: 'w1' });
+  for (const y of [0.45, 0.9]) box(o, [0, y, -2], [0.06, 0.1, 4.0], { top: 'w1', left: 'w2', right: 'w1' });
+  return o;
+}
+
 // ------------------------------------------------------------------------------------------
 
 const MODELS = {
@@ -5217,6 +5467,32 @@ const MODELS = {
   gluecksschwein: frLuckyPig,
   flasche: frBottle,
   splitter: frSplinter,
+  // HOEHENRAUSCH (rally): cars, wheel, trees (with far versions), roadside
+  falke: () => rlCar('falke', RL_FALKE),
+  bison: () => rlCar('bison', RL_BISON),
+  rad: rlWheel,
+  fichte: () => rlSpruce('fichte', false, false),
+  fichte_fern: () => rlSpruce('fichte_fern', false, true),
+  schneefichte: () => rlSpruce('schneefichte', true, false),
+  schneefichte_fern: () => rlSpruce('schneefichte_fern', true, true),
+  birke: () => rlLeafTree('birke', true, false),
+  birke_fern: () => rlLeafTree('birke_fern', true, true),
+  buche: () => rlLeafTree('buche', false, false),
+  buche_fern: () => rlLeafTree('buche_fern', false, true),
+  fels: rlRock,
+  leitpfosten: rlPost,
+  schneestange: rlSnowPole,
+  heu: rlHay,
+  scheune: rlBarn,
+  huette: rlHut,
+  kapelle: rlChapel,
+  mast: rlMast,
+  zuschauer: rlCrowd,
+  startbogen: () => rlArch('startbogen', false),
+  zielbogen: () => rlArch('zielbogen', true),
+  splittafel: () => rlBoard('splittafel', false),
+  stopptafel: () => rlBoard('stopptafel', true),
+  zaun: rlFence,
 };
 
 const outDir = process.argv[2];

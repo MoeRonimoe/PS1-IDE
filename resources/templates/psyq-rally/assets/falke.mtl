@@ -1,0 +1,39 @@
+# falke materials
+newmtl paint
+Kd 0.930 0.930 0.900
+
+newmtl paint2
+Kd 0.744 0.744 0.720
+
+newmtl stripe
+Kd 0.120 0.300 0.780
+
+newmtl stripe2
+Kd 0.860 0.120 0.100
+
+newmtl glass
+Kd 0.100 0.130 0.180
+
+newmtl glass2
+Kd 0.200 0.260 0.320
+
+newmtl dark
+Kd 0.070 0.070 0.080
+
+newmtl light
+Kd 1.000 0.960 0.780
+
+newmtl lamp
+Kd 1.000 0.840 0.280
+
+newmtl rear
+Kd 0.780 0.070 0.050
+
+newmtl plate
+Kd 0.950 0.950 0.900
+
+newmtl num
+Kd 0.080 0.080 0.080
+
+newmtl flap
+Kd 0.860 0.120 0.100

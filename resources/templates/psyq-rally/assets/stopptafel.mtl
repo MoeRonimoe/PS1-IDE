@@ -1,0 +1,9 @@
+# stopptafel materials
+newmtl post
+Kd 0.300 0.300 0.320
+
+newmtl face
+Kd 0.800 0.100 0.080
+
+newmtl mark
+Kd 0.960 0.960 0.940

@@ -59,6 +59,15 @@
 /* Winkel von (x, y) wie ratan2 aus libgte: 4096 = 360 Grad, Ergebnis -2048..2048 */
 int ratan2(int y, int x);
 
+/* CompMatrixLV und ApplyMatrixLV von PSn00bSDK laden den 32-Bit-Vektor direkt in die
+   16-Bit-Register der GTE: ab 32768 Einheiten (327 m bei 1 cm je Einheit) laeuft die
+   Verschiebung ueber, und das Ergebnis von ApplyMatrixLV ist auf 16 Bit begrenzt. PSYQ rechnet
+   mit 32 Bit; diese Fassungen aus sdk.c auch. */
+MATRIX *ps1_comp_matrix_lv(const MATRIX *a, const MATRIX *b, MATRIX *c);
+VECTOR *ps1_apply_matrix_lv(const MATRIX *m, const VECTOR *v, VECTOR *out);
+#define CompMatrixLV(a, b, c)    ps1_comp_matrix_lv(a, b, c)
+#define ApplyMatrixLV(m, v, o)   ps1_apply_matrix_lv(m, v, o)
+
 #else
 
 #include <libgte.h>

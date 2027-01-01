@@ -1,0 +1,12 @@
+# rad materials
+newmtl tyre
+Kd 0.090 0.090 0.100
+
+newmtl tyre2
+Kd 0.140 0.130 0.120
+
+newmtl rim
+Kd 0.780 0.780 0.740
+
+newmtl rim2
+Kd 0.360 0.360 0.360

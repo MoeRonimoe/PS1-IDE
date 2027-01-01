@@ -1,0 +1,33 @@
+# zuschauer materials
+newmtl skin
+Kd 0.860 0.660 0.520
+
+newmtl pants
+Kd 0.180 0.200 0.280
+
+newmtl hair
+Kd 0.240 0.160 0.100
+
+newmtl coat0
+Kd 0.800 0.180 0.120
+
+newmtl coatb0
+Kd 0.600 0.135 0.090
+
+newmtl coat1
+Kd 0.200 0.420 0.700
+
+newmtl coatb1
+Kd 0.150 0.315 0.525
+
+newmtl coat2
+Kd 0.840 0.700 0.200
+
+newmtl coatb2
+Kd 0.630 0.525 0.150
+
+newmtl coat3
+Kd 0.260 0.500 0.300
+
+newmtl coatb3
+Kd 0.195 0.375 0.225

@@ -1,0 +1,19 @@
+{
+  "name": "Rallye (3D)",
+  "description": "HOEHENRAUSCH: Rallye Wolfsgrat, Oktober 1985. Vera Kessler fährt, Tobias Brandl liest den Aufschrieb vor: drei Wertungsprüfungen gegen die Uhr, jede auf einer anderen Höhe – Schotter über Kuppen, Sprünge und eine Furt durch Wiesen und Wälder am Hollerbach, Asphalt in fünf Kehren den Wolfsgrat hinauf mit Felswänden, Abgründen und Leitplanken, Schnee und Eis über das Hochkar und hinab ins Tal, bei Schneefall. Fahrphysik mit vier Rädern: Federn, Dämpfer und Stabilisatoren, Nicken und Wanken und damit Lastwechsel, Reifen mit Schräglauf und Haftgrenze je Untergrund, Kreis der Kräfte, Handbremse, Flugphase und Landung, Motor mit Drehmomentkurve und fünf Gängen (Automatik oder Hand), abschaltbare Fahrhilfen gegen Durchdrehen und Blockieren. Zwei Autos: FALKE mit Heckantrieb, BISON mit Allrad. Der Beifahrer sagt jede Kurve rechtzeitig nach dem Tempo an (L3 lang, R5 zieht zu, Kuppe, Sprung, Achtung). Die Prüfungen sind geprüfte Aufschriebe in Text (tools/gen-assets/rally-stages.js) und bestehen aus Abschnitten alle 4 m mit Querprofil; daraus entstehen beim Laden Fahrbahn, Bankett, Wiesen, Felswände und Abgründe in Kacheln mit Texturatlas und eingebackenem Sonnenlicht, und dieselben Daten liefern der Physik Höhe und Neigung unter jedem Rad. Verfolgerkamera nah, weit oder auf der Motorhaube, Panorama-Himmel mit Bergen, Staub, Schneestaub, Wasser und Funken. Zwischenzeiten, Höhenprofil, Strafzeit fürs Zurücksetzen; Rallye gegen sieben Konkurrenten mit Gesamtwertung oder einzelne Prüfungen, Bestzeiten auf der Memory Card. Musik und Sounds sind dabei, der Motor klingt nach Drehzahl. Nutzt ps1lib (Grafik, Controller, 3D, Panorama, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 27,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "pano",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

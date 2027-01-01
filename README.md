@@ -22,6 +22,7 @@ Hack'n'Slash (Action in der dritten Person durch eine Hafenstadt im Nebel, Helle
 Dungeon Crawler (drei Sohlen einer Silbergrube im Jahr 1897 Feld für Feld in der Ego-Perspektive, drei Bergleute mit eigenen Werkzeugen, verschollene Kumpel retten, Rast im Förderkorb mit Memory Card),
 Schleichspiel (Park, Villa und Galerie im Jahr 1928 schräg von oben, Wachen mit Sichtkegeln und Runden, Licht und Schatten, Geräusche, Verstecke, Dietrich und Tresor),
 Beat'em up (Hafen, Markthalle und Jahrmarkt im Jahr 1986 von vorn, allein oder zu zweit, Schlagketten, Griffe und Würfe, drei Endgegner, Kisten mit Essen),
+Rallye (drei Wertungsprüfungen auf Schotter, Asphalt und Schnee zwischen 420 und 1314 m Höhe, Fahrphysik mit Federn, Wanken und Reifen je Untergrund, Sprünge, Beifahrer mit Aufschrieb, Gesamtwertung gegen sieben Konkurrenten),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -528,6 +529,42 @@ Darauf bauen auf:
 Die Zusätze melden sich mit `br_addon()` an. Es gibt Haken für Start, Dinge, Schritt, Zeichnen, HUD,
 Spieler, Tasten, Treffer, Besiegt, Erscheinen und Zonen; eigene Zustände für Kämpfer beginnen bei
 `BRS_USER`. `brEvents` sagt, was im Bild passiert ist, etwa für Klänge.
+
+## Rallye: Prüfungen, Aufschrieb und Fahrphysik
+
+Die Vorlage „Rallye (3D)“ (HOEHENRAUSCH) hat drei Wertungsprüfungen: Hollerbach (Schotter, 420–508 m),
+Wolfsgrat (Asphalt mit fünf Kehren, 610–752 m) und Hochkar (Schnee und Eis, 1200–1314 m). Jede steht in
+`tools/gen-assets/rally-stages.js` als Aufschrieb, so wie ihn ein Beifahrer liest: `80` (80 m gerade),
+`L3`, `R5:40` (Kurve mit Grad 1 eng bis 6 schnell, wahlweise mit Winkel), `LK` (Kehre), `L3+` (zieht
+zu), `kuppe`, `sprung:2.4`, `senke`, `furt`, `-6%`, dazu Untergrund (`kies`, `asphalt`, `schnee`, `eis`),
+Leitplanken (`planke:R`), was neben der Straße liegt (`L:wald`, `R:abgrund`, `B:wiese`) und Objekte wie
+`zuschauer:L` oder `scheune:R:16`. Das Skript macht daraus
+Abschnitte alle 4 m mit Lage, Höhe, Querneigung und einem Querprofil aus elf Punkten (vier links, Rand,
+Mitte, Rand, vier rechts), setzt Bäume, Felsen, Pfosten, Heuballen, Zuschauer, Start, Zwischenzeiten und
+Ziel und schreibt alles nach `src/stages.h`, zusammen mit den Ansagen, dem Höhenprofil und einer
+Referenzzeit. Es prüft auch, dass die Straße sich nirgends selbst zu nahe kommt, Steigungen und
+Querneigung im Rahmen bleiben, Sprünge landen können und keine Objekte auf der Fahrbahn stehen.
+
+Beim Laden baut das Spiel aus den Abschnitten das Gelände in Kacheln von acht Abschnitten
+(`chunk_build`): Fahrbahn, Bankett, Wiese, Wald, Fels, Geröll und Schnee mit einem Texturatlas, das
+Sonnenlicht steckt in den Eckfarben. Für die Ferne gibt es eine grobe Fassung mit einem Viertel der
+Flächen (`chunk_build_far`), Kacheln hinter dem Nebel fallen weg. Dieselben Daten liefern der Physik den
+Boden: `ground()` gibt unter jedem Punkt Höhe, Gefälle und Untergrund.
+
+Die Physik (`car_step`, 120 Schritte je Sekunde) rechnet vier Räder mit Federn, Dämpfern und
+Stabilisatoren. So nickt und wankt der Wagen, und die Last wandert zwischen den Rädern. Jeder Reifen hat
+eine Haftgrenze aus Reibwert und Last (`tileGrip`), eine Kurve für den Schräglauf (`tilePeak`,
+`tileSlide`) und teilt sich die Haftung längs und quer (Kreis der Kräfte). Dazu kommen Motor mit
+Drehmomentkurve und fünf Gängen, Handbremse, Luftwiderstand, Wasser in der Furt, Flug und Landung. Die
+Autos stehen in `carSpecs`: FALKE mit Heckantrieb, BISON mit Allrad. Die Fahrhilfen (abschaltbar) nehmen
+Gas weg, wenn die Räder durchdrehen, und bremsen nicht bis zum Blockieren. Aufprall an Felsen,
+Leitplanken, Bäumen und Häusern (`collide_terrain`, `collide_objects`), Pfosten und Stangen fallen um.
+
+Der Beifahrer (`notes_update`, `draw_notes`) sagt jede Stelle so früh an, wie es das Tempo verlangt,
+mit Pfeil, Grad (1 eng bis 6 schnell, Kehre), Zusätzen wie LANG oder ZIEHT ZU und der nächsten Stelle
+dahinter. Modelle kommen aus `tools/gen-assets/models.js` (`falke`, `bison`, `rad`, `fichte`,
+`zuschauer`, `zielbogen` …), Atlas, Himmel, Anzeigen und Logo aus `tools/gen-assets/rally-art.js`, Musik,
+Motor und Geräusche aus `tools/gen-assets/rally-sound.js`.
 
 ## Debuggen
 

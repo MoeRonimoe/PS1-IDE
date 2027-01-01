@@ -376,6 +376,33 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   und die Hilfe zu ps1lib. Der Code der Vorlagen mit seinen Kommentaren bleibt Deutsch. Die Umgebungsvariable
   `PS1IDE_LANG` wählt die Sprache für einen einzelnen Start. `node tools/i18n.js` prüft die Kataloge in
   `resources/i18n` und zeigt, was für eine neue Sprache fehlt.
+- Neue Vorlage **Rallye (3D)** „Hoehenrausch“: Rallye Wolfsgrat, Oktober 1985. Vera Kessler fährt,
+  Tobias Brandl liest den Aufschrieb.
+  - Prüfungen: drei Wertungsprüfungen gegen die Uhr, jede auf einer anderen Höhe. Schotter über Kuppen,
+    Sprünge und durch eine Furt am Hollerbach (420–508 m), Asphalt in fünf Kehren den Wolfsgrat hinauf
+    zwischen Felswand, Abgrund und Leitplanken (610–752 m), Schnee und Eis über das Hochkar bei Schneefall
+    (1200–1314 m).
+  - Fahrphysik: vier Räder mit Federn, Dämpfern und Stabilisatoren, Nicken, Wanken und Lastwechsel, Reifen
+    mit Schräglauf und Haftgrenze je Untergrund, Kreis der Kräfte, Handbremse, Flug und Landung, Motor mit
+    Drehmomentkurve und fünf Gängen (Automatik oder Hand). Fahrhilfen gegen Durchdrehen und Blockieren
+    lassen sich abschalten. FALKE hat Heckantrieb, BISON Allrad.
+  - Beifahrer: Er sagt jede Kurve so früh an, wie es das Tempo verlangt, mit Grad, Kehre, LANG, ZIEHT ZU,
+    Kuppe, Sprung und ACHTUNG, und zeigt die nächste Stelle dahinter.
+  - Strecken: Die Prüfungen sind Aufschriebe in Text (`tools/gen-assets/rally-stages.js`), das Skript
+    prüft sie auch. Daraus entstehen Abschnitte alle 4 m mit Querprofil, beim Laden Fahrbahn, Bankett,
+    Wiesen, Felswände und Abgründe in Kacheln mit Texturatlas und eingebackenem Sonnenlicht, in der Ferne
+    gröber. Dieselben Daten liefern der Physik Höhe und Neigung unter jedem Rad.
+  - Außerdem: Verfolgerkamera nah, weit oder auf der Motorhaube, Panorama-Himmel mit Bergen, Staub,
+    Schneestaub, Wasser und Funken, Zuschauer, die zurückspringen. Zwischenzeiten, Höhenprofil, Strafzeit
+    fürs Zurücksetzen, Rallye gegen sieben Konkurrenten mit Gesamtwertung oder einzelne Prüfungen,
+    Bestzeiten auf der Memory Card. Neue Musik, der Motor klingt nach Drehzahl.
+
+  Mit PSYQ oder PSn00bSDK (mit PSYQ gemessen: 30 Bilder pro Sekunde in allen drei Prüfungen).
+- ps1lib mit PSn00bSDK: 3D-Welten dürfen jetzt größer als ±32767 Einheiten sein. `CompMatrixLV` und
+  `ApplyMatrixLV` von PSn00bSDK laden den 32-Bit-Vektor in 16-Bit-Register der GTE, ab 327 m (bei 1 cm je
+  Einheit) liefen die Verschiebungen über und Meshes verschwanden oder lagen falsch. ps1lib ersetzt beide
+  durch Fassungen, die wie PSYQ mit 32 Bit rechnen (`sdk.c`). „ps1lib aktualisieren“ bringt das in
+  bestehende Projekte.
 
 
 
