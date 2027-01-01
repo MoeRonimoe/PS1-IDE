@@ -768,5 +768,40 @@
     "label": "Sauvegarder et charger la partie",
     "description": "Une structure de sauvegarde avec load_game()/save_game() pour la carte mémoire du port 1. Ajoute le module ps1lib/card. Icône : asset TIM de 16x16 pixels en 4 bits, p. ex. (u_long *)ASSET_ICON.",
     "category": "Carte mémoire"
+  },
+  "rl-base": {
+    "label": "Rallye : spéciale tirée des notes, terrain et physique de conduite",
+    "description": "Base d'un jeu de rallye en 3D, entièrement sans fichiers graphiques. Une spéciale est un jeu de notes en texte, tel qu'un copilote les écrit (RlStage.notes) : « 80 » est une ligne droite de 80 m, « L3 » et « R5:40 » sont des virages de niveau 1 (très serré) à 6 (presque droit), avec en option l'angle en degrés, « LK » et « RK » sont des épingles, « L3+ » se referme, « L3- » s'ouvre. S'y ajoutent l'altitude de départ (« h780 »), les pentes (« +8% », « 0% »), bosses, creux, sauts (« sprung:1.5 » avec l'arête en m), ondulations, le revêtement (asphalt, kies = gravier, schnee = neige, eis = glace), ce qui borde la route (L:wald forêt, R:abgrund ravin, B:wiese prairie, plus hang talus, wand paroi rocheuse et wall congère), les glissières (« planke:R », « planke:- ») ainsi que le départ et l'arrivée (start, ziel). Au chargement, on en tire des sections tous les 4 m avec dévers et profil en travers, puis un terrain en tuiles avec la lumière du soleil précalculée, plus grossier au loin, avec arbres, glissières, balises (orange en hiver) et banderoles au départ et à l'arrivée. Deux spéciales sont fournies : WP 1 Kammweg sur gravier et WP 2 Hochalm avec neige, glace, paroi rocheuse, ravin et deux épingles à 1200 m. La physique calcule quatre roues, ressorts, amortisseurs et barres antiroulis, tangage et roulis, des pneus avec angle de dérive et limite d'adhérence selon le sol, le frein à main, le vol et l'atterrissage, et un moteur avec courbe de couple et cinq rapports ; les aides à la conduite (antipatinage et ABS) se désactivent dans la pause. Deux voitures faites de blocs : FALKE à propulsion et BISON à transmission intégrale. La croix directionnelle dirige, X accélère, carré freine (recule à l'arrêt), rond tire le frein à main, triangle change de caméra (proche, lointaine, capot), SELECT replace la voiture (+5 s), START met en pause. En plus : écran titre avec choix de la spéciale et de la voiture, compte à rebours, chrono, progression, altitude, compteur avec rapport et tableau d'arrivée avec meilleur temps. Tout est dessiné autour de la caméra, ainsi rien ne disparaît même sur des spéciales de plus de 327 m. Les autres snippets de rallye s'enregistrent avec rl_addon() (crochets pour le départ, les mots inconnus dans les notes, la construction, les commandes, le pas, le dessin, le HUD, l'arrivée et le replacement) ; rlEvents signale chaque événement pour les sons, rlCar.rpm et rlCar.throttle conviennent au bruit du moteur.",
+    "category": "Rallye (3D)"
+  },
+  "rl-notes": {
+    "label": "Rallye : copilote avec notes",
+    "description": "Copilote pour ps1rally. Il annonce chaque virage, bosse et saut des notes, à temps selon la vitesse (un peu plus de 3 s avant, au moins 60 m) : en haut de l'écran avec une flèche qui suit l'arc du virage (l'épingle en épingle, bosse et saut en bosse), la direction et le niveau (« LINKS 3 » = gauche 3, « KEHRE RECHTS » = épingle droite), des précisions comme « ZIEHT ZU » (se referme), « OEFFNET » (s'ouvre) et « LANG » (long) et la distance, qui décompte jusqu'au virage. Si l'annonce suivante vient juste après, elle s'affiche avec « > » (« > R4 ») ; avant l'arrivée vient « ZIEL » (arrivée). RLE_NOTE signale chaque annonce, rlnCall est alors son numéro dans rlMark – on peut ainsi jouer des enregistrements vocaux adaptés.",
+    "category": "Rallye (3D)"
+  },
+  "rl-fx": {
+    "label": "Rallye : poussière, neige, mottes et étincelles",
+    "description": "Poussière, neige, mottes de terre, fumée de pneus et étincelles pour ps1rally. Les roues soulèvent ce qui se trouve sous elles : de la poussière de la couleur du sol sur le gravier et l'accotement, de la neige sur la neige et la glace, des mottes sur l'herbe et la terre, davantage à vitesse élevée et quand les roues glissent ou patinent (les roues avant seulement en glissade). Sur l'asphalte, les pneus arrière qui glissent fument ; contre les glissières et la roche jaillissent des étincelles. Le tout sans texture : des nuages doux de quatre triangles au cœur clair, ajoutés à l'image et qui s'estompent donc d'eux-mêmes, mottes et étincelles en petits quadrilatères. Au plus 64 particules à la fois (RLX_MAX) ; rlx_add() en place d'autres.",
+    "category": "Rallye (3D)"
+  },
+  "rl-ghost": {
+    "label": "Rallye : voiture fantôme et temps intermédiaires",
+    "description": "Voiture fantôme et temps intermédiaires pour ps1rally. Chaque course est enregistrée toutes les 0,1 s (section, position et rotation, 12 octets par échantillon, jusqu'à 4 minutes). La meilleure course sur cette spéciale avec cette voiture roule ensuite en fantôme semi-transparent, interpolé en douceur entre les échantillons. Après un et deux tiers du parcours, l'écart avec la meilleure course s'affiche (« -1.23 » plus rapide, « +0.40 » plus lent), à l'arrivée sur le tableau. Changer de spéciale ou de voiture recommence avec un nouveau fantôme. rlgShow = 0 le masque ; RLE_SPLIT signale les temps intermédiaires (rlgSplit).",
+    "category": "Rallye (3D)"
+  },
+  "rl-gears": {
+    "label": "Rallye : compte-tours, boîte manuelle et départ",
+    "description": "Compte-tours, boîte manuelle et départ pour ps1rally. À gauche du compteur, un cadran rond affiche le régime, au-dessus s'allume un témoin de passage : vert dès 6300 tr/min, jaune dès 6900, et il clignote en rouge au rupteur. R1 ou L1 passe de la boîte automatique à la boîte manuelle (R1 monte, L1 descend), L2 revient en automatique. Pendant le compte à rebours, X tient le régime et une barre l'affiche avec la fenêtre verte du départ parfait : qui est entre 4500 et 6000 tr/min au « LOS! » (partez) gagne un bon 6 km/h d'avance, au-dessus de 6800 les roues patinent, sous 2500 le moteur cale et ne redémarre qu'après un instant. RLE_LAUNCH signale le départ, rlmLaunch dit comment il s'est passé (0 calé, 1 normal, 2 départ parfait, 3 patinage) ; pendant le compte à rebours, rlCar.rpm suit l'accélérateur, pour le bruit du moteur.",
+    "category": "Rallye (3D)"
+  },
+  "rl-map": {
+    "label": "Rallye : carte et profil d'altitude",
+    "description": "Carte et profil d'altitude pour ps1rally. En haut à droite, toute la spéciale vue d'en haut (nord en haut) avec un départ vert, une arrivée en damier et une flèche jaune pour la voiture ; la partie déjà parcourue est jaune. En bas à gauche, le profil d'altitude du départ à l'arrivée avec un point là où se trouve la voiture. Les deux sont convertis une fois en points d'écran après la construction du parcours (48 points par ligne), puis simplement tracés en lignes. R2 les masque et les affiche (rlpShow) ; RLP_X, RLP_Y et RLP_S règlent la position et la taille de la carte, RLP_PX, RLP_PY, RLP_PW et RLP_PH celles du profil.",
+    "category": "Rallye (3D)"
+  },
+  "rl-crowd": {
+    "label": "Rallye : spectateurs le long du parcours",
+    "description": "Spectateurs pour ps1rally. Des groupes de personnages en blocs aux vestes colorées se placent d'eux-mêmes au départ, à l'arrivée, après chaque saut et à l'intérieur des épingles, à 4 à 8 m de la route ; les mots zuschauer:L, zuschauer:R et zuschauer:B (zuschauer = spectateurs) dans les notes en ajoutent d'autres. Quand la voiture arrive, ils se tournent vers elle et lèvent les bras en l'acclamant ; si elle fonce sur eux, ils sautent de côté, perpendiculairement à sa trajectoire. Aucun ne se tient contre une paroi rocheuse ou au bord d'un ravin, mais sur les congères, si. Au-delà de 35 m, chaque personnage ne dessine que ses faces avant, au-delà de 70 m plus rien. RLE_CHEER signale quand la voiture passe devant un groupe (pour les acclamations).",
+    "category": "Rallye (3D)"
   }
 }

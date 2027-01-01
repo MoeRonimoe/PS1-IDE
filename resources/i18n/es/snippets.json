@@ -768,5 +768,40 @@
     "label": "Guardar y cargar la partida",
     "description": "Una estructura de partida guardada con load_game()/save_game() para la Memory Card de la ranura 1. Añade el módulo ps1lib/card. Icono: asset TIM de 16x16 píxeles y 4 bits, p. ej. (u_long *)ASSET_ICON.",
     "category": "Memory Card"
+  },
+  "rl-base": {
+    "label": "Rally: tramo desde las notas, terreno y física de conducción",
+    "description": "Base para un juego de rally en 3D, sin ningún archivo gráfico. Un tramo cronometrado son unas notas en texto, tal como las escribe un copiloto (RlStage.notes): «80» es una recta de 80 m, «L3» y «R5:40» son curvas de grado 1 (muy cerrada) a 6 (casi recta), opcionalmente con el ángulo en grados, «LK» y «RK» son horquillas, «L3+» se cierra, «L3-» se abre. Además están la altitud inicial («h780»), las pendientes («+8%», «0%»), cambios de rasante, hondonadas, saltos («sprung:1.5» con el borde en m), ondulaciones, el firme (asphalt, kies = grava, schnee = nieve, eis = hielo), lo que hay junto a la carretera (L:wald bosque, R:abgrund precipicio, B:wiese prado, y también hang ladera, wand pared de roca y wall muro de nieve), los guardarraíles («planke:R», «planke:-») y la salida y la meta (start, ziel). Al cargar se generan secciones cada 4 m con peralte y perfil transversal, y a partir de ellas terreno en bloques con luz solar precalculada, más tosco a lo lejos, con árboles, guardarraíles, balizas (naranjas en invierno) y pancartas sobre la salida y la meta. Incluye dos tramos: WP 1 Kammweg sobre grava y WP 2 Hochalm con nieve, hielo, pared de roca, precipicio y dos horquillas a 1200 m. La física calcula cuatro ruedas, muelles, amortiguadores y barras estabilizadoras, cabeceo y balanceo, neumáticos con ángulo de deriva y límite de adherencia según el suelo, freno de mano, vuelo y aterrizaje, y un motor con curva de par y cinco marchas; las ayudas a la conducción (control de tracción y ABS) se pueden desactivar en la pausa. Dos coches hechos de bloques: FALKE con propulsión trasera y BISON con tracción total. La cruceta dirige, X acelera, cuadrado frena (marcha atrás si está parado), círculo tira del freno de mano, triángulo cambia la cámara (cerca, lejos, capó), SELECT recoloca el coche (+5 s), START pausa. Además, pantalla de título para elegir tramo y coche, cuenta atrás, reloj, progreso, altitud sobre el nivel del mar, velocímetro con marcha y panel de meta con el mejor tiempo. Todo se dibuja alrededor de la cámara, así que nada desaparece ni siquiera en tramos de más de 327 m. Los demás snippets de rally se registran con rl_addon() (ganchos para la salida, palabras desconocidas en las notas, construcción, controles, paso, dibujo, HUD, meta y recolocación); rlEvents informa de cada evento para los sonidos, y rlCar.rpm y rlCar.throttle sirven para el sonido del motor.",
+    "category": "Rally (3D)"
+  },
+  "rl-notes": {
+    "label": "Rally: copiloto con notas",
+    "description": "Copiloto para ps1rally. Canta cada curva, rasante y salto de las notas a tiempo según la velocidad (algo más de 3 s antes, al menos 60 m): arriba en la pantalla, con una flecha en el arco de la curva (la horquilla como horquilla, rasante y salto como joroba), dirección y grado («LINKS 3» = izquierda 3, «KEHRE RECHTS» = horquilla derecha), añadidos como «ZIEHT ZU» (se cierra), «OEFFNET» (se abre) y «LANG» (larga) y la distancia, que cuenta hacia atrás hasta la curva. Si la siguiente nota viene justo después, aparece con «>» («> R4»); antes de la meta sale «ZIEL» (meta). RLE_NOTE informa de cada nota, y rlnCall es entonces su número en rlMark; así se pueden reproducir grabaciones de voz adecuadas.",
+    "category": "Rally (3D)"
+  },
+  "rl-fx": {
+    "label": "Rally: polvo, nieve, terrones y chispas",
+    "description": "Polvo, nieve, terrones, humo de neumáticos y chispas para ps1rally. Las ruedas levantan lo que hay bajo ellas: polvo del color del suelo sobre grava y arcén, nieve sobre nieve y hielo, terrones sobre hierba y tierra, más con velocidad y cuando las ruedas deslizan o patinan (las delanteras solo al deslizar). Sobre asfalto humean los neumáticos traseros que deslizan; en guardarraíles y roca saltan chispas. Todo sin texturas: nubes suaves de cuatro triángulos con núcleo claro que se suman a la imagen y así se desvanecen solas, y terrones y chispas como pequeños cuadriláteros. Como máximo 64 partículas a la vez (RLX_MAX); rlx_add() coloca las tuyas.",
+    "category": "Rally (3D)"
+  },
+  "rl-ghost": {
+    "label": "Rally: coche fantasma y tiempos parciales",
+    "description": "Coche fantasma y tiempos parciales para ps1rally. Cada pasada se graba cada 0,1 s (sección, posición y giro, 12 bytes por muestra, hasta 4 minutos). La mejor pasada en este tramo con este coche corre después como fantasma semitransparente, interpolado suavemente entre las muestras. Tras un tercio y dos tercios del recorrido aparece en pantalla la diferencia con la mejor pasada («-1.23» más rápido, «+0.40» más lento), y en la meta, en el panel. Cambiar de tramo o de coche empieza con un fantasma nuevo. rlgShow = 0 lo oculta; RLE_SPLIT informa de los tiempos parciales (rlgSplit).",
+    "category": "Rally (3D)"
+  },
+  "rl-gears": {
+    "label": "Rally: cuentarrevoluciones, cambio manual y salida",
+    "description": "Cuentarrevoluciones, cambio manual y salida para ps1rally. A la izquierda del velocímetro, un indicador redondo muestra las revoluciones y encima se enciende una luz de cambio: verde desde 6300 rpm, amarilla desde 6900 y roja parpadeante en el limitador. R1 o L1 pasa del cambio automático al manual (R1 sube, L1 baja), L2 vuelve al automático. En la cuenta atrás, X mantiene las revoluciones y una barra las muestra con la ventana verde de la salida perfecta: quien esté entre 4500 y 6000 rpm al «LOS!» (¡ya!) gana unos buenos 6 km/h de ventaja, por encima de 6800 las ruedas patinan y por debajo de 2500 el motor se cala y tarda un momento en volver a arrancar. RLE_LAUNCH informa de la salida, rlmLaunch dice cómo fue (0 calado, 1 normal, 2 salida perfecta, 3 patinando); en la cuenta atrás, rlCar.rpm sigue al acelerador, para el sonido del motor.",
+    "category": "Rally (3D)"
+  },
+  "rl-map": {
+    "label": "Rally: mapa y perfil de altitud",
+    "description": "Mapa y perfil de altitud para ps1rally. Arriba a la derecha aparece todo el tramo visto desde arriba (norte arriba) con la salida en verde, la meta a cuadros y una flecha amarilla para el coche; la parte ya recorrida es amarilla. Abajo a la izquierda, el perfil de altitud de la salida a la meta con un punto donde está el coche en ese momento. Ambos se convierten una vez en puntos de pantalla tras construir el recorrido (48 puntos por línea) y luego solo se dibujan con líneas. R2 los muestra y los oculta (rlpShow); RLP_X, RLP_Y y RLP_S ajustan la posición y el tamaño del mapa, y RLP_PX, RLP_PY, RLP_PW y RLP_PH los del perfil.",
+    "category": "Rally (3D)"
+  },
+  "rl-crowd": {
+    "label": "Rally: espectadores junto al tramo",
+    "description": "Espectadores para ps1rally. Grupos de figuras de bloques con chaquetas de colores se colocan solos en la salida, en la meta, detrás de cada salto y en el interior de las horquillas, a entre 4 y 8 m de la carretera; las palabras zuschauer:L, zuschauer:R y zuschauer:B (zuschauer = espectadores) en las notas añaden más. Cuando llega el coche, se giran hacia él y levantan los brazos animando; si va directo hacia ellos, saltan a un lado, perpendicularmente a su marcha. No hay ninguno junto a paredes de roca ni precipicios, pero sí sobre los muros de nieve. A partir de 35 m cada figura solo dibuja sus caras delanteras, a partir de 70 m nada. RLE_CHEER informa cuando el coche pasa junto a un grupo (para los vítores).",
+    "category": "Rally (3D)"
   }
 }

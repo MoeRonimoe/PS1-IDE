@@ -768,5 +768,40 @@
     "label": "Save and load game",
     "description": "A save game struct with load_game()/save_game() for the memory card in slot 1. Adds the ps1lib/card module. Icon: TIM asset with 16x16 pixels and 4 bits, e.g. (u_long *)ASSET_ICON.",
     "category": "Memory card"
+  },
+  "rl-base": {
+    "label": "Rally: stage from pace notes, terrain and driving physics",
+    "description": "Base for a 3D rally game, entirely without graphics files. A special stage is a set of pace notes in text, the way a co-driver writes them down (RlStage.notes): “80” is an 80 m straight, “L3” and “R5:40” are curves of grade 1 (very tight) to 6 (almost straight), optionally with the angle in degrees, “LK” and “RK” are hairpins, “L3+” tightens, “L3-” opens. On top of that come the starting altitude (“h780”), gradients (“+8%”, “0%”), crests, dips, jumps (“sprung:1.5” with the edge in m), bumps, the surface (asphalt, kies = gravel, schnee = snow, eis = ice), what lies beside the road (L:wald forest, R:abgrund drop, B:wiese meadow, plus hang slope, wand rock face and wall snow bank), guard rails (“planke:R”, “planke:-”) and start and finish (start, ziel). When loading, sections every 4 m with banking and a cross profile are built from it, and from those terrain in tiles with baked-in sunlight, coarser in the distance, with trees, guard rails, marker posts (orange in winter) and banners over start and finish. Two stages are included: WP 1 Kammweg on gravel and WP 2 Hochalm with snow, ice, rock face, drop and two hairpins at 1200 m. The driving physics works with four wheels, springs, dampers and anti-roll bars, pitch and roll, tires with slip angle and grip limit per surface, handbrake, flight and landing, and an engine with a torque curve and five gears; the driving aids (traction control and ABS) can be switched off in the pause menu. Two cars made of boxes: FALKE with rear-wheel drive and BISON with all-wheel drive. The D-pad steers, X accelerates, square brakes (reverses when stopped), circle pulls the handbrake, triangle switches the camera (close, far, bonnet), SELECT resets (+5 s), START pauses. Also a title screen to choose stage and car, countdown, clock, progress, altitude above sea level, speedometer with gear and a finish board with best time. Everything is drawn around the camera, so nothing disappears even on stages longer than 327 m. The other rally snippets register with rl_addon() (hooks for start, unknown words in the pace notes, build, input, step, drawing, HUD, finish and reset); rlEvents reports every event for sounds, rlCar.rpm and rlCar.throttle are suitable for the engine sound.",
+    "category": "Rally (3D)"
+  },
+  "rl-notes": {
+    "label": "Rally: co-driver with pace notes",
+    "description": "Co-driver for ps1rally. The co-driver calls out every curve, crest and jump from the pace notes in good time depending on the speed (a good 3 s ahead, at least 60 m): at the top of the screen with an arrow along the arc of the curve (a hairpin as a hairpin, crest and jump as a hump), direction and grade (“LINKS 3” = left 3, “KEHRE RECHTS” = hairpin right), additions like “ZIEHT ZU” (tightens), “OEFFNET” (opens) and “LANG” (long) and the distance, which counts down to the curve. If the next call follows right after, it is shown with “>” (“> R4”); before the finish comes “ZIEL” (finish). RLE_NOTE reports every call, rlnCall is then its number in rlMark – so matching voice recordings can be played.",
+    "category": "Rally (3D)"
+  },
+  "rl-fx": {
+    "label": "Rally: dust, snow, clods and sparks",
+    "description": "Dust, snow, clods of earth, tire smoke and sparks for ps1rally. The wheels kick up whatever lies beneath them: dust in the color of the ground on gravel and shoulder, snow on snow and ice, clods on grass and earth, more at speed and when the wheels slide or spin (the front wheels only when sliding). On asphalt, sliding rear tires smoke; sparks fly at guard rails and rock. All without textures: soft clouds of four triangles with a bright core that are added to the image and so fade out by themselves, clods and sparks as small quads. At most 64 particles at once (RLX_MAX); rlx_add() places your own.",
+    "category": "Rally (3D)"
+  },
+  "rl-ghost": {
+    "label": "Rally: ghost car and split times",
+    "description": "Ghost car and split times for ps1rally. Every run is recorded every 0.1 s (section, position and rotation, 12 bytes per sample, up to 4 minutes). The best run on this stage with this car then drives along as a semi-transparent ghost, smoothly blended between the samples. After one and two thirds of the stage the gap to the best run appears on screen (“-1.23” faster, “+0.40” slower), at the finish on the board. Switching stage or car starts with a new ghost. rlgShow = 0 hides it; RLE_SPLIT reports the split times (rlgSplit).",
+    "category": "Rally (3D)"
+  },
+  "rl-gears": {
+    "label": "Rally: rev counter, manual gearbox and launch",
+    "description": "Rev counter, manual gearbox and launch for ps1rally. Left of the speedometer a round gauge shows the revs, above it a shift light glows: green from 6300 rpm, yellow from 6900, and it flashes red at the limiter. R1 or L1 switches from automatic to manual (R1 up, L1 down), L2 back again. During the countdown X holds the revs, and a bar shows them with the green window for the perfect start: whoever is between 4500 and 6000 rpm at “LOS!” (go) gets a good 6 km/h head start, above 6800 the wheels spin, below 2500 the engine stalls and only starts again after a moment. RLE_LAUNCH reports the start, rlmLaunch tells how it went (0 stalled, 1 normal, 2 perfect start, 3 wheelspin); during the countdown rlCar.rpm follows the throttle, for the engine sound.",
+    "category": "Rally (3D)"
+  },
+  "rl-map": {
+    "label": "Rally: map and altitude profile",
+    "description": "Map and altitude profile for ps1rally. Top right shows the whole stage from above (north up) with a green start, a checkered finish and a yellow arrow for the car; the part already driven is yellow. Bottom left shows the altitude profile from start to finish with a dot where the car is right now. Both are converted into screen points once after the stage is built (48 points per line) and then only drawn with lines. R2 toggles both (rlpShow); RLP_X, RLP_Y and RLP_S set the position and size of the map, RLP_PX, RLP_PY, RLP_PW and RLP_PH those of the profile.",
+    "category": "Rally (3D)"
+  },
+  "rl-crowd": {
+    "label": "Rally: spectators along the stage",
+    "description": "Spectators for ps1rally. Groups of blocky figures in colorful jackets stand by themselves at the start, at the finish, behind every jump and on the inside of hairpins, 4 to 8 m beside the road; the words zuschauer:L, zuschauer:R and zuschauer:B (zuschauer = spectators) in the pace notes add more. When the car comes, they turn toward it and throw their arms up cheering; if it heads straight for them, they jump aside across its direction of travel. None stand at rock faces and drops, but they do on snow banks. From 35 m each figure only draws its front sides, from 70 m nothing at all. RLE_CHEER reports when the car passes a group (for cheering).",
+    "category": "Rally (3D)"
   }
 }

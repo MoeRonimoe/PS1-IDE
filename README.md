@@ -566,6 +566,33 @@ dahinter. Modelle kommen aus `tools/gen-assets/models.js` (`falke`, `bison`, `ra
 `zuschauer`, `zielbogen` …), Atlas, Himmel, Anzeigen und Logo aus `tools/gen-assets/rally-art.js`, Musik,
 Motor und Geräusche aus `tools/gen-assets/rally-sound.js`.
 
+Für ein eigenes Rallyespiel gibt es die Snippets der Kategorie „Rallye (3D)“, ganz ohne Grafik-Dateien.
+Die Grundlage ist `ps1rally`:
+- Eine Prüfung ist ein Aufschrieb im Code (`RlStage.notes`), mit denselben Wörtern wie in der Vorlage:
+  `h780` (Höhe am Anfang), `80`, `L3`, `R5:40`, `LK`, `L3+`, `+8%`, `kuppe`, `senke`, `sprung:1.5`,
+  `wellen`, Belag, Seiten (`L:wald`, `R:abgrund`, `B:wall` …), `planke:R`, `start` und `ziel`.
+- Beim Laden entstehen daraus Abschnitte alle 4 m und das Gelände in Kacheln mit eingebackenem
+  Sonnenlicht, dazu Bäume, Leitplanken, Leitpfosten und Banner über Start und Ziel. Zwei Prüfungen sind
+  dabei: Kammweg (Schotter) und Hochalm (Schnee, Eis, Felswand, Abgrund, zwei Kehren).
+- Die Physik ist die der Vorlage: vier Räder mit Federn und Stabilisatoren, Reifen je Untergrund, Motor
+  mit fünf Gängen, Handbremse, Flug und Landung. FALKE und BISON sind aus Quadern gebaut.
+- Gezeichnet wird um die Kamera herum (`rlOrg`), so passen auch lange Prüfungen in die 16 Bit der GTE.
+
+Darauf bauen auf:
+- `ps1rallynotes`: Beifahrer, der jede Kurve, Kuppe und jeden Sprung rechtzeitig ansagt, mit Pfeil,
+  Stufe, Entfernung und der nächsten Stelle dahinter.
+- `ps1rallyfx`: Staub, Schnee, Erdbrocken, Reifenqualm und Funken, je nach Untergrund.
+- `ps1rallyghost`: Geisterauto der besten Fahrt und Zwischenzeiten mit Abstand zur Bestzeit.
+- `ps1rallygears`: Drehzahlmesser mit Schaltblitz, Handschaltung mit R1 und L1 und Start mit
+  Drehzahlfenster im Countdown (Traumstart, durchdrehende Räder oder abgewürgt).
+- `ps1rallymap`: Karte der ganzen Prüfung mit dem Wagen und das Höhenprofil.
+- `ps1rallycrowd`: Zuschauer an Start, Ziel, Sprüngen und Kehren (und wo `zuschauer:L` steht), die
+  jubeln und zur Seite springen.
+
+Die Zusätze melden sich mit `rl_addon()` an. Es gibt Haken für Start, unbekannte Wörter im Aufschrieb,
+Bau, Eingaben, Schritt, Zeichnen, HUD, Ziel und Zurücksetzen. `rlEvents` sagt, was im Bild passiert ist,
+etwa für Klänge; eigene Ereignisse beginnen bei `RLE_USER`.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

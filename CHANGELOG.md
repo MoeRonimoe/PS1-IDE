@@ -398,6 +398,21 @@ sie zusammen mit der Liste der einzelnen Änderungen.
     Bestzeiten auf der Memory Card. Neue Musik, der Motor klingt nach Drehzahl.
 
   Mit PSYQ oder PSn00bSDK (mit PSYQ gemessen: 30 Bilder pro Sekunde in allen drei Prüfungen).
+- Snippets **Rallye (3D)**: ein Rallyespiel ganz ohne Grafik-Dateien (`ps1rally`).
+  - Die Prüfung ist ein Aufschrieb in Text, mit Kurven, Kehren, Steigungen, Kuppen, Sprüngen, Belag,
+    Leitplanken und dem, was neben der Straße liegt. Daraus entstehen beim Laden Abschnitte alle 4 m und
+    Gelände in Kacheln mit eingebackenem Sonnenlicht, Bäumen, Leitpfosten und Bannern über Start und Ziel.
+  - Zwei Prüfungen: Kammweg auf Schotter und Hochalm mit Schnee, Eis, Felswand, Abgrund und zwei Kehren.
+  - Dieselbe Fahrphysik wie in der Vorlage, FALKE mit Heckantrieb und BISON mit Allrad aus Quadern.
+  - Verfolgerkamera nah, weit und auf der Motorhaube, Countdown, Uhr, Höhe, Zieltafel mit Bestzeit.
+
+  Darauf bauen auf:
+  - Beifahrer mit Pfeil, Stufe und Entfernung (`ps1rallynotes`).
+  - Staub, Schnee, Erdbrocken, Reifenqualm und Funken (`ps1rallyfx`).
+  - Geisterauto der besten Fahrt und Zwischenzeiten (`ps1rallyghost`).
+  - Drehzahlmesser mit Schaltblitz, Handschaltung und Start mit Drehzahlfenster (`ps1rallygears`).
+  - Karte der Prüfung und Höhenprofil (`ps1rallymap`).
+  - Zuschauer, die jubeln und zur Seite springen (`ps1rallycrowd`).
 - ps1lib mit PSn00bSDK: 3D-Welten dürfen jetzt größer als ±32767 Einheiten sein. `CompMatrixLV` und
   `ApplyMatrixLV` von PSn00bSDK laden den 32-Bit-Vektor in 16-Bit-Register der GTE, ab 327 m (bei 1 cm je
   Einheit) liefen die Verschiebungen über und Meshes verschwanden oder lagen falsch. ps1lib ersetzt beide
