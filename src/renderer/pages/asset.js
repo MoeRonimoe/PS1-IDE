@@ -41,6 +41,11 @@ function usageCode(a) {
   if (a.type === 'tim') return `/* Auf der CD als ${a.discName}: mit disc_load(DISC_${M}, buf, sizeof buf) laden (ps1lib disc.h), dann gfx_load_tim() */`;
   if (a.type === 'vag') return `static SoundSample ${a.id}Snd;\nsound_init();                                       /* einmal */\nsound_load_vag((u_char *)ASSET_${M}, &${a.id}Snd);  /* einmal */\nsound_play(&${a.id}Snd, 0, 0x3fff);                  /* abspielen */`;
   if (a.type === 'xa') return `static const XaTrack ${a.id}Track = XATRACK_${M};   /* ps1lib/music.h */\nmusic_init();                     /* einmal */\nmusic_play(&${a.id}Track, 1);     /* 1 = endlos wiederholen */\nmusic_update();                   /* jeden Frame */`;
+  if (a.type === 'sfont') return `#include "ps1lib/seq.h"\nstatic SeqBank ${a.id};\nsound_init();                                      /* einmal */\nseq_load_bank((const u_char *)ASSET_${M}, &${a.id});   /* Samples in den Soundspeicher */\n/* die Instrumente (Bank, Programm) stehen in assets.h bei ASSET_${M} */`;
+  if (a.type === 'midi') {
+    const bank = (a.options && a.options.bank) || (state.project.config.assets.find((x) => x.type === 'sfont') || { id: 'bank' }).id;
+    return `#include "ps1lib/seq.h"\nseq_play((const u_char *)ASSET_${M}, &${bank}, 1);   /* 1 = endlos wiederholen */\nseq_update();                                  /* jeden Frame */\n/* im Takt: if (seq_events() & SEQ_EV_BEAT) ...  Marker: seq_mark() == ASSET_${M}_MARK_... */`;
+  }
   if (a.type === 'mesh' && a.embed) {
     const tex = a.options.texture ? `\nmesh_set_texture(&${a.id}Mesh, &${a.options.texture}Tex);   /* Textur vorher mit gfx_load_tim laden */` : '';
     const draw = a.options.frames && a.options.frames !== 'none'
@@ -128,6 +133,21 @@ function render(el, id) {
       field(tr('Kanäle'), select(opts.channels, [[2, tr('Stereo')], [1, tr('Mono')]], (v) => set('options.channels', Number(v)))),
       field('XA-File', number(opts.file, (v) => set('options.file', v), { min: 0, max: 255 })),
       field('XA-Channel', number(opts.channel, (v) => set('options.channel', v), { min: 0, max: 31 }))));
+  } else if (a.type === 'sfont' && !/\.sbk$/i.test(a.source)) {
+    typeFields.push(
+      h('div', { class: 'grid4' },
+        field(tr('Abtastrate höchstens'), select(opts.rate, [[44100, tr('44100 Hz (beste Qualität)')], [32000, '32000 Hz'], [22050, tr('22050 Hz (empfohlen)')], [16000, '16000 Hz'], [11025, tr('11025 Hz (klein)')]], (v) => set('options.rate', Number(v))), tr('Niedriger = weniger Soundspeicher (512 KB gesamt).')),
+        field(tr('Instrumente'), select(opts.presets || 'used', [['used', tr('nur die aus den MIDI-Songs (empfohlen)')], ['all', tr('alle')]], (v) => set('options.presets', v))),
+        field(tr('Tasten'), select(opts.keys || 'all', [['all', tr('alle Tasten')], ['used', tr('nur gespielte Tasten')]], (v) => set('options.keys', v)), tr('Nur gespielte Tasten spart bei großen SoundFonts viel Platz.'))),
+      h('small', { class: 'muted' }, tr('Die IDE liest die MIDI-Songs des Projekts, die diese Bank benutzen, und baut nur die Instrumente ein, die darin spielen. Übernommen werden Tastenbereiche, Grundton und Stimmung, Lautstärke, Panorama, Schleifen, die Lautstärke-Hüllkurve (als ADSR des Soundchips) und Exklusiv-Gruppen; Filter, LFOs, Modulatoren und Effekte eines SoundFonts nicht. Gespielt wird mit ps1lib/seq (Snippets unter „Audio“).')),
+    );
+  } else if (a.type === 'midi' && !/\.sng$/i.test(a.source)) {
+    const banks = project.config.assets.filter((x) => x.type === 'sfont');
+    typeFields.push(
+      h('div', { class: 'grid2' },
+        field(tr('Instrumentenbank'), select(opts.bank || '', [['', tr('die erste im Projekt')], ...banks.map((b) => [b.id, b.id])], (v) => set('options.bank', v)), tr('Bestimmt, welche Instrumente die Bank für diesen Song enthält.'))),
+      h('small', { class: 'muted' }, tr('Schleife: Marker „loopStart“ und „loopEnd“ im MIDI (oder Controller 111 als Anfang), sonst wiederholt sich das ganze Stück. Andere Marker stehen in assets.h als ASSET_…_MARK_… und melden sich im Spiel mit SEQ_EV_MARK. Übernommen werden Noten, Programmwechsel, Lautstärke (7), Expression (11), Panorama (10), Sustain (64), Pitch Bend samt Bereich, Tempo und Taktart; Kanal 10 ist das Schlagzeug.')),
+    );
   } else if (a.type === 'str') {
     const preset = `${opts.width}x${opts.height}`;
     typeFields.push(
@@ -233,7 +253,7 @@ function render(el, id) {
           typeChoices.length > 1
             ? h('div', { class: 'grid2' },
               field(tr('Verwenden als'), select(a.type, typeChoices.map(([k, t]) => [k, t.label]), changeType),
-                a.type === 'vag' ? tr('Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.') : a.type === 'xa' ? tr('XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher. Die IDE verteilt die Sektoren beim Bauen passend auf der CD (Interleaving), abgespielt wird mit ps1lib/music (Snippet „Musik (XA) von CD abspielen“). Auf der CD belegt eine Sekunde Musik etwa 340 KB, unabhängig von der Qualität.') : null))
+                a.type === 'vag' ? tr('Kurze Effekte liegen im Soundspeicher (SPU). Für lange Musik „Musik → XA“ wählen.') : a.type === 'sfont' ? tr('Die Instrumente liegen im Soundspeicher (SPU), die Songs kommen als MIDI dazu und brauchen nur wenige KB.') : a.type === 'midi' ? tr('Ein Song ist nur eine Notenliste von wenigen KB; die Töne kommen aus einer SoundFont-Bank im Projekt.') : a.type === 'xa' ? tr('XA wird während des Spiels von der CD gestreamt und braucht keinen Soundspeicher. Die IDE verteilt die Sektoren beim Bauen passend auf der CD (Interleaving), abgespielt wird mit ps1lib/music (Snippet „Musik (XA) von CD abspielen“). Auf der CD belegt eine Sekunde Musik etwa 340 KB, unabhängig von der Qualität.') : null))
             : null,
           h('div', { class: 'grid2' },
             h('div', { class: 'checks' },
@@ -316,6 +336,27 @@ function render(el, id) {
       preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
       const big = (m.sectors || []).filter((s) => s.vertices > 1536);
       if (big.length) preview.append(h('div', { class: 'warn-box' }, icon('warn'), tr('Mehr als 1536 Vertices: {list}', { list: big.map((s) => s.name).join(', ') })));
+      for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
+    } else if (a.type === 'sfont' || a.type === 'midi') {
+      if (m.presets === undefined && m.lengthMs === undefined) {
+        preview.append(h('div', { class: 'muted' }, tr('Noch nicht konvertiert. Klicke auf „Jetzt konvertieren“ oder baue das Projekt.')));
+        return;
+      }
+      const rows = [];
+      if (a.type === 'sfont') {
+        rows.push([tr('Instrumente'), m.presets.map((x) => `${x.bank === 128 ? tr('Schlagzeug') : x.bank} ${x.program}${x.name ? ' ' + x.name : ''}`).join(', ') || '–']);
+        rows.push([tr('Samples'), tr('{samples} in {zones} Zonen', { samples: m.samples, zones: m.zones })]);
+        rows.push([tr('Soundspeicher'), `${formatBytes(m.spuBytes)} · ${tr('{percent} % von 512 KB', { percent: num((m.spuBytes / (512 * 1024)) * 100, 1) })}`]);
+      } else {
+        rows.push([tr('Länge'), `${num(m.lengthMs / 1000, 1)} s`]);
+        rows.push([tr('Schleife'), m.loopMarkers ? tr('{from} s bis {to} s', { from: num(m.loopStartMs / 1000, 1), to: num(m.loopEndMs / 1000, 1) }) : tr('das ganze Stück')]);
+        rows.push([tr('Tempo'), tr('{bpm} BPM, {beats} Schläge im Takt', { bpm: m.bpm, beats: m.beatsPerBar })]);
+        if (m.maxNotes) rows.push([tr('Noten gleichzeitig'), tr('bis zu {n} (Kanäle: {channels})', { n: m.maxNotes, channels: m.channels })]);
+        if ((m.instruments || []).length) rows.push([tr('Instrumente'), m.instruments.map((k) => (k.startsWith('128:') ? tr('Schlagzeug') + ' ' + k.slice(4) : k.replace(':', ' '))).join(', ')]);
+        if ((m.marks || []).length) rows.push([tr('Marker'), m.marks.join(', ')]);
+      }
+      if (m.size) rows.push([tr('Dateigröße'), formatBytes(m.size)]);
+      preview.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, v)))));
       for (const w of m.warnings || []) preview.append(h('div', { class: 'warn-box' }, icon('warn'), w));
     } else {
       const rows = [];

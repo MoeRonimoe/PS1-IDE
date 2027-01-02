@@ -142,18 +142,6 @@
       }
     },
     {
-      "id": "star",
-      "type": "vag",
-      "source": "assets/star.wav",
-      "embed": true,
-      "disc": false,
-      "discName": "STAR.VAG",
-      "options": {
-        "rate": 22050,
-        "loop": false
-      }
-    },
-    {
       "id": "hurt",
       "type": "vag",
       "source": "assets/hurt.wav",
@@ -226,30 +214,6 @@
       }
     },
     {
-      "id": "fanfare",
-      "type": "vag",
-      "source": "assets/fanfare.wav",
-      "embed": true,
-      "disc": false,
-      "discName": "FANFARE.VAG",
-      "options": {
-        "rate": 22050,
-        "loop": false
-      }
-    },
-    {
-      "id": "gameover",
-      "type": "vag",
-      "source": "assets/gameover.wav",
-      "embed": true,
-      "disc": false,
-      "discName": "GAMEOVER.VAG",
-      "options": {
-        "rate": 22050,
-        "loop": false
-      }
-    },
-    {
       "id": "menu_move",
       "type": "vag",
       "source": "assets/menu_move.wav",
@@ -274,17 +238,93 @@
       }
     },
     {
-      "id": "music",
-      "type": "xa",
-      "source": "assets/music.wav",
-      "embed": false,
-      "disc": true,
-      "discName": "MUSIC.XA",
+      "id": "band",
+      "type": "sfont",
+      "source": "assets/band.sf2",
+      "embed": true,
+      "disc": false,
+      "discName": "BAND.SBK",
       "options": {
-        "rate": 37800,
-        "channels": 1,
-        "file": 1,
-        "channel": 0
+        "rate": 22050,
+        "presets": "used",
+        "keys": "all"
+      }
+    },
+    {
+      "id": "titel",
+      "type": "midi",
+      "source": "assets/titel.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "TITEL.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "gassen",
+      "type": "midi",
+      "source": "assets/gassen.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "GASSEN.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "daecher",
+      "type": "midi",
+      "source": "assets/daecher.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "DAECHER.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "uhrturm",
+      "type": "midi",
+      "source": "assets/uhrturm.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "UHRTURM.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "geschafft",
+      "type": "midi",
+      "source": "assets/geschafft.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "GESCHAFF.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "vorbei",
+      "type": "midi",
+      "source": "assets/vorbei.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "VORBEI.SNG",
+      "options": {
+        "bank": "band"
+      }
+    },
+    {
+      "id": "ende",
+      "type": "midi",
+      "source": "assets/ende.mid",
+      "embed": true,
+      "disc": false,
+      "discName": "ENDE.SNG",
+      "options": {
+        "bank": "band"
       }
     }
   ]

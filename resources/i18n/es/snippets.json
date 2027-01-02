@@ -564,6 +564,116 @@
     "description": "El final de una bola y de una partida para ps1pin: tras cada bola perdida aparece una ventana con el bonus de esa bola (pinBonus, que llenan los demás snippets de pinball), el multiplicador y la suma, que va contando y se añade a la puntuación (X lo salta); tras un TILT no hay bonus. Luego viene la siguiente bola. Si al final la puntuación entra en la tabla de récords (cinco puestos), el jugador introduce tres letras (arriba/abajo elige, X siguiente, círculo atrás) y después se muestra la tabla. El snippet usa los ganchos ballEnd y gameOver de pin_addon(); la pantalla se ejecuta una vez por fotograma desde el cuerpo. pinBest[] se puede guardar con los snippets de Memory Card. Requiere ps1pin; colocar el código después del suyo.",
     "category": "Pinball (3D)"
   },
+  "qs-base": {
+    "label": "Rol: aldea, gente y conversaciones desde un guion",
+    "description": "Base para un juego de rol en 3D, sin ningún archivo gráfico: la aldea de Erlengrund el día antes de la fiesta de la cosecha, vista en diagonal desde arriba. El mapa es texto (QsMap, 32 × 24 casillas): hierba, prado, camino, adoquines, tablones y agua; cada rectángulo de H se convierte en una casa de entramado con tejado a dos aguas, puerta y ventanas, además de árboles de hoja caduca, abetos, arbustos, rocas, vallas, un pozo, un letrero, faroles, barriles y cajas. Al cargar, el suelo se construye en baldosas con la luz del sol y las sombras precalculadas. Alrededor crece un cinturón de bosque para que el mundo no termine en el borde del mapa. El agua brilla, las casas delante de la heroína se vuelven transparentes, L1 y R1 giran la cámara en cuartos de vuelta. La gente son modelos hechos de bloques con huesos (QsLook: piel, pelo, ropa, falda, sombrero, barba, delantal, trenza, tamaño); caminan, hablan, saludan, trabajan, se arrodillan y pasean. Lo que dicen y hacen está en un guion de líneas de texto que solo se lee en tiempo de ejecución: personajes y narrador, if/elif/else con marcadores, ask con hasta cuatro respuestas, walk, turn, pose, hide, warp, map, fade, wait, call y ende (fin). Los textos largos se ajustan y se reparten en páginas. La cruceta camina, cuadrado corre, X habla y examina, START pausa. Como ejemplo se incluye una pequeña historia con ocho personajes: Leni entrega una carta, busca aceite para el molino y harina para el pan de la fiesta. Los demás snippets de rol se registran con qs_addon() (ganchos para el mapa, caracteres desconocidos del mapa, paso, dibujo, HUD, botones, X delante de una casilla, indicación, líneas del guion y condiciones). Las líneas que nadie conoce se omiten; así el mismo guion funciona con cualquier selección de snippets. qsEvents informa de cada evento para los sonidos, qs_keep() registra datos para la partida guardada.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-items": {
+    "label": "Rol: bolsa, cofres y táleros",
+    "description": "Bolsa, cofres y táleros (Taler) para ps1quest. qsItems es el catálogo con nombre, una línea de descripción, precio y tipo (objeto, cura, importante): hierbas, manzana, poción curativa, cuerda, farol, carta, cubo, aceite, harina, pan y pelota. START abre la bolsa con táleros, cantidad y descripción; X usa un objeto, entonces se ejecuta el guion @use_ID o tu propio código mediante qiUseHook; si no, aparece «DAS HILFT HIER NICHT WEITER.» (esto no sirve aquí). Los cofres están en la leyenda (QL_CHEST, qué y cuántos; «taler» es dinero). Al abrirlos, la tapa se levanta y después quedan vacíos; si se indica un guion, se ejecuta a continuación. En el guion: give ID [n] y take ID [n] con un mensaje arriba, gold +n y gold -n, condiciones has ID [n] y gold n. En el ejemplo, la pelota de Jonas está en un cofre al otro lado del arroyo. qs_item() y qs_give() sirven para tu propio código, QSE_ITEM, QSE_CHEST y QSE_BAG para los sonidos; la bolsa y los cofres abiertos van a la partida guardada.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-shop": {
+    "label": "Rol: tienda y posada",
+    "description": "Tienda y posada para ps1quest (necesita ps1questitems). qsShops define las tiendas: un nombre y lo que se vende, como lista de objetos. En el guion, shop ID abre la tienda; el guion espera hasta que se cierre. Izquierda y derecha cambian entre comprar y vender, X compra o vende uno, O se va. Se vende a mitad de precio y nadie compra objetos importantes; la lista muestra cuántos hay ya en la bolsa, la descripción aparece abajo y, si faltan táleros, la tienda lo dice. inn N pasa la noche por N táleros: fundido a negro, «Z z z» sobre negro, vuelta a la imagen. Con ps1questfight todos quedan curados después. En el ejemplo, Lutz lleva el colmado e Ida tiene una habitación. QSE_BUY y QSE_INN informan de compras y noches en la posada.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-party": {
+    "label": "Rol: compañeros que acompañan",
+    "description": "Compañeros para ps1quest: hasta tres personas acompañan a la heroína siguiendo su rastro a cierta distancia, también a otros mapas. Cuando la heroína se detiene, mantienen la distancia entre ellos. En el guion: join NOMBRE se une, leave NOMBRE se queda aquí y pasea por allí, condiciones party NOMBRE y party (alguien acompaña). Con triángulo, la heroína habla por turnos con sus compañeros: se ejecuta el guion @NOMBRE_rat o, si no, dicen una frase. En el ejemplo, la cazadora Rike se une y da consejos sobre la harina, el pan y la pelota. ps1questfight lleva a todos los compañeros al combate; quién acompaña va a la partida guardada. QSE_JOIN informa cuando alguien se une o se va.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-journal": {
+    "label": "Rol: diario de viaje con misiones",
+    "description": "Diario de viaje (Wanderbuch) para ps1quest: misiones con pasos. qsQuests define cada misión con un título y pasos en texto; «ortwin|Bring den Brief …» nombra además a la persona a la que lleva el paso. Sobre ella flota entonces un signo dorado. En el guion, quest ID N pone la misión en el paso N (1 = nueva, el último paso = terminada); arriba aparece «NEUER AUFTRAG» (nueva misión), «WANDERBUCH» (diario) o «ERLEDIGT» (terminada). Condiciones: quest ID N (como mínimo), quest ID < N y quest ID = N. SELECT abre el diario con todas las misiones, las terminadas están abajo y el paso actual se muestra ajustado. En el ejemplo: la carta, harina para la fiesta y la pelota de Jonas. QSE_QUEST y QSE_BOOK informan de eventos para los sonidos; los pasos van a la partida guardada.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-fight": {
+    "label": "Rol: combates por turnos",
+    "description": "Combates por turnos para ps1quest (necesita ps1questitems). Los enemigos deambulan a la vista por el mapa (QL_FOE en la leyenda con tipo, número y radio), se acercan cuando la heroína está cerca y atacan cuando la alcanzan. Se lucha allí mismo; el más rápido actúa primero. La heroína elige ANGRIFF (ataque), KRÄUTER (hierbas: objetos curativos de la bolsa) o FLUCHT (huida) y luego el objetivo, marcado con una flecha encima; los compañeros de ps1questparty luchan por su cuenta y curan cuando alguien se debilita. El daño salta del golpeado como un número, los enemigos tienen barras y abajo se ven los puntos de vida y el nivel de todos. La victoria da táleros, a veces un objeto, experiencia y niveles con más puntos de vida, ataque, defensa y velocidad; los enemigos vencidos no vuelven. Quien pierde despierta de nuevo en el inicio, con la mitad de los táleros. qsFoes define los enemigos: jabato, enjambre de avispas y jabalí, hechos de bloques de cualquier tamaño. En el guion: fight ID [n] (el guion espera, no se puede huir), heal, condición won. En el ejemplo, un jabalí se revuelca en el canal del molino. La posada cura a todos; QSE_FIGHT, QSE_HIT, QSE_MISS, QSE_WIN y QSE_LOSE informan de eventos para los sonidos.",
+    "category": "Juego de rol (3D)"
+  },
+  "qs-save": {
+    "label": "Rol: partida guardada en la memory card",
+    "description": "Partida guardada en la memory card para ps1quest. Se guardan los marcadores, el mapa, el lugar y la orientación de la heroína y todo lo que los demás snippets registran con qs_keep(): bolsa, cofres abiertos, compañeros, misiones, niveles y enemigos vencidos. En el guion, save guarda («SPIELSTAND GESPEICHERT» = partida guardada, o el error de la tarjeta); la condición saved pregunta si hay una partida guardada. Al arrancar, una ventana pregunta «WEITERSPIELEN» (continuar) o «NEUES SPIEL» (nueva partida) si hay una partida en la tarjeta; el guion de inicio solo se ejecuta después. Si la partida ya no encaja con el programa (otras partes o QV_VERSION), no se carga. En el ejemplo se puede descansar y guardar junto al letrero, y tras una noche en la posada se guarda solo. qv_save() y qv_load() sirven para tu propio código, QSE_SAVE informa de guardado y carga.",
+    "category": "Juego de rol (3D)"
+  },
+  "rl-base": {
+    "label": "Rally: tramo desde las notas, terreno y física de conducción",
+    "description": "Base para un juego de rally en 3D, sin ningún archivo gráfico. Un tramo cronometrado son unas notas en texto, tal como las escribe un copiloto (RlStage.notes): «80» es una recta de 80 m, «L3» y «R5:40» son curvas de grado 1 (muy cerrada) a 6 (casi recta), opcionalmente con el ángulo en grados, «LK» y «RK» son horquillas, «L3+» se cierra, «L3-» se abre. Además están la altitud inicial («h780»), las pendientes («+8%», «0%»), cambios de rasante, hondonadas, saltos («sprung:1.5» con el borde en m), ondulaciones, el firme (asphalt, kies = grava, schnee = nieve, eis = hielo), lo que hay junto a la carretera (L:wald bosque, R:abgrund precipicio, B:wiese prado, y también hang ladera, wand pared de roca y wall muro de nieve), los guardarraíles («planke:R», «planke:-») y la salida y la meta (start, ziel). Al cargar se generan secciones cada 4 m con peralte y perfil transversal, y a partir de ellas terreno en bloques con luz solar precalculada, más tosco a lo lejos, con árboles, guardarraíles, balizas (naranjas en invierno) y pancartas sobre la salida y la meta. Incluye dos tramos: WP 1 Kammweg sobre grava y WP 2 Hochalm con nieve, hielo, pared de roca, precipicio y dos horquillas a 1200 m. La física calcula cuatro ruedas, muelles, amortiguadores y barras estabilizadoras, cabeceo y balanceo, neumáticos con ángulo de deriva y límite de adherencia según el suelo, freno de mano, vuelo y aterrizaje, y un motor con curva de par y cinco marchas; las ayudas a la conducción (control de tracción y ABS) se pueden desactivar en la pausa. Dos coches hechos de bloques: FALKE con propulsión trasera y BISON con tracción total. La cruceta dirige, X acelera, cuadrado frena (marcha atrás si está parado), círculo tira del freno de mano, triángulo cambia la cámara (cerca, lejos, capó), SELECT recoloca el coche (+5 s), START pausa. Además, pantalla de título para elegir tramo y coche, cuenta atrás, reloj, progreso, altitud sobre el nivel del mar, velocímetro con marcha y panel de meta con el mejor tiempo. Todo se dibuja alrededor de la cámara, así que nada desaparece ni siquiera en tramos de más de 327 m. Los demás snippets de rally se registran con rl_addon() (ganchos para la salida, palabras desconocidas en las notas, construcción, controles, paso, dibujo, HUD, meta y recolocación); rlEvents informa de cada evento para los sonidos, y rlCar.rpm y rlCar.throttle sirven para el sonido del motor.",
+    "category": "Rally (3D)"
+  },
+  "rl-notes": {
+    "label": "Rally: copiloto con notas",
+    "description": "Copiloto para ps1rally. Canta cada curva, rasante y salto de las notas a tiempo según la velocidad (algo más de 3 s antes, al menos 60 m): arriba en la pantalla, con una flecha en el arco de la curva (la horquilla como horquilla, rasante y salto como joroba), dirección y grado («LINKS 3» = izquierda 3, «KEHRE RECHTS» = horquilla derecha), añadidos como «ZIEHT ZU» (se cierra), «OEFFNET» (se abre) y «LANG» (larga) y la distancia, que cuenta hacia atrás hasta la curva. Si la siguiente nota viene justo después, aparece con «>» («> R4»); antes de la meta sale «ZIEL» (meta). RLE_NOTE informa de cada nota, y rlnCall es entonces su número en rlMark; así se pueden reproducir grabaciones de voz adecuadas.",
+    "category": "Rally (3D)"
+  },
+  "rl-fx": {
+    "label": "Rally: polvo, nieve, terrones y chispas",
+    "description": "Polvo, nieve, terrones, humo de neumáticos y chispas para ps1rally. Las ruedas levantan lo que hay bajo ellas: polvo del color del suelo sobre grava y arcén, nieve sobre nieve y hielo, terrones sobre hierba y tierra, más con velocidad y cuando las ruedas deslizan o patinan (las delanteras solo al deslizar). Sobre asfalto humean los neumáticos traseros que deslizan; en guardarraíles y roca saltan chispas. Todo sin texturas: nubes suaves de cuatro triángulos con núcleo claro que se suman a la imagen y así se desvanecen solas, y terrones y chispas como pequeños cuadriláteros. Como máximo 64 partículas a la vez (RLX_MAX); rlx_add() coloca las tuyas.",
+    "category": "Rally (3D)"
+  },
+  "rl-ghost": {
+    "label": "Rally: coche fantasma y tiempos parciales",
+    "description": "Coche fantasma y tiempos parciales para ps1rally. Cada pasada se graba cada 0,1 s (sección, posición y giro, 12 bytes por muestra, hasta 4 minutos). La mejor pasada en este tramo con este coche corre después como fantasma semitransparente, interpolado suavemente entre las muestras. Tras un tercio y dos tercios del recorrido aparece en pantalla la diferencia con la mejor pasada («-1.23» más rápido, «+0.40» más lento), y en la meta, en el panel. Cambiar de tramo o de coche empieza con un fantasma nuevo. rlgShow = 0 lo oculta; RLE_SPLIT informa de los tiempos parciales (rlgSplit).",
+    "category": "Rally (3D)"
+  },
+  "rl-gears": {
+    "label": "Rally: cuentarrevoluciones, cambio manual y salida",
+    "description": "Cuentarrevoluciones, cambio manual y salida para ps1rally. A la izquierda del velocímetro, un indicador redondo muestra las revoluciones y encima se enciende una luz de cambio: verde desde 6300 rpm, amarilla desde 6900 y roja parpadeante en el limitador. R1 o L1 pasa del cambio automático al manual (R1 sube, L1 baja), L2 vuelve al automático. En la cuenta atrás, X mantiene las revoluciones y una barra las muestra con la ventana verde de la salida perfecta: quien esté entre 4500 y 6000 rpm al «LOS!» (¡ya!) gana unos buenos 6 km/h de ventaja, por encima de 6800 las ruedas patinan y por debajo de 2500 el motor se cala y tarda un momento en volver a arrancar. RLE_LAUNCH informa de la salida, rlmLaunch dice cómo fue (0 calado, 1 normal, 2 salida perfecta, 3 patinando); en la cuenta atrás, rlCar.rpm sigue al acelerador, para el sonido del motor.",
+    "category": "Rally (3D)"
+  },
+  "rl-map": {
+    "label": "Rally: mapa y perfil de altitud",
+    "description": "Mapa y perfil de altitud para ps1rally. Arriba a la derecha aparece todo el tramo visto desde arriba (norte arriba) con la salida en verde, la meta a cuadros y una flecha amarilla para el coche; la parte ya recorrida es amarilla. Abajo a la izquierda, el perfil de altitud de la salida a la meta con un punto donde está el coche en ese momento. Ambos se convierten una vez en puntos de pantalla tras construir el recorrido (48 puntos por línea) y luego solo se dibujan con líneas. R2 los muestra y los oculta (rlpShow); RLP_X, RLP_Y y RLP_S ajustan la posición y el tamaño del mapa, y RLP_PX, RLP_PY, RLP_PW y RLP_PH los del perfil.",
+    "category": "Rally (3D)"
+  },
+  "rl-crowd": {
+    "label": "Rally: espectadores junto al tramo",
+    "description": "Espectadores para ps1rally. Grupos de figuras de bloques con chaquetas de colores se colocan solos en la salida, en la meta, detrás de cada salto y en el interior de las horquillas, a entre 4 y 8 m de la carretera; las palabras zuschauer:L, zuschauer:R y zuschauer:B (zuschauer = espectadores) en las notas añaden más. Cuando llega el coche, se giran hacia él y levantan los brazos animando; si va directo hacia ellos, saltan a un lado, perpendicularmente a su marcha. No hay ninguno junto a paredes de roca ni precipicios, pero sí sobre los muros de nieve. A partir de 35 m cada figura solo dibuja sus caras delanteras, a partir de 70 m nada. RLE_CHEER informa cuando el coche pasa junto a un grupo (para los vítores).",
+    "category": "Rally (3D)"
+  },
+  "sk-base": {
+    "label": "Skateboard: parque de piezas, física y cámara de seguimiento",
+    "description": "Base para un juego de skateboard en 3D, sin ningún archivo gráfico: el patio del colegio detrás del gimnasio como parque hecho de piezas (SkPiece). Cajones, rampas inclinadas, escaleras y quarter pipes con radio, vert y plataforma se convierten al cargar en meshes con luz solar precalculada, sombras y dibujos (cuadros, rayas); además barandillas sobre postes (SkRailDef). Los cajones con borde se convierten en bordes de grind y los quarter pipes reciben coping. En el ejemplo: una mini rampa de madera, un gran quarter pipe con vert delante del gimnasio, una funbox con barandilla, una plataforma con escalera, pasamanos y bajada, bancos, un parterre y un kicker rojo. La física sigue la superficie por rampas y curvas, sube recto en los bordes verticales y vuelve a caer en la rampa, rebota en las paredes y se cae al aterrizar torcido. La cruceta dirige, arriba impulsa, abajo frena, mantener y soltar X salta (ollie, más alto cuanto más se mantiene), en el aire izquierda/derecha o L1/R1 giran. El skater es un modelo de bloques con bones y poses para rodar, agacharse, impulsarse, saltar y caerse; la tabla sale volando al caerse. Dos skaters (SkRider) con valores de velocidad, salto, giro, equilibrio y flips; la cámara de seguimiento está cerca o lejos (SELECT). START pausa; en la pausa, cuadrado cambia de skater y círculo empieza de nuevo. Los demás snippets de skate se registran con sk_addon() (ganchos para inicio, suelo, aire, estados propios, despegue, aterrizaje, caída, pose, tabla, dibujo y HUD). skEvents avisa de ollie, aterrizaje, caída, pared e impulso para los sonidos.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-tricks": {
+    "label": "Skateboard: flips, grabs, giros y combos",
+    "description": "Trucos y combos para ps1skate. En el aire, cuadrado con una dirección hace un flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); cuadrado otra vez durante el flip hace un doble flip. Círculo con una dirección agarra la tabla (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); cuanto más se mantiene, más puntos. Los giros cuentan en medias vueltas (180, 360, 540 …) frontside o backside y aumentan el primer truco del salto. Los trucos se suman en un combo que vale la suma por el número; los mismos trucos valen menos cada vez dentro de un combo. Rodar tranquilo un momento cobra el combo; aterrizar en medio de un flip o un grab es una caída y el combo se pierde. Abajo se ven los trucos del combo y la suma, arriba los puntos. sktFlips y sktGrabs son tablas con nombre, valor, duración, giro de la tabla y pose; skt_add() y skt_hold() sirven para trucos propios, skt_meter() dibuja el equilibrio para grinds, manuals y lip tricks. SKE_TRICK avisa de un combo cobrado o perdido.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-grind": {
+    "label": "Skateboard: grinds y slides en barandillas y bordes",
+    "description": "Grinds y slides para ps1skate en barandillas, bordes de cajones y copings. Triángulo cerca de una barandilla (en el aire o rodando) pone la tabla encima; cada dirección da otro truco: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide y noseslide, cada uno con su pose y posición de la tabla. La tabla se desliza a lo largo de la barandilla, pasando codos y extremos hasta la siguiente pieza, mientras frena y echa chispas. El equilibrio se inclina cada vez más y se mantiene con izquierda y derecha (barra arriba); si se vuelca del todo, el skater se cae. X salta fuera; al final de la barandilla sigue rodando. Triángulo se recuerda un momento para que un grind tras un salto salga fácil, y sobre un quarter pipe solo engancha si la velocidad a lo largo del borde es suficiente. Los grinds cuentan por tiempo en el combo. SKE_GRIND avisa del inicio, SKE_SPARK de las chispas.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-manual": {
+    "label": "Skateboard: manuals y reverts",
+    "description": "Manuals y reverts para ps1skate, para que los combos sigan en el suelo. Arriba y luego abajo (o abajo y luego arriba) rueda sobre las ruedas traseras (manual) o delanteras (nose manual), también justo después de aterrizar si los botones ya se pulsaron en el aire. El equilibrio se inclina hacia delante y hacia atrás y se mantiene con arriba y abajo (barra a la derecha); si se vuelca del todo, el skater se cae. X salta fuera del manual. Aterrizar en una rampa y pulsar enseguida R2 gira la tabla con un revert y mantiene vivo el combo. Los manuals cuentan por tiempo en el combo. SKE_REVERT avisa de un revert.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-lip": {
+    "label": "Skateboard: lip tricks en el coping",
+    "description": "Lip tricks para ps1skate: quien llega despacio y en vertical al borde de un quarter pipe y pulsa triángulo se queda de pie sobre el borde, erguido encima del coping. Cada dirección da otro truco: rock to fakie, nose stall, blunt stall y axle stall. El equilibrio se mantiene con arriba y abajo; X, o esperar un rato, lo deja caer de nuevo en la rampa, rodando hacia atrás. La figura se endereza suavemente y vuelve a girarse hacia la rampa. Los lip tricks cuentan por tiempo en el combo. SKE_LIP avisa del inicio.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-goals": {
+    "label": "Skateboard: rondas, letras, gaps y objetivos",
+    "description": "Objetivos para ps1skate: rondas de dos minutos con el tiempo arriba. Sobre el parque flotan las letras K-A-N-T-E («borde» en alemán) como líneas doradas que giran (una fuente de trazos para A–Z, skoFont): sobre la funbox, el borde del gran quarter pipe, la mini rampa, la escalera y la barandilla; pasar a través con el centro del cuerpo la recoge. Los gaps (SkoGap) son dos zonas: despegar en una y aterrizar limpiamente en la otra; en el ejemplo por encima de la funbox, del kicker a la pared, por encima de la escalera, desde la plataforma y por encima de la barandilla. Cuentan como truco en el combo y quedan encontrados. Seis objetivos (SkoGoal) quedan cumplidos: puntos en una ronda, un gran combo, todas las letras, tres gaps en una ronda y un giro de 360 desde el kicker; cada uno se anuncia con «ZIEL GESCHAFFT!» (objetivo cumplido). Cuando se acaba el tiempo, el último combo aún puede aterrizar; luego el juego se detiene con puntos, mejor combo, objetivos, gaps y un aviso de nuevo récord; START empieza la siguiente ronda. La pausa muestra la lista de objetivos con el récord. SKE_GOAL, SKE_ITEM y SKE_GAP avisan de cada objetivo, letra y gap.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-save": {
+    "label": "Skateboard: récords en la Memory Card",
+    "description": "Récords para ps1skate en la Memory Card de la ranura 1: más puntos en una ronda, mejor combo, objetivos cumplidos, gaps encontrados y el último skater usado. Se cargan al inicio (sin tarjeta, la comprobación tarda hasta dos segundos) y se guardan al final de cada ronda mientras se muestra el resultado; una línea abajo indica si ha funcionado. La partida guardada lleva un identificador y una versión (SKS_VERSION) para que una estructura antigua no se lea mal. sks_save() y sks_load() sirven para código propio.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-fx": {
+    "label": "Skateboard: chispas, polvo y hierba",
+    "description": "Efectos para ps1skate: chispas amarillas como trazos cortos cuando empieza un grind y mientras echa chispas, nubes de polvo en los dos ejes al aterrizar (más tras saltos altos, con una pequeña sacudida de la cámara), al caerse y en las paredes, polvo en la cola al frenar y briznas de hierba en lugar de polvo sobre el césped. Las partículas son pequeños rectángulos semitransparentes que crecen y se desvanecen, ordenados por profundidad entre las caras 3D. skx_emit() y skx_puff() sirven para efectos propios.",
+    "category": "Skateboard (3D)"
+  },
   "hs-base": {
     "label": "Hack and slash: arena, héroe, cámara, combate y caminantes de niebla",
     "description": "Base para un hack and slash en tercera persona, sin ningún archivo gráfico. La arena es texto de 24 × 30 casillas (# muro, B bloque, . adoquines, , tierra, L farol, S inicio, letras para criaturas). Al arrancar se construyen con él mallas de suelo y muros en bloques, con luz de luna horneada, resplandor cálido de faroles y niebla. El héroe y los caminantes de niebla son figuras con huesos, hechas de listas de bloques (hs_figure). El héroe lleva una alabarda y ejecuta un combo de tres golpes (cuadrado), un golpe pesado y, tras el combo, un barrido (triángulo), una voltereta de esquiva con invulnerabilidad (X) y un bloqueo (L1). Todo cuesta aguante. La cámara sigue con retraso, esquiva los muros y se coloca detrás del héroe con L2. R1 fija un objetivo y entonces el héroe lo rodea de lado. Los impactos detienen la imagen un instante y sacuden la cámara. Los caminantes de niebla detectan al héroe, despiertan a su manada, toman impulso (con ojos que destellan) y golpean desde arriba o de lado. Las especies propias se declaran con hs_kind(), con IA y poses propias. Los demás snippets de hack and slash se registran con hs_addon() (ganchos para inicio, casillas, paso, dibujo, HUD, botones, impactos en el héroe y en criaturas, muerte y reinicio). hsEvents comunica cada suceso para los sonidos.",
@@ -759,6 +869,36 @@
     "description": "Reproduce en streaming un asset de música XA desde el CD y lo repite sin fin. Añade el módulo ps1lib/music. Solo funciona con imagen de CD (tipo de asset «Música → XA»).",
     "category": "Audio"
   },
+  "seq-music": {
+    "label": "Música desde SoundFont y MIDI",
+    "description": "Carga los instrumentos de un asset SoundFont en la memoria de sonido y toca con ellos una canción MIDI. El chip de sonido toca las notas él mismo: sin CD, casi sin tiempo de CPU, bucle desde el marcador «loopStart». Añade el módulo ps1lib/seq. Assets: «SoundFont (SF2) → instrumentos» y «MIDI → canción».",
+    "category": "Audio"
+  },
+  "seq-switch": {
+    "label": "Cambiar de canción con fundido",
+    "description": "Apaga la canción actual en medio segundo y después inicia la siguiente, p. ej. al pasar del nivel a un combate. Se basa en «Música desde SoundFont y MIDI».",
+    "category": "Audio"
+  },
+  "seq-layers": {
+    "label": "Música por capas (hacer entrar canales)",
+    "description": "Música dinámica: canales MIDI sueltos suben o bajan sin que la canción vuelva a empezar, p. ej. la batería y el bajo entran en cuanto hay enemigos cerca. Se basa en «Música desde SoundFont y MIDI».",
+    "category": "Audio"
+  },
+  "seq-beat": {
+    "label": "Al compás de la música",
+    "description": "Hace que algo lata al compás: seq_events avisa de cada tiempo, cada compás nuevo y cada marcador del MIDI (como ASSET_<SONG>_MARK_<NAME> en assets.h). Llámalo después de seq_update. Se basa en «Música desde SoundFont y MIDI».",
+    "category": "Audio"
+  },
+  "seq-jingle": {
+    "label": "Jingle con notas sueltas",
+    "description": "Toca con seq_note_on una breve serie de notas con un instrumento del banco, aparte de la canción, p. ej. al recoger algo. Después se sueltan las notas y se apagan. Se basa en «Música desde SoundFont y MIDI».",
+    "category": "Audio"
+  },
+  "seq-tempo": {
+    "label": "Música más rápida y más aguda",
+    "description": "Cuando queda poco tiempo, la música suena más rápida (seq_speed) y un semitono más alta (seq_transpose; la batería no cambia). Se basa en «Música desde SoundFont y MIDI».",
+    "category": "Audio"
+  },
   "video-play": {
     "label": "Reproducir un vídeo (STR) desde el CD",
     "description": "Reproduce un asset de vídeo (Vídeo → STR) desde el CD, p. ej. como introducción. El tamaño y el número de fotogramas salen automáticamente del build. Añade el módulo ps1lib/video. Solo funciona con imagen de CD.",
@@ -768,115 +908,5 @@
     "label": "Guardar y cargar la partida",
     "description": "Una estructura de partida guardada con load_game()/save_game() para la Memory Card de la ranura 1. Añade el módulo ps1lib/card. Icono: asset TIM de 16x16 píxeles y 4 bits, p. ej. (u_long *)ASSET_ICON.",
     "category": "Memory Card"
-  },
-  "rl-base": {
-    "label": "Rally: tramo desde las notas, terreno y física de conducción",
-    "description": "Base para un juego de rally en 3D, sin ningún archivo gráfico. Un tramo cronometrado son unas notas en texto, tal como las escribe un copiloto (RlStage.notes): «80» es una recta de 80 m, «L3» y «R5:40» son curvas de grado 1 (muy cerrada) a 6 (casi recta), opcionalmente con el ángulo en grados, «LK» y «RK» son horquillas, «L3+» se cierra, «L3-» se abre. Además están la altitud inicial («h780»), las pendientes («+8%», «0%»), cambios de rasante, hondonadas, saltos («sprung:1.5» con el borde en m), ondulaciones, el firme (asphalt, kies = grava, schnee = nieve, eis = hielo), lo que hay junto a la carretera (L:wald bosque, R:abgrund precipicio, B:wiese prado, y también hang ladera, wand pared de roca y wall muro de nieve), los guardarraíles («planke:R», «planke:-») y la salida y la meta (start, ziel). Al cargar se generan secciones cada 4 m con peralte y perfil transversal, y a partir de ellas terreno en bloques con luz solar precalculada, más tosco a lo lejos, con árboles, guardarraíles, balizas (naranjas en invierno) y pancartas sobre la salida y la meta. Incluye dos tramos: WP 1 Kammweg sobre grava y WP 2 Hochalm con nieve, hielo, pared de roca, precipicio y dos horquillas a 1200 m. La física calcula cuatro ruedas, muelles, amortiguadores y barras estabilizadoras, cabeceo y balanceo, neumáticos con ángulo de deriva y límite de adherencia según el suelo, freno de mano, vuelo y aterrizaje, y un motor con curva de par y cinco marchas; las ayudas a la conducción (control de tracción y ABS) se pueden desactivar en la pausa. Dos coches hechos de bloques: FALKE con propulsión trasera y BISON con tracción total. La cruceta dirige, X acelera, cuadrado frena (marcha atrás si está parado), círculo tira del freno de mano, triángulo cambia la cámara (cerca, lejos, capó), SELECT recoloca el coche (+5 s), START pausa. Además, pantalla de título para elegir tramo y coche, cuenta atrás, reloj, progreso, altitud sobre el nivel del mar, velocímetro con marcha y panel de meta con el mejor tiempo. Todo se dibuja alrededor de la cámara, así que nada desaparece ni siquiera en tramos de más de 327 m. Los demás snippets de rally se registran con rl_addon() (ganchos para la salida, palabras desconocidas en las notas, construcción, controles, paso, dibujo, HUD, meta y recolocación); rlEvents informa de cada evento para los sonidos, y rlCar.rpm y rlCar.throttle sirven para el sonido del motor.",
-    "category": "Rally (3D)"
-  },
-  "rl-notes": {
-    "label": "Rally: copiloto con notas",
-    "description": "Copiloto para ps1rally. Canta cada curva, rasante y salto de las notas a tiempo según la velocidad (algo más de 3 s antes, al menos 60 m): arriba en la pantalla, con una flecha en el arco de la curva (la horquilla como horquilla, rasante y salto como joroba), dirección y grado («LINKS 3» = izquierda 3, «KEHRE RECHTS» = horquilla derecha), añadidos como «ZIEHT ZU» (se cierra), «OEFFNET» (se abre) y «LANG» (larga) y la distancia, que cuenta hacia atrás hasta la curva. Si la siguiente nota viene justo después, aparece con «>» («> R4»); antes de la meta sale «ZIEL» (meta). RLE_NOTE informa de cada nota, y rlnCall es entonces su número en rlMark; así se pueden reproducir grabaciones de voz adecuadas.",
-    "category": "Rally (3D)"
-  },
-  "rl-fx": {
-    "label": "Rally: polvo, nieve, terrones y chispas",
-    "description": "Polvo, nieve, terrones, humo de neumáticos y chispas para ps1rally. Las ruedas levantan lo que hay bajo ellas: polvo del color del suelo sobre grava y arcén, nieve sobre nieve y hielo, terrones sobre hierba y tierra, más con velocidad y cuando las ruedas deslizan o patinan (las delanteras solo al deslizar). Sobre asfalto humean los neumáticos traseros que deslizan; en guardarraíles y roca saltan chispas. Todo sin texturas: nubes suaves de cuatro triángulos con núcleo claro que se suman a la imagen y así se desvanecen solas, y terrones y chispas como pequeños cuadriláteros. Como máximo 64 partículas a la vez (RLX_MAX); rlx_add() coloca las tuyas.",
-    "category": "Rally (3D)"
-  },
-  "rl-ghost": {
-    "label": "Rally: coche fantasma y tiempos parciales",
-    "description": "Coche fantasma y tiempos parciales para ps1rally. Cada pasada se graba cada 0,1 s (sección, posición y giro, 12 bytes por muestra, hasta 4 minutos). La mejor pasada en este tramo con este coche corre después como fantasma semitransparente, interpolado suavemente entre las muestras. Tras un tercio y dos tercios del recorrido aparece en pantalla la diferencia con la mejor pasada («-1.23» más rápido, «+0.40» más lento), y en la meta, en el panel. Cambiar de tramo o de coche empieza con un fantasma nuevo. rlgShow = 0 lo oculta; RLE_SPLIT informa de los tiempos parciales (rlgSplit).",
-    "category": "Rally (3D)"
-  },
-  "rl-gears": {
-    "label": "Rally: cuentarrevoluciones, cambio manual y salida",
-    "description": "Cuentarrevoluciones, cambio manual y salida para ps1rally. A la izquierda del velocímetro, un indicador redondo muestra las revoluciones y encima se enciende una luz de cambio: verde desde 6300 rpm, amarilla desde 6900 y roja parpadeante en el limitador. R1 o L1 pasa del cambio automático al manual (R1 sube, L1 baja), L2 vuelve al automático. En la cuenta atrás, X mantiene las revoluciones y una barra las muestra con la ventana verde de la salida perfecta: quien esté entre 4500 y 6000 rpm al «LOS!» (¡ya!) gana unos buenos 6 km/h de ventaja, por encima de 6800 las ruedas patinan y por debajo de 2500 el motor se cala y tarda un momento en volver a arrancar. RLE_LAUNCH informa de la salida, rlmLaunch dice cómo fue (0 calado, 1 normal, 2 salida perfecta, 3 patinando); en la cuenta atrás, rlCar.rpm sigue al acelerador, para el sonido del motor.",
-    "category": "Rally (3D)"
-  },
-  "rl-map": {
-    "label": "Rally: mapa y perfil de altitud",
-    "description": "Mapa y perfil de altitud para ps1rally. Arriba a la derecha aparece todo el tramo visto desde arriba (norte arriba) con la salida en verde, la meta a cuadros y una flecha amarilla para el coche; la parte ya recorrida es amarilla. Abajo a la izquierda, el perfil de altitud de la salida a la meta con un punto donde está el coche en ese momento. Ambos se convierten una vez en puntos de pantalla tras construir el recorrido (48 puntos por línea) y luego solo se dibujan con líneas. R2 los muestra y los oculta (rlpShow); RLP_X, RLP_Y y RLP_S ajustan la posición y el tamaño del mapa, y RLP_PX, RLP_PY, RLP_PW y RLP_PH los del perfil.",
-    "category": "Rally (3D)"
-  },
-  "rl-crowd": {
-    "label": "Rally: espectadores junto al tramo",
-    "description": "Espectadores para ps1rally. Grupos de figuras de bloques con chaquetas de colores se colocan solos en la salida, en la meta, detrás de cada salto y en el interior de las horquillas, a entre 4 y 8 m de la carretera; las palabras zuschauer:L, zuschauer:R y zuschauer:B (zuschauer = espectadores) en las notas añaden más. Cuando llega el coche, se giran hacia él y levantan los brazos animando; si va directo hacia ellos, saltan a un lado, perpendicularmente a su marcha. No hay ninguno junto a paredes de roca ni precipicios, pero sí sobre los muros de nieve. A partir de 35 m cada figura solo dibuja sus caras delanteras, a partir de 70 m nada. RLE_CHEER informa cuando el coche pasa junto a un grupo (para los vítores).",
-    "category": "Rally (3D)"
-  },
-  "qs-base": {
-    "label": "Rol: aldea, gente y conversaciones desde un guion",
-    "description": "Base para un juego de rol en 3D, sin ningún archivo gráfico: la aldea de Erlengrund el día antes de la fiesta de la cosecha, vista en diagonal desde arriba. El mapa es texto (QsMap, 32 × 24 casillas): hierba, prado, camino, adoquines, tablones y agua; cada rectángulo de H se convierte en una casa de entramado con tejado a dos aguas, puerta y ventanas, además de árboles de hoja caduca, abetos, arbustos, rocas, vallas, un pozo, un letrero, faroles, barriles y cajas. Al cargar, el suelo se construye en baldosas con la luz del sol y las sombras precalculadas. Alrededor crece un cinturón de bosque para que el mundo no termine en el borde del mapa. El agua brilla, las casas delante de la heroína se vuelven transparentes, L1 y R1 giran la cámara en cuartos de vuelta. La gente son modelos hechos de bloques con huesos (QsLook: piel, pelo, ropa, falda, sombrero, barba, delantal, trenza, tamaño); caminan, hablan, saludan, trabajan, se arrodillan y pasean. Lo que dicen y hacen está en un guion de líneas de texto que solo se lee en tiempo de ejecución: personajes y narrador, if/elif/else con marcadores, ask con hasta cuatro respuestas, walk, turn, pose, hide, warp, map, fade, wait, call y ende (fin). Los textos largos se ajustan y se reparten en páginas. La cruceta camina, cuadrado corre, X habla y examina, START pausa. Como ejemplo se incluye una pequeña historia con ocho personajes: Leni entrega una carta, busca aceite para el molino y harina para el pan de la fiesta. Los demás snippets de rol se registran con qs_addon() (ganchos para el mapa, caracteres desconocidos del mapa, paso, dibujo, HUD, botones, X delante de una casilla, indicación, líneas del guion y condiciones). Las líneas que nadie conoce se omiten; así el mismo guion funciona con cualquier selección de snippets. qsEvents informa de cada evento para los sonidos, qs_keep() registra datos para la partida guardada.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-items": {
-    "label": "Rol: bolsa, cofres y táleros",
-    "description": "Bolsa, cofres y táleros (Taler) para ps1quest. qsItems es el catálogo con nombre, una línea de descripción, precio y tipo (objeto, cura, importante): hierbas, manzana, poción curativa, cuerda, farol, carta, cubo, aceite, harina, pan y pelota. START abre la bolsa con táleros, cantidad y descripción; X usa un objeto, entonces se ejecuta el guion @use_ID o tu propio código mediante qiUseHook; si no, aparece «DAS HILFT HIER NICHT WEITER.» (esto no sirve aquí). Los cofres están en la leyenda (QL_CHEST, qué y cuántos; «taler» es dinero). Al abrirlos, la tapa se levanta y después quedan vacíos; si se indica un guion, se ejecuta a continuación. En el guion: give ID [n] y take ID [n] con un mensaje arriba, gold +n y gold -n, condiciones has ID [n] y gold n. En el ejemplo, la pelota de Jonas está en un cofre al otro lado del arroyo. qs_item() y qs_give() sirven para tu propio código, QSE_ITEM, QSE_CHEST y QSE_BAG para los sonidos; la bolsa y los cofres abiertos van a la partida guardada.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-shop": {
-    "label": "Rol: tienda y posada",
-    "description": "Tienda y posada para ps1quest (necesita ps1questitems). qsShops define las tiendas: un nombre y lo que se vende, como lista de objetos. En el guion, shop ID abre la tienda; el guion espera hasta que se cierre. Izquierda y derecha cambian entre comprar y vender, X compra o vende uno, O se va. Se vende a mitad de precio y nadie compra objetos importantes; la lista muestra cuántos hay ya en la bolsa, la descripción aparece abajo y, si faltan táleros, la tienda lo dice. inn N pasa la noche por N táleros: fundido a negro, «Z z z» sobre negro, vuelta a la imagen. Con ps1questfight todos quedan curados después. En el ejemplo, Lutz lleva el colmado e Ida tiene una habitación. QSE_BUY y QSE_INN informan de compras y noches en la posada.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-party": {
-    "label": "Rol: compañeros que acompañan",
-    "description": "Compañeros para ps1quest: hasta tres personas acompañan a la heroína siguiendo su rastro a cierta distancia, también a otros mapas. Cuando la heroína se detiene, mantienen la distancia entre ellos. En el guion: join NOMBRE se une, leave NOMBRE se queda aquí y pasea por allí, condiciones party NOMBRE y party (alguien acompaña). Con triángulo, la heroína habla por turnos con sus compañeros: se ejecuta el guion @NOMBRE_rat o, si no, dicen una frase. En el ejemplo, la cazadora Rike se une y da consejos sobre la harina, el pan y la pelota. ps1questfight lleva a todos los compañeros al combate; quién acompaña va a la partida guardada. QSE_JOIN informa cuando alguien se une o se va.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-journal": {
-    "label": "Rol: diario de viaje con misiones",
-    "description": "Diario de viaje (Wanderbuch) para ps1quest: misiones con pasos. qsQuests define cada misión con un título y pasos en texto; «ortwin|Bring den Brief …» nombra además a la persona a la que lleva el paso. Sobre ella flota entonces un signo dorado. En el guion, quest ID N pone la misión en el paso N (1 = nueva, el último paso = terminada); arriba aparece «NEUER AUFTRAG» (nueva misión), «WANDERBUCH» (diario) o «ERLEDIGT» (terminada). Condiciones: quest ID N (como mínimo), quest ID < N y quest ID = N. SELECT abre el diario con todas las misiones, las terminadas están abajo y el paso actual se muestra ajustado. En el ejemplo: la carta, harina para la fiesta y la pelota de Jonas. QSE_QUEST y QSE_BOOK informan de eventos para los sonidos; los pasos van a la partida guardada.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-fight": {
-    "label": "Rol: combates por turnos",
-    "description": "Combates por turnos para ps1quest (necesita ps1questitems). Los enemigos deambulan a la vista por el mapa (QL_FOE en la leyenda con tipo, número y radio), se acercan cuando la heroína está cerca y atacan cuando la alcanzan. Se lucha allí mismo; el más rápido actúa primero. La heroína elige ANGRIFF (ataque), KRÄUTER (hierbas: objetos curativos de la bolsa) o FLUCHT (huida) y luego el objetivo, marcado con una flecha encima; los compañeros de ps1questparty luchan por su cuenta y curan cuando alguien se debilita. El daño salta del golpeado como un número, los enemigos tienen barras y abajo se ven los puntos de vida y el nivel de todos. La victoria da táleros, a veces un objeto, experiencia y niveles con más puntos de vida, ataque, defensa y velocidad; los enemigos vencidos no vuelven. Quien pierde despierta de nuevo en el inicio, con la mitad de los táleros. qsFoes define los enemigos: jabato, enjambre de avispas y jabalí, hechos de bloques de cualquier tamaño. En el guion: fight ID [n] (el guion espera, no se puede huir), heal, condición won. En el ejemplo, un jabalí se revuelca en el canal del molino. La posada cura a todos; QSE_FIGHT, QSE_HIT, QSE_MISS, QSE_WIN y QSE_LOSE informan de eventos para los sonidos.",
-    "category": "Juego de rol (3D)"
-  },
-  "qs-save": {
-    "label": "Rol: partida guardada en la memory card",
-    "description": "Partida guardada en la memory card para ps1quest. Se guardan los marcadores, el mapa, el lugar y la orientación de la heroína y todo lo que los demás snippets registran con qs_keep(): bolsa, cofres abiertos, compañeros, misiones, niveles y enemigos vencidos. En el guion, save guarda («SPIELSTAND GESPEICHERT» = partida guardada, o el error de la tarjeta); la condición saved pregunta si hay una partida guardada. Al arrancar, una ventana pregunta «WEITERSPIELEN» (continuar) o «NEUES SPIEL» (nueva partida) si hay una partida en la tarjeta; el guion de inicio solo se ejecuta después. Si la partida ya no encaja con el programa (otras partes o QV_VERSION), no se carga. En el ejemplo se puede descansar y guardar junto al letrero, y tras una noche en la posada se guarda solo. qv_save() y qv_load() sirven para tu propio código, QSE_SAVE informa de guardado y carga.",
-    "category": "Juego de rol (3D)"
-  },
-  "sk-base": {
-    "label": "Skateboard: parque de piezas, física y cámara de seguimiento",
-    "description": "Base para un juego de skateboard en 3D, sin ningún archivo gráfico: el patio del colegio detrás del gimnasio como parque hecho de piezas (SkPiece). Cajones, rampas inclinadas, escaleras y quarter pipes con radio, vert y plataforma se convierten al cargar en meshes con luz solar precalculada, sombras y dibujos (cuadros, rayas); además barandillas sobre postes (SkRailDef). Los cajones con borde se convierten en bordes de grind y los quarter pipes reciben coping. En el ejemplo: una mini rampa de madera, un gran quarter pipe con vert delante del gimnasio, una funbox con barandilla, una plataforma con escalera, pasamanos y bajada, bancos, un parterre y un kicker rojo. La física sigue la superficie por rampas y curvas, sube recto en los bordes verticales y vuelve a caer en la rampa, rebota en las paredes y se cae al aterrizar torcido. La cruceta dirige, arriba impulsa, abajo frena, mantener y soltar X salta (ollie, más alto cuanto más se mantiene), en el aire izquierda/derecha o L1/R1 giran. El skater es un modelo de bloques con bones y poses para rodar, agacharse, impulsarse, saltar y caerse; la tabla sale volando al caerse. Dos skaters (SkRider) con valores de velocidad, salto, giro, equilibrio y flips; la cámara de seguimiento está cerca o lejos (SELECT). START pausa; en la pausa, cuadrado cambia de skater y círculo empieza de nuevo. Los demás snippets de skate se registran con sk_addon() (ganchos para inicio, suelo, aire, estados propios, despegue, aterrizaje, caída, pose, tabla, dibujo y HUD). skEvents avisa de ollie, aterrizaje, caída, pared e impulso para los sonidos.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-tricks": {
-    "label": "Skateboard: flips, grabs, giros y combos",
-    "description": "Trucos y combos para ps1skate. En el aire, cuadrado con una dirección hace un flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); cuadrado otra vez durante el flip hace un doble flip. Círculo con una dirección agarra la tabla (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); cuanto más se mantiene, más puntos. Los giros cuentan en medias vueltas (180, 360, 540 …) frontside o backside y aumentan el primer truco del salto. Los trucos se suman en un combo que vale la suma por el número; los mismos trucos valen menos cada vez dentro de un combo. Rodar tranquilo un momento cobra el combo; aterrizar en medio de un flip o un grab es una caída y el combo se pierde. Abajo se ven los trucos del combo y la suma, arriba los puntos. sktFlips y sktGrabs son tablas con nombre, valor, duración, giro de la tabla y pose; skt_add() y skt_hold() sirven para trucos propios, skt_meter() dibuja el equilibrio para grinds, manuals y lip tricks. SKE_TRICK avisa de un combo cobrado o perdido.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-grind": {
-    "label": "Skateboard: grinds y slides en barandillas y bordes",
-    "description": "Grinds y slides para ps1skate en barandillas, bordes de cajones y copings. Triángulo cerca de una barandilla (en el aire o rodando) pone la tabla encima; cada dirección da otro truco: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide y noseslide, cada uno con su pose y posición de la tabla. La tabla se desliza a lo largo de la barandilla, pasando codos y extremos hasta la siguiente pieza, mientras frena y echa chispas. El equilibrio se inclina cada vez más y se mantiene con izquierda y derecha (barra arriba); si se vuelca del todo, el skater se cae. X salta fuera; al final de la barandilla sigue rodando. Triángulo se recuerda un momento para que un grind tras un salto salga fácil, y sobre un quarter pipe solo engancha si la velocidad a lo largo del borde es suficiente. Los grinds cuentan por tiempo en el combo. SKE_GRIND avisa del inicio, SKE_SPARK de las chispas.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-manual": {
-    "label": "Skateboard: manuals y reverts",
-    "description": "Manuals y reverts para ps1skate, para que los combos sigan en el suelo. Arriba y luego abajo (o abajo y luego arriba) rueda sobre las ruedas traseras (manual) o delanteras (nose manual), también justo después de aterrizar si los botones ya se pulsaron en el aire. El equilibrio se inclina hacia delante y hacia atrás y se mantiene con arriba y abajo (barra a la derecha); si se vuelca del todo, el skater se cae. X salta fuera del manual. Aterrizar en una rampa y pulsar enseguida R2 gira la tabla con un revert y mantiene vivo el combo. Los manuals cuentan por tiempo en el combo. SKE_REVERT avisa de un revert.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-lip": {
-    "label": "Skateboard: lip tricks en el coping",
-    "description": "Lip tricks para ps1skate: quien llega despacio y en vertical al borde de un quarter pipe y pulsa triángulo se queda de pie sobre el borde, erguido encima del coping. Cada dirección da otro truco: rock to fakie, nose stall, blunt stall y axle stall. El equilibrio se mantiene con arriba y abajo; X, o esperar un rato, lo deja caer de nuevo en la rampa, rodando hacia atrás. La figura se endereza suavemente y vuelve a girarse hacia la rampa. Los lip tricks cuentan por tiempo en el combo. SKE_LIP avisa del inicio.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-goals": {
-    "label": "Skateboard: rondas, letras, gaps y objetivos",
-    "description": "Objetivos para ps1skate: rondas de dos minutos con el tiempo arriba. Sobre el parque flotan las letras K-A-N-T-E («borde» en alemán) como líneas doradas que giran (una fuente de trazos para A–Z, skoFont): sobre la funbox, el borde del gran quarter pipe, la mini rampa, la escalera y la barandilla; pasar a través con el centro del cuerpo la recoge. Los gaps (SkoGap) son dos zonas: despegar en una y aterrizar limpiamente en la otra; en el ejemplo por encima de la funbox, del kicker a la pared, por encima de la escalera, desde la plataforma y por encima de la barandilla. Cuentan como truco en el combo y quedan encontrados. Seis objetivos (SkoGoal) quedan cumplidos: puntos en una ronda, un gran combo, todas las letras, tres gaps en una ronda y un giro de 360 desde el kicker; cada uno se anuncia con «ZIEL GESCHAFFT!» (objetivo cumplido). Cuando se acaba el tiempo, el último combo aún puede aterrizar; luego el juego se detiene con puntos, mejor combo, objetivos, gaps y un aviso de nuevo récord; START empieza la siguiente ronda. La pausa muestra la lista de objetivos con el récord. SKE_GOAL, SKE_ITEM y SKE_GAP avisan de cada objetivo, letra y gap.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-save": {
-    "label": "Skateboard: récords en la Memory Card",
-    "description": "Récords para ps1skate en la Memory Card de la ranura 1: más puntos en una ronda, mejor combo, objetivos cumplidos, gaps encontrados y el último skater usado. Se cargan al inicio (sin tarjeta, la comprobación tarda hasta dos segundos) y se guardan al final de cada ronda mientras se muestra el resultado; una línea abajo indica si ha funcionado. La partida guardada lleva un identificador y una versión (SKS_VERSION) para que una estructura antigua no se lea mal. sks_save() y sks_load() sirven para código propio.",
-    "category": "Skateboard (3D)"
-  },
-  "sk-fx": {
-    "label": "Skateboard: chispas, polvo y hierba",
-    "description": "Efectos para ps1skate: chispas amarillas como trazos cortos cuando empieza un grind y mientras echa chispas, nubes de polvo en los dos ejes al aterrizar (más tras saltos altos, con una pequeña sacudida de la cámara), al caerse y en las paredes, polvo en la cola al frenar y briznas de hierba en lugar de polvo sobre el césped. Las partículas son pequeños rectángulos semitransparentes que crecen y se desvanecen, ordenados por profundidad entre las caras 3D. skx_emit() y skx_puff() sirven para efectos propios.",
-    "category": "Skateboard (3D)"
   }
 }

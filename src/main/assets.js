@@ -9,6 +9,8 @@ const { encodeTim, readTimHeader, halfwordsFor, tpageSpan, rectsOverlap, vramWar
 const media = require('./convert/media');
 const objconv = require('./convert/obj');
 const levelconv = require('./convert/level');
+const sf2conv = require('./convert/sf2');
+const midiconv = require('./convert/midi');
 const { tr, trMark } = require('./i18n');
 
 const CONVERTER_VERSION = 1;
@@ -19,12 +21,16 @@ const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.bmp'];
 const AUDIO_EXT = ['.wav', '.mp3', '.ogg', '.flac', '.aif', '.aiff', '.m4a', '.opus'];
 const VIDEO_EXT = ['.mp4', '.avi', '.mkv', '.mov', '.webm', '.mpg', '.mpeg', '.wmv'];
 const MODEL_EXT = ['.obj'];
+const SF2_EXT = ['.sf2'];
+const MIDI_EXT = ['.mid', '.midi'];
 
 /** Asset types. `passthrough` = source extension that is already in the target format. */
 const TYPES = {
   tim: { label: trMark('Bild → TIM'), ext: 'tim', inputs: [...IMAGE_EXT, '.tim'], passthrough: '.tim', embed: true, disc: false },
   vag: { label: trMark('Soundeffekt → VAG'), ext: 'vag', inputs: [...AUDIO_EXT, '.vag'], passthrough: '.vag', embed: true, disc: false },
   xa: { label: trMark('Musik → XA'), ext: 'xa', inputs: [...AUDIO_EXT, '.xa'], passthrough: '.xa', embed: false, disc: true, discOnly: true },
+  sfont: { label: trMark('SoundFont (SF2) → Instrumente'), ext: 'sbk', inputs: [...SF2_EXT, '.sbk'], passthrough: '.sbk', embed: true, disc: false },
+  midi: { label: trMark('MIDI → Song'), ext: 'sng', inputs: [...MIDI_EXT, '.sng'], passthrough: '.sng', embed: true, disc: false },
   str: { label: trMark('Video → STR'), ext: 'str', inputs: [...VIDEO_EXT, '.str'], passthrough: '.str', embed: false, disc: true, discOnly: true },
   mesh: { label: trMark('3D-Modell (OBJ) → PSM'), ext: 'psm', inputs: [...MODEL_EXT, '.psm'], passthrough: '.psm', embed: true, disc: false },
   level: { label: trMark('Level (OBJ mit Sektoren) → LVL'), ext: 'lvl', inputs: [...MODEL_EXT, '.lvl'], passthrough: '.lvl', embed: true, disc: false },
@@ -35,6 +41,8 @@ const DEFAULT_OPTIONS = {
   tim: { bpp: 8, placement: 'auto', x: 320, y: 0, clutX: 0, clutY: 480, transparency: 'alpha', semiTransparent: false, dither: true },
   vag: { rate: 22050, loop: false },
   xa: { rate: 37800, channels: 2, file: 1, channel: 0 },
+  sfont: { rate: 22050, presets: 'used', keys: 'all' },
+  midi: { bank: '' },
   str: { width: 320, height: 240, fps: 15, speed: 2, rate: 37800, channels: 2, codec: 'v2' },
   mesh: { ...objconv.DEFAULT_MESH_OPTIONS },
   level: { ...levelconv.DEFAULT_LEVEL_OPTIONS },
@@ -46,6 +54,8 @@ function suggestType(file) {
   if (IMAGE_EXT.includes(ext) || ext === '.tim') return 'tim';
   if (ext === '.vag') return 'vag';
   if (ext === '.xa') return 'xa';
+  if (SF2_EXT.includes(ext) || ext === '.sbk') return 'sfont';
+  if (MIDI_EXT.includes(ext) || ext === '.sng') return 'midi';
   if (VIDEO_EXT.includes(ext) || ext === '.str') return 'str';
   if (MODEL_EXT.includes(ext) || ext === '.psm') return 'mesh';
   if (ext === '.lvl') return 'level';
@@ -302,6 +312,29 @@ function levelMetaFromFile(buf) {
   };
 }
 
+/** The songs whose instruments come from this bank (option bank, or no bank and it is the first one). */
+function songsOfBank(config, bank) {
+  const first = config.assets.find((a) => a.type === 'sfont');
+  return config.assets.filter((a) => a.type === 'midi' && (a.options && a.options.bank ? a.options.bank === bank.id : first === bank));
+}
+
+/** Notes per instrument of all songs of a bank (for 'used' presets); unreadable songs are skipped. */
+async function bankNotes(dir, config, bank, log) {
+  const used = new Map();
+  for (const song of songsOfBank(config, bank)) {
+    if (isPassthrough(song)) continue;
+    try {
+      for (const [k, notes] of midiconv.usedNotes(await fsp.readFile(path.join(dir, song.source)))) {
+        if (!used.has(k)) used.set(k, new Set());
+        for (const n of notes) used.get(k).add(n);
+      }
+    } catch (e) {
+      log('  ' + tr('Warnung ({id}): {warning}', { id: song.id, warning: e.message }) + '\n');
+    }
+  }
+  return used;
+}
+
 function psmMetaFromFile(buf) {
   const m = objconv.readPsm(buf);
   return { vertices: m.frames[0] ? m.frames[0].length : 0, faces: m.faces.length, frames: m.frames.length, bones: m.bones.map((b, i) => ({ name: `bone${i}`, ...b })), radius: m.radius, warnings: [] };
@@ -369,7 +402,10 @@ async function processAssets(project, ctx = {}) {
     if (asset.type === 'tim' && !isPassthrough(asset) && placement.has(asset.id)) {
       options = { ...options, ...placement.get(asset.id) };
     }
-    const deps = (asset.type === 'mesh' || asset.type === 'level') && !isPassthrough(asset) ? meshDeps(dir, asset, config).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null])) : undefined;
+    let deps = (asset.type === 'mesh' || asset.type === 'level') && !isPassthrough(asset) ? meshDeps(dir, asset, config).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null])) : undefined;
+    if (asset.type === 'sfont' && !isPassthrough(asset) && options.presets !== 'all') {
+      deps = songsOfBank(config, asset).map((a) => path.join(dir, a.source)).map((f) => (fs.existsSync(f) ? [toPosix(path.relative(dir, f)), srcStamp(f)] : [f, null]));
+    }
     const key = JSON.stringify({ v: TYPE_VERSION[asset.type] || CONVERTER_VERSION, type: asset.type, options, stamp, deps });
     const old = await readMeta(dir, asset);
 
@@ -379,6 +415,8 @@ async function processAssets(project, ctx = {}) {
       if (asset.type === 'str') Object.assign(meta, media.inspectStr(await fsp.readFile(src), guessStrSector(stamp.size)));
       if (asset.type === 'mesh') Object.assign(meta, psmMetaFromFile(await fsp.readFile(src)));
       if (asset.type === 'level') Object.assign(meta, levelMetaFromFile(await fsp.readFile(src)));
+      if (asset.type === 'sfont') Object.assign(meta, sf2conv.bankInfo(await fsp.readFile(src)));
+      if (asset.type === 'midi') Object.assign(meta, midiconv.songInfo(await fsp.readFile(src)));
       results.push({ asset, file: out, meta });
       continue;
     }
@@ -406,6 +444,22 @@ async function processAssets(project, ctx = {}) {
       const pvs = info.pvs ? tr(', PVS: im Schnitt {avg} von {n} Sektoren sichtbar ({samples} Blickpunkte)', { avg: info.pvs.avg, n: info.sectors.length, samples: info.pvs.samples }) : '';
       log('    ' + tr('{n} Sektoren, {faces} Flächen, {floors} Boden- und {walls} Wandstücke{pvs}, {seconds} s', { n: info.sectors.length, faces: info.faces, floors: info.floors, walls: info.walls, pvs, seconds: (info.ms / 1000).toFixed(1) }) + '\n');
       for (const w of info.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
+    } else if (asset.type === 'sfont') {
+      const used = options.presets === 'all' ? null : await bankNotes(dir, config, asset, log);
+      const { buffer, info } = sf2conv.buildBank(await fsp.readFile(src), options, used);
+      await fsp.writeFile(out, buffer);
+      meta = { ...meta, ...info };
+      log('    ' + tr('{presets} Instrumente, {samples} Samples, {kb} KB Soundspeicher', { presets: info.presets.length, samples: info.samples, kb: Math.round(info.spuBytes / 1024) }) + '\n');
+      for (const w of info.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
+    } else if (asset.type === 'midi') {
+      const { buffer, info } = midiconv.buildSong(await fsp.readFile(src));
+      await fsp.writeFile(out, buffer);
+      const { used, ...rest } = info;
+      meta = { ...meta, ...rest, instruments: [...used.keys()] };
+      const bank = config.assets.find((a) => a.type === 'sfont' && (options.bank ? a.id === options.bank : true));
+      if (options.bank && !bank) rest.warnings.push(tr('Die Instrumentenbank „{bank}“ gibt es nicht.', { bank: options.bank }));
+      log('    ' + tr('{seconds} s, Schleife ab {loop} s, bis zu {notes} Noten gleichzeitig', { seconds: (info.lengthMs / 1000).toFixed(1), loop: (info.loopStartMs / 1000).toFixed(1), notes: info.maxNotes }) + '\n');
+      for (const w of rest.warnings) log('  ' + tr('Warnung ({id}): {warning}', { id: asset.id, warning: w }) + '\n');
     } else {
       const exe = ctx.tools && ctx.tools.psxavenc;
       if (!exe) throw new Error(tr('Für {source} wird psxavenc benötigt. Installiere es unter „Toolchain“.', { source: asset.source }));
@@ -482,6 +536,24 @@ function generateHeader(results, discs) {
           L.push(`#define ${M}_BONE_${n} ${i}`);
         });
       }
+      if (asset.type === 'sfont' && meta.presets) {
+        L.push(`#define ${M}_SPU ${meta.spuBytes}   /* Byte im Soundspeicher */`);
+        L.push(`/* SeqBank bank;  seq_load_bank((const u_char *)${M}, &bank);  (ps1lib seq.h) */`);
+        for (const p of meta.presets.slice(0, 48)) L.push(`/*   ${p.bank === 128 ? 'Schlagzeug' : 'Bank ' + p.bank} ${p.program}: ${String(p.name || '').replace(/\*\//g, '').replace(/[^\x20-\x7e]/g, '?')} */`);
+      }
+      if (asset.type === 'midi' && meta.lengthMs !== undefined) {
+        L.push(`#define ${M}_MS ${meta.lengthMs}`);
+        L.push(`#define ${M}_LOOP_MS ${meta.loopStartMs}`);
+        L.push(`#define ${M}_BPM ${meta.bpm}`);
+        const names = new Set();
+        (meta.marks || []).forEach((name, i) => {
+          let n = cIdent(name).toUpperCase();
+          while (names.has(n)) n += '_';
+          names.add(n);
+          L.push(`#define ${M}_MARK_${n} ${i}`);
+        });
+        L.push(`/* seq_play((const u_char *)${M}, &bank, 1);  (ps1lib seq.h) */`);
+      }
       if (asset.type === 'level' && meta.sectors) {
         L.push(`#define ${M}_SECTORS ${meta.sectors.length}`);
         const names = new Set();
@@ -539,6 +611,8 @@ function describe(asset, meta) {
     return ` -> TIM ${meta.bpp}bpp ${meta.width}x${meta.height} @ ${meta.x},${meta.y}` + (meta.bpp !== 16 ? ` CLUT ${meta.clutX},${meta.clutY}` : '');
   }
   if (asset.type === 'vag') return ` -> VAG ${asset.options.rate || ''} Hz`;
+  if (asset.type === 'sfont' && meta.presets) return ` -> SBK ${meta.presets.length} presets, ${meta.samples} samples, ${Math.round(meta.spuBytes / 1024)} KB SPU`;
+  if (asset.type === 'midi' && meta.lengthMs !== undefined) return ` -> SNG ${(meta.lengthMs / 1000).toFixed(1)} s, loop ${(meta.loopStartMs / 1000).toFixed(1)}-${(meta.loopEndMs / 1000).toFixed(1)} s, ${meta.bpm} BPM`;
   if (asset.type === 'xa') return ` -> XA ${asset.options.rate} Hz, ${asset.options.channels} ch, file ${asset.options.file}, channel ${asset.options.channel}` + (meta.seconds ? `, ${meta.seconds} s` : '');
   if (asset.type === 'str') return ` -> STR ${meta.width || asset.options.width}x${meta.height || asset.options.height}, ${meta.frames || '?'} frames`;
   if (asset.type === 'level' && meta.sectors) {
@@ -584,6 +658,8 @@ module.exports = {
   AUDIO_EXT,
   VIDEO_EXT,
   MODEL_EXT,
+  SF2_EXT,
+  MIDI_EXT,
   suggestType,
   createAsset,
   outputPath,

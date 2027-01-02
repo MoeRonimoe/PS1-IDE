@@ -1,11 +1,11 @@
 # PS1 IDE
 
 Entwicklungsumgebung für PlayStation-1-Homebrew unter Windows: Editor (Monaco) mit PSYQ-Vervollständigung
-und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, Video → STR,
-OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
+und Snippets, Build-System (C → PS-EXE → CD-Image), Asset-Konverter (PNG → TIM, WAV → VAG/XA, SoundFont + MIDI → Musik
+für den Soundchip, Video → STR, OBJ → 3D-Modell), Start im Emulator PCSX-Redux und Debugger mit Haltepunkten – alles in einem Programm.
 
 Vorlagen: Hallo Welt, Spiel-Grundgerüst (2D), Top-Down-RPG, Arena-Shooter (Neon), 2D-Jump'n'Run (drei Level als
-Text-Karten, Parallax-Hintergrund, Laternen als Kontrollpunkte), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
+Text-Karten, Parallax-Hintergrund, Laternen als Kontrollpunkte, Musik aus SoundFont und MIDI), 3D-Rennspiel, 3D-Flugspiel, 3D-Jump'n'Run,
 Survival-Horror (feste Kameras vor vorgerenderten Hintergründen aus Blender), 3D-Prügelspiel (Kämpfer mit Bones vor
 einem Rundum-Panorama), 3D-Fußball (Käfigfußball 5 gegen 5 mit Mannschafts-KI und Wiederholung), Ego-Shooter
 (eine Küstenfestung aus Sektoren mit vorberechneter Sichtbarkeit, Gegner mit KI, drei Waffen),
@@ -143,6 +143,61 @@ SCHWER. `node tools/gen-assets/rhythm-songs.js <Vorlagen-Ordner>` erzeugt Musik 
 derselben Partitur, deshalb liegt jede Note auf einem Ton; mit `--check` zeigt es nur, wie viele Noten
 jede Schwierigkeit hat. Den Versatz zwischen Bild und Ton (Fernseher, Anlage) stellt man im Titelmenü
 ein oder lässt ihn messen: Zu einer Klick-Spur drückt man zwölfmal im Takt.
+
+## Musik aus SoundFont und MIDI
+
+Neben XA-Musik von der CD kann die Musik auch als Noten kommen, die der Soundchip selbst spielt. Die
+Instrumente kommen aus einem SoundFont (`.sf2`, Asset-Typ „SoundFont (SF2) → Instrumente“), die Stücke aus
+MIDI-Dateien (`.mid`, „MIDI → Song“). Beim Bauen macht die IDE aus dem SoundFont SPU-Samples für den
+Soundspeicher und aus jeder MIDI-Datei eine kurze Notenliste von wenigen KB. Das Modul `ps1lib/seq`
+spielt sie mit beiden SDKs ab. Es braucht keine CD und kaum Rechenzeit; das Tempo folgt dem Bildzähler
+und bleibt auch bei Rucklern gleich.
+
+```c
+static SeqBank band;
+sound_init();
+seq_load_bank((const u_char *)ASSET_BAND, &band);      /* Samples in den Soundspeicher */
+seq_play((const u_char *)ASSET_TITEL, &band, 1);       /* 1 = endlos wiederholen */
+...
+seq_update();                                          /* einmal pro Bild */
+```
+
+- **Übernommen werden:**
+  - aus dem SoundFont: Tastenbereiche, Grundton und Stimmung, Lautstärke, Panorama, Schleifen, die
+    Lautstärke-Hüllkurve als ADSR des Soundchips und Exklusiv-Gruppen (offene und geschlossene Hi-Hat);
+  - aus dem MIDI: Noten, Programm- und Bankwechsel, Lautstärke (7), Panorama (10), Expression (11),
+    Sustain (64), Pitch Bend mit seinem Bereich, Tempowechsel und Taktart. Kanal 10 ist das Schlagzeug.
+- **Nicht übernommen werden** Filter, LFOs, Modulatoren und Effekte eines SoundFonts.
+- **Platz sparen:**
+  - Die Samples werden auf höchstens 22050 Hz gebracht (einstellbar).
+  - Die Bank enthält nur die Instrumente, die die MIDI-Songs des Projekts spielen, auf Wunsch sogar nur
+    die gespielten Tasten.
+  - Ab 448 KB warnt die IDE, denn der Soundspeicher hat 512 KB.
+- **Schleifen:** Die Marker „loopStart“ und „loopEnd“ im MIDI (oder Controller 111 als Anfang) legen die
+  Schleife fest; ohne sie wiederholt sich das ganze Stück.
+- **Marker:** Andere Marker stehen in `assets.h` als `ASSET_<SONG>_MARK_<NAME>` und melden sich im Spiel
+  mit `SEQ_EV_MARK`. `seq_events()` meldet außerdem jeden Schlag und jeden neuen Takt.
+- **Stimmen:** Die Musik nimmt die Stimmen 8–23 (`seq_voices`); die Soundeffekte von `sound_fx` bleiben
+  auf 0–7.
+- **Steuerung im Spiel:**
+  - `seq_fade` blendet aus, `seq_speed` und `seq_transpose` machen die Musik schneller und höher.
+  - `seq_channel_volume` blendet einzelne Kanäle ein und aus.
+  - `seq_note_on` spielt einzelne Noten mit den Instrumenten, z. B. für Jingles.
+
+Die Snippets unter „Audio“ zeigen das: `ps1seq` (laden und abspielen), `ps1seqswitch` (Song wechseln mit
+Ausblenden), `ps1seqlayers` (Musik in Ebenen), `ps1seqbeat` (im Takt), `ps1seqjingle` (Jingle aus
+einzelnen Noten) und `ps1seqtempo` (schneller und höher).
+
+Die Vorlage „Jump'n'Run (2D)“ spielt so ihre ganze Musik:
+- ein Stück je Level, Titel, Abspann und zwei Jingles;
+- in der Pause schweigen Bass und Schlagzeug;
+- die Laternen leuchten im Takt;
+- wenn im Uhrturm die Glocke schlägt (ein Marker im MIDI), glüht der Mond auf.
+
+`node tools/gen-assets/jump-music.js <Vorlagen-Ordner>` erzeugt den SoundFont mit eigenen, dort
+synthetisierten Instrumenten (Spieluhr, Celesta, Pizzicato, Flöte, Streicher, Turmglocke, Horn und ein
+Schlagzeug mit Holzblöcken für die Uhr) und die MIDI-Dateien. Mit `--check` zeigt es außerdem Länge,
+Schleife und Stimmen jedes Stücks und den Platz der Bank im Soundspeicher.
 
 ## Spiele auf mehreren CDs
 

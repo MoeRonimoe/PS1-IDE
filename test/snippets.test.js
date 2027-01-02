@@ -20,12 +20,12 @@ const snippets = fs
 // stand-in for the generated build/gen/assets.h (names used by the snippets' default values)
 const ASSET_NAMES = ['player_tim', 'tiles_tim', 'jump_vag', 'car_psm', 'crate_psm', 'crate_tex_tim', 'flag_psm', 'hero_psm', 'tree_psm',
   'tree_low_psm', 'plane_psm', 'prop_psm', 'cloud_tex_tim', 'engine_vag', 'sky_tim', 'atlas_tim', 'level_lvl', 'gun_psm', 'hero_low_psm',
-  'far_tim', 'near_tim'];
+  'far_tim', 'near_tim', 'band_sbk', 'titel_sng'];
 const ASSETS_H = [
   '#ifndef ASSETS_H',
   '#define ASSETS_H',
   ...ASSET_NAMES.map((n) =>
-    `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm|lvl)$/, '').toUpperCase()} _binary_${n}_start`),
+    `extern unsigned long _binary_${n}_start[];\n#define ASSET_${n.replace(/_(tim|vag|psm|lvl|sbk|sng)$/, '').toUpperCase()} _binary_${n}_start`),
   '#define XATRACK_MUSIC { "\\\\MUSIC.XA;1", 1, 0, 1840 }',
   '#define VIDEO_INTRO { "\\\\INTRO.STR;1", 320, 240, 100 }',
   '#define DISC_LEVEL1 "\\\\LEVEL1.BIN;1"',
@@ -79,6 +79,7 @@ const PRELUDE = `#include <sys/types.h>
 #include "ps1lib/skel.h"
 #include "ps1lib/hud.h"
 #include "ps1lib/music.h"
+#include "ps1lib/seq.h"
 #include "ps1lib/video.h"
 #include "ps1lib/card.h"
 #include "ps1lib/pano.h"
@@ -182,7 +183,7 @@ for (const s of snippets.filter((x) => x.sdk === 'psyq')) {
 }
 
 // ps1lib snippets marked for both SDKs: also compile them against PSn00bSDK (ps1lib/sdk.h maps the names)
-const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'video', 'card', 'pano', 'level', 'disc']
+const PN_LIB_PRELUDE = ['gfx', 'pad', 'menu', 'sound', 'r3d', 'skel', 'hud', 'music', 'seq', 'video', 'card', 'pano', 'level', 'disc']
   .map((m) => `#include "ps1lib/${m}.h"`).join('\n') + '\n#include "assets.h"\n';
 for (const s of snippets.filter((x) => x.sdk === 'psyq' && (x.sdks || []).includes('psn00bsdk'))) {
   const skip = !gcc.found || !psn00b.found ? 'gcc oder PSn00bSDK nicht installiert' : false;

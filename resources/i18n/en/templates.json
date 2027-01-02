@@ -69,7 +69,7 @@
   },
   "psyq-jumpnrun": {
     "name": "Platformer (2D)",
-    "description": "NACHTLICHT: The shadows have blown out the town's lanterns. Mira runs through the alleys, over the roofs and up the clock tower and lights them again. Three levels as text maps with tiles (solid, planks, spikes, water), fixed-point jump physics with variable jump height, running, coyote time and jump buffer; moving platforms, crumbling stones, springs, lanterns as checkpoints, sparks and hidden stars. Enemies: beetles to stomp, spiky beetles, bats and ghosts that shy away from the light. Parallax background, glow with additive transparency, music and sounds are included. Uses ps1lib (graphics, controller, menus, sound, music)."
+    "description": "NACHTLICHT: The shadows have blown out the town's lanterns. Mira runs through the alleys, over the roofs and up the clock tower and lights them again. Three levels as text maps with tiles (solid, planks, spikes, water), fixed-point jump physics with variable jump height, running, coyote time and jump buffer; moving platforms, crumbling stones, springs, lanterns as checkpoints, sparks and hidden stars. Enemies: beetles to stomp, spiky beetles, bats and ghosts that shy away from the light. Parallax background and glow with additive transparency. The sound chip plays the music itself from a SoundFont with its own instruments and MIDI songs: one piece per level, jingles, bass and drums fall silent in the pause, the lanterns pulse to the beat. Uses ps1lib (graphics, controller, menus, sound, SoundFont music)."
   },
   "psyq-pinball": {
     "name": "Pinball (3D)",

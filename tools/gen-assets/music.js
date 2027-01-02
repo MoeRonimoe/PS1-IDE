@@ -10,7 +10,8 @@
 //   lead like a terrace chant, rock drums.
 // sturm (Ego-Shooter): 8 bars in D minor at 100 BPM, a march: dotted brass bass, held strings,
 //   a horn melody, snare rolls and big drums.
-// laterne (Jump'n'Run): 8 bars in F major at 144 BPM, a night-time music box: pizzicato bass,
+// laterne (the first music of the Jump'n'Run, which now plays jump-music.js from a SoundFont):
+//   8 bars in F major at 144 BPM, a night-time music box: pizzicato bass,
 //   celesta lead, music-box arpeggio and light drums.
 // kristall (Puzzle): 8 bars in D major at 92 BPM, calm and spacious: soft pad chords, a slow
 //   glockenspiel melody, rippling bell arpeggio, deep bass and only quiet hats.

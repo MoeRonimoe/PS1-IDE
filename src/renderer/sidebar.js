@@ -88,6 +88,8 @@ function fileIcon(name) {
   if (/\.(png|jpe?g|bmp|tim)$/i.test(name)) return 'image';
   if (/\.(wav|mp3|ogg|flac|vag)$/i.test(name)) return 'sound';
   if (/\.xa$/i.test(name)) return 'music';
+  if (/\.(sf2|sbk)$/i.test(name)) return 'keys';
+  if (/\.(mid|midi|sng)$/i.test(name)) return 'notes';
   if (/\.(mp4|avi|mkv|mov|webm|str)$/i.test(name)) return 'video';
   if (/\.(c|h|s)$/i.test(name)) return 'code';
   return 'file';
@@ -257,7 +259,7 @@ async function deleteEntry(target) {
 // assets
 // ------------------------------------------------------------------------------------------
 
-const TYPE_ICON = { tim: 'image', vag: 'sound', xa: 'music', str: 'video', mesh: 'cube', raw: 'data' };
+const TYPE_ICON = { tim: 'image', vag: 'sound', xa: 'music', sfont: 'keys', midi: 'notes', str: 'video', mesh: 'cube', level: 'cube', raw: 'data' };
 
 export async function importAssets(files) {
   if (!state.project || !files.length) return;
@@ -293,11 +295,11 @@ function renderAssets() {
       h('div', { class: 'side-empty' },
         tr('Noch keine Assets.'), h('br'),
         tr('Ziehe Bilder, Sounds oder Videos ins Fenster oder klicke auf +.'), h('br'), h('br'),
-        h('span', { class: 'muted' }, tr('PNG/JPG → TIM · WAV/MP3 → VAG oder XA · MP4 → STR'))),
+        h('span', { class: 'muted' }, tr('PNG/JPG → TIM · WAV/MP3 → VAG oder XA · SF2 + MIDI → Musik · MP4 → STR'))),
     );
     return;
   }
-  const groups = [['tim', tr('Bilder')], ['vag', tr('Soundeffekte')], ['xa', tr('Musik (XA)')], ['str', tr('Videos (STR)')], ['mesh', tr('3D-Modelle')], ['level', tr('Level')], ['raw', tr('Binärdateien')]];
+  const groups = [['tim', tr('Bilder')], ['vag', tr('Soundeffekte')], ['xa', tr('Musik (XA)')], ['sfont', tr('Instrumente (SoundFont)')], ['midi', tr('Songs (MIDI)')], ['str', tr('Videos (STR)')], ['mesh', tr('3D-Modelle')], ['level', tr('Level')], ['raw', tr('Binärdateien')]];
   const list = h('div', { class: 'side-tree' });
   for (const [type, label] of groups) {
     const items = assets.filter((a) => a.type === type);

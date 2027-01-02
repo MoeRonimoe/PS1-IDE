@@ -12,7 +12,7 @@ const LIB_HEADERS = {
   disc: 'ps1lib/disc.h', stage: 'ps1lib/stage.h', pano: 'ps1lib/pano.h', level: 'ps1lib/level.h',
 };
 // keep in sync with MODULE_DEPS in src/main/project.js
-const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'], level: ['r3d'] };
+const MODULE_DEPS = { sdk: [], gfx: ['sdk'], pad: ['sdk'], menu: ['gfx', 'pad'], sound: ['sdk'], r3d: ['gfx'], skel: ['r3d', 'gfx'], hud: ['gfx'], music: ['sound', 'disc'], seq: ['sound'], video: ['gfx', 'pad', 'music'], card: ['sdk'], disc: ['sdk'], stage: ['r3d', 'disc'], pano: ['r3d'], level: ['r3d'] };
 
 let index = { functions: [], macros: [], types: [] };
 let byName = new Map();

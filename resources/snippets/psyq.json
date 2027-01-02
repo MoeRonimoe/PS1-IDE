@@ -432,6 +432,129 @@
     "needsAsset": true
   },
   {
+    "id": "seq-music",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Musik aus SoundFont und MIDI",
+    "prefix": "ps1seq",
+    "description": "Lädt die Instrumente eines SoundFont-Assets in den Soundspeicher und spielt einen MIDI-Song damit ab. Der Soundchip spielt die Noten selbst: keine CD nötig, kaum Rechenzeit, Schleife ab dem Marker „loopStart“. Fügt das Modul ps1lib/seq hinzu. Assets: „SoundFont (SF2) → Instrumente“ und „MIDI → Song“.",
+    "context": "function",
+    "modules": ["seq"],
+    "globals": "static SeqBank ${1:band};   /* die Instrumente */",
+    "setup": "sound_init();\nseq_load_bank((const u_char *)${2:ASSET_BAND}, &${1:band});   /* Samples in den Soundspeicher */\nseq_play((const u_char *)${3:ASSET_TITEL}, &${1:band}, 1);      /* 1 = endlos wiederholen */",
+    "body": [
+      "seq_update();   /* einmal pro Bild: spielt die faelligen Noten */$0"
+    ],
+    "needsAsset": true
+  },
+  {
+    "id": "seq-switch",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Song wechseln mit Ausblenden",
+    "prefix": "ps1seqswitch",
+    "description": "Blendet den laufenden Song in einer halben Sekunde aus und startet danach den nächsten, z. B. beim Wechsel vom Level in den Kampf. Baut auf „Musik aus SoundFont und MIDI“ auf.",
+    "context": "function",
+    "requires": "seq-music",
+    "modules": ["seq", "pad"],
+    "globals": "static const u_char *seqNext;   /* kommt nach dem Ausblenden */\n\nstatic void music_switch(const u_char *song)\n{\n    seqNext = song;\n    seq_fade(0, ${2:30});   /* ausblenden (Bilder); bei 0 haelt der Song danach an */\n}",
+    "body": [
+      "if (seqNext && !seq_playing()) {        /* ausgeblendet: der neue Song, wieder laut */",
+      "    seq_play(seqNext, &band, 1);",
+      "    seqNext = 0;",
+      "}",
+      "if (pad_pressed(0, PADRup)) music_switch((const u_char *)${1:ASSET_TITEL});$0"
+    ]
+  },
+  {
+    "id": "seq-layers",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Musik in Ebenen (Kanäle einblenden)",
+    "prefix": "ps1seqlayers",
+    "description": "Dynamische Musik: einzelne MIDI-Kanäle werden lauter oder leiser, ohne dass der Song neu anfängt, z. B. kommen Schlagzeug und Bass dazu, sobald Gegner in der Nähe sind. Baut auf „Musik aus SoundFont und MIDI“ auf.",
+    "context": "function",
+    "requires": "seq-music",
+    "modules": ["seq"],
+    "globals": "static int layerVol;   /* 0..127: wie laut die zweite Ebene gerade ist */",
+    "body": [
+      "/* Gefahr: die Ebene kommt schnell dazu, danach verschwindet sie langsam */",
+      "layerVol += ${1:x > 100} ? 6 : -2;",
+      "if (layerVol < 0) layerVol = 0;",
+      "if (layerVol > 127) layerVol = 127;",
+      "seq_channel_volume(9, layerVol);          /* MIDI-Kanal 10 = Schlagzeug */",
+      "seq_channel_volume(${2:2}, layerVol);          /* z. B. der Bass auf Kanal 3 */$0"
+    ]
+  },
+  {
+    "id": "seq-beat",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Im Takt der Musik",
+    "prefix": "ps1seqbeat",
+    "description": "Lässt etwas im Takt pulsieren: seq_events meldet jeden Schlag, jeden neuen Takt und jeden Marker aus dem MIDI (als ASSET_<SONG>_MARK_<NAME> in assets.h). Nach seq_update aufrufen. Baut auf „Musik aus SoundFont und MIDI“ auf.",
+    "context": "function",
+    "requires": "seq-music",
+    "modules": ["seq", "gfx"],
+    "globals": "static int ${1:pulse};   /* 0..40, faellt nach jedem Schlag ab */",
+    "body": [
+      "{",
+      "    int ev = seq_events();                 /* was seit dem letzten seq_update geschah */",
+      "    if (ev & SEQ_EV_BAR) ${1:pulse} = 40;          /* erster Schlag im Takt: kraeftig */",
+      "    else if (ev & SEQ_EV_BEAT) ${1:pulse} = 20;    /* die anderen Schlaege */",
+      "    if (ev & SEQ_EV_MARK) {",
+      "        /* ein Marker im MIDI: welcher, sagt seq_mark() */",
+      "    }",
+      "    if (${1:pulse} > 0) ${1:pulse} -= 2;",
+      "}",
+      "gfx_rect(150 - ${1:pulse} / 2, 110 - ${1:pulse} / 2, 20 + ${1:pulse}, 20 + ${1:pulse}, 255, 200, 80, ${2:5});$0"
+    ]
+  },
+  {
+    "id": "seq-jingle",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Jingle aus einzelnen Noten",
+    "prefix": "ps1seqjingle",
+    "description": "Spielt mit seq_note_on eine kleine Tonfolge mit einem Instrument der Bank, unabhängig vom Song, z. B. beim Einsammeln. Danach werden die Noten losgelassen und klingen aus. Baut auf „Musik aus SoundFont und MIDI“ auf.",
+    "context": "function",
+    "requires": "seq-music",
+    "modules": ["seq", "pad"],
+    "globals": "static const u_char jingleKeys[4] = { 72, 76, 79, 84 };   /* C E G C */\nstatic int jingleT = -1, jingleV[4];",
+    "body": [
+      "if (pad_pressed(0, PADRright)) jingleT = 0;",
+      "if (jingleT >= 0) {",
+      "    if (jingleT % 6 == 0 && jingleT / 6 < 4)    /* alle 6 Bilder eine Note */",
+      "        jingleV[jingleT / 6] = seq_note_on(&band, 0, ${1:0}, jingleKeys[jingleT / 6], 110, 64);   /* Bank, Programm, Taste, Anschlag, Pan */",
+      "    if (++jingleT == ${2:40}) {",
+      "        int i;",
+      "        for (i = 0; i < 4; i++) seq_note_off(jingleV[i]);   /* loslassen: sie klingen aus */",
+      "        jingleT = -1;",
+      "    }",
+      "}$0"
+    ]
+  },
+  {
+    "id": "seq-tempo",
+    "sdks": ["psyq", "psn00bsdk"],
+    "category": "Audio",
+    "label": "Musik schneller und höher",
+    "prefix": "ps1seqtempo",
+    "description": "Wenn die Zeit knapp wird, spielt die Musik schneller (seq_speed) und einen Halbton höher (seq_transpose, das Schlagzeug bleibt). Baut auf „Musik aus SoundFont und MIDI“ auf.",
+    "context": "function",
+    "requires": "seq-music",
+    "modules": ["seq"],
+    "body": [
+      "if (${1:score} > ${2:1000}) {          /* z. B. die letzten Sekunden einer Runde */",
+      "    seq_speed(4096 + 600);                   /* 4096 = wie im Song */",
+      "    seq_transpose(1);",
+      "} else {",
+      "    seq_speed(4096);",
+      "    seq_transpose(0);",
+      "}$0"
+    ]
+  },
+  {
     "id": "video-play",
     "sdks": ["psyq", "psn00bsdk"],
     "category": "Video",

@@ -506,6 +506,27 @@ sie zusammen mit der Liste der einzelnen Änderungen.
   - Funken, Staub und Gras (`ps1skatefx`).
 
   Mit PSYQ oder PSn00bSDK.
+- **Musik aus SoundFont und MIDI**: Neben XA-Musik von der CD spielt jetzt auch der Soundchip selbst
+  Noten, mit PSYQ und PSn00bSDK.
+  - Neue Asset-Typen „SoundFont (SF2) → Instrumente“ und „MIDI → Song“. Aus dem SoundFont werden
+    SPU-Samples mit Schleifen, Hüllkurve, Tastenbereichen und Stimmung, aus jeder MIDI-Datei eine
+    Notenliste von wenigen KB mit Tempo, Lautstärke, Panorama, Pitch Bend, Sustain und Schleife über die
+    Marker „loopStart“ und „loopEnd“. Die Bank enthält nur die Instrumente, die die Songs des Projekts
+    spielen. Die Asset-Seite zeigt Instrumente, Soundspeicher, Länge, Tempo und Marker.
+  - Neues ps1lib-Modul `seq`: Songs abspielen, pausieren, ausblenden, schneller und höher spielen,
+    einzelne Kanäle ein- und ausblenden, einzelne Noten für Jingles. Es meldet Schläge, Takte und Marker
+    für Effekte im Takt.
+  - Sechs Snippets unter „Audio“: laden und abspielen (`ps1seq`), Song wechseln mit Ausblenden, Musik
+    in Ebenen, im Takt der Musik, Jingle aus einzelnen Noten, schneller und höher.
+  - Das **Jump'n'Run (2D)** „Nachtlicht“ spielt seine Musik jetzt so.
+    - Ein eigener SoundFont mit Spieluhr, Celesta, Pizzicato, Flöte, Streichern, Turmglocke, Horn und
+      Schlagzeug.
+    - Ein Stück für den Titel, je eines für die Gassen, die Dächer und den Uhrturm, ein Abspann und
+      Jingles für „Geschafft“ und „Spiel vorbei“.
+    - In der Pause schweigen Bass und Schlagzeug, die Laternen leuchten im Takt, und wenn im Uhrturm die
+      Glocke schlägt, glüht der Mond auf.
+    - Der Stern klingt als kleines Arpeggio auf der Celesta.
+    - Die CD braucht das Spiel nicht mehr.
 
 ## 0.4.0 – 10.12.2026
 

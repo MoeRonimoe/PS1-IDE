@@ -36,5 +36,7 @@ int  sound_fx(const SoundSample *s, int volume);             /* liefert die benu
 void sound_set_pitch(int voice, int pitch);                  /* SPU-Wert: 4096 = 44100 Hz   */
 void sound_set_speed(int voice, const SoundSample *s, int speed); /* 4096 = Original      */
 void sound_set_volume(int voice, int left, int right);       /* 0..0x3fff                   */
+/* Rohdaten (SPU-ADPCM ohne Header) in den Soundspeicher, z. B. fuer seq.h: Adresse oder 0 = voll */
+u_long sound_upload(const u_char *data, u_long size);
 
 #endif

@@ -19,10 +19,16 @@
  *   - Hintergrund mit Farbverlauf, Mond, funkelnden Sternen und zwei Parallax-Ebenen
  *   - Lichtschein mit additiver Halbtransparenz, halb durchsichtige Gespenster
  *   - feste Logik-Schritte pro Bild (gfx_frame_vblanks): gleiches Tempo auch bei Rucklern
- *   - Musik als XA von der CD (ps1lib/music), Soundeffekte als VAG (ps1lib/sound)
+ *   - Musik aus SoundFont und MIDI (ps1lib/seq): der Soundchip spielt die Noten selbst mit
+ *     den Instrumenten aus assets/band.sf2, ein Song je Level, Jingles fuer "geschafft" und
+ *     "vorbei"; in der Pause schweigen Bass und Schlagzeug, die Laternen leuchten im Takt,
+ *     und wenn im Uhrturm-Song die Glocke schlaegt (Marker im MIDI), glueht der Mond auf
+ *   - Soundeffekte als VAG (ps1lib/sound), der Stern klingt als kleines Arpeggio aus
+ *     einzelnen Noten der Celesta (seq_note_on)
  *
  * Die Grafiken erzeugt tools/gen-assets/jump-art.js; eigene PNGs mit derselben Aufteilung
- * funktionieren genauso (siehe T_*, F_*, EN_* und IT_* unten).
+ * funktionieren genauso (siehe T_*, F_*, EN_* und IT_* unten). Instrumente und Songs kommen
+ * aus tools/gen-assets/jump-music.js; eigene .sf2- und .mid-Dateien gehen genauso.
  *
  * Steuerung: Steuerkreuz = laufen, X = springen (laenger halten = hoeher),
  *            Viereck halten = rennen, START = Pause.
@@ -35,7 +41,7 @@
 #include "ps1lib/pad.h"
 #include "ps1lib/menu.h"
 #include "ps1lib/sound.h"
-#include "ps1lib/music.h"
+#include "ps1lib/seq.h"
 #include "assets.h"
 #include "levels.h"
 
@@ -203,9 +209,17 @@ static int jumpEdge;                           /* X in diesem Bild gedrueckt (fu
 static short rowLen[MAX_ROWS];
 
 static GfxTexture texTiles, texMira, texEnemies, texItems, texFar, texNear, texLogo;
-static SoundSample sndJump, sndStomp, sndSpark, sndStar, sndHurt, sndSplash, sndBoing, sndIgnite,
-                   sndCrumble, sndOneUp, sndFanfare, sndGameOver, sndMove, sndSelect;
-static const XaTrack song = XATRACK_MUSIC;   /* aus assets.h: Datei, XA-File/-Channel, Laenge */
+static SoundSample sndJump, sndStomp, sndSpark, sndHurt, sndSplash, sndBoing, sndIgnite,
+                   sndCrumble, sndOneUp, sndMove, sndSelect;
+
+/* Musik: die Instrumente (Programme der Bank, siehe assets.h) und ein Song je Level */
+static SeqBank band;
+#define PRG_CELESTA 1
+#define SONG(a) ((const u_char *)(a))
+static const u_char *curSong;
+static int beatGlow;                           /* Laternen leuchten im Takt auf        */
+static int bellGlow;                           /* die Turmglocke laesst den Mond gluehen */
+static int chimeT = -1, chimeV[4];             /* Stern-Arpeggio                       */
 
 static int startLevel;
 static const char *const levelNames[LEVELS] = { "1 GASSEN", "2 DAECHER", "3 UHRTURM" };
@@ -222,6 +236,47 @@ static int rnd(int n)
 }
 
 static void sfx(const SoundSample *s) { sound_fx(s, 0x3000); }
+
+/* einen Song spielen; laeuft er schon, spielt er einfach weiter (Titel -> Steuerung -> Titel) */
+static void song(const u_char *s, int loop)
+{
+    if (s == curSong && seq_playing()) return;
+    curSong = s;
+    seq_volume(0x3fff);
+    seq_play(s, &band, loop);
+}
+
+static const u_char *level_song(int n)
+{
+    if (n == 1) return SONG(ASSET_DAECHER);
+    if (n == 2) return SONG(ASSET_UHRTURM);
+    return SONG(ASSET_GASSEN);
+}
+
+/* Pause: nur Melodie, Spieluhr und Streicher spielen leise weiter (Kanal 3 = Bass, 10 = Schlagzeug) */
+static void music_pause(int on)
+{
+    seq_channel_volume(2, on ? 0 : 127);
+    seq_channel_volume(9, on ? 0 : 127);
+    seq_volume(on ? 0x2400 : 0x3fff);
+}
+
+/* Stern: F-A-C-F auf der Celesta, alle 5 Bilder eine Note */
+static void chime_update(int steps)
+{
+    static const u_char keys[4] = { 77, 81, 84, 89 };
+    int i;
+    if (chimeT < 0) return;
+    for (i = 0; i < steps; i++, chimeT++) {
+        if (chimeT % 5 == 0 && chimeT / 5 < 4) chimeV[chimeT / 5] = seq_note_on(&band, 0, PRG_CELESTA, keys[chimeT / 5], 112, 40 + chimeT * 2);
+        if (chimeT == 70) {
+            int k;
+            for (k = 0; k < 4; k++) seq_note_off(chimeV[k]);   /* ausklingen lassen */
+            chimeT = -2;
+            break;
+        }
+    }
+}
 
 static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh)
 {
@@ -353,6 +408,7 @@ static void background_draw(int cx, int cy)
     sky_draw();
     stars_draw(cx, cy);
     sprite(&texItems, 244 - (cx >> 6), 22 + (below >> 4), IT_MOON_U, 48, 32, 32, 0, Z_MOON);
+    if (bellGlow > 0) glow(260 - (cx >> 6), 38 + (below >> 4), 48 + bellGlow, bellGlow * 2, Z_MOON);
     layer_draw(&texFar, cx >> 2, 104 + (below >> 2), 26, 29, 58, Z_FAR);
     layer_draw(&texNear, cx >> 1, 144 + (below >> 1), 39, 42, 74, Z_NEAR);
 }
@@ -644,7 +700,7 @@ static void mira_die(int how)        /* 0 = besiegt, 1 = Wasser, 2 = Abgrund */
     } else {
         sfx(&sndHurt);
     }
-    music_volume(0x1400);
+    seq_fade(0x1400, 20);
 }
 
 static void mira_hurt(int fromX)
@@ -1051,7 +1107,7 @@ static void item_touch(Ent *e)
     case E_STAR:
         e->alive = 0;
         starsGot |= 1 << e->ey;
-        sfx(&sndStar);
+        chimeT = 0;
         burst((e->x >> 8) + 7, (e->y >> 8) + 7, 12, 20, 255, 210, 60);
         break;
     case E_HEART:
@@ -1156,7 +1212,7 @@ static void ents_draw(int cx, int cy)
             break;
         case E_LAMP:
             sprite(&texItems, x, y, e->ex ? 16 : 0, IT_LAMP_V, 16, 48, 0, Z_ITEM);
-            if (e->ex) glow(x + 8, y + 8, 72, 100 + ((frame >> 2) & 7), Z_GLOW);
+            if (e->ex) glow(x + 8, y + 8, 72 + (beatGlow >> 1), 100 + ((frame >> 2) & 7) + beatGlow, Z_GLOW);
             break;
         case E_GOAL:
             sprite(&texItems, x, y, IT_GOAL_U + (e->ex ? 32 : 0), 48, 32, 48, 0, Z_ITEM);
@@ -1263,6 +1319,7 @@ static void level_start(int n)
     stateT = 0;
     fade = 255;
     fadeSpeed = 0;
+    song(level_song(n), 1);
 }
 
 static void respawn(void)
@@ -1272,7 +1329,7 @@ static void respawn(void)
     mira_place(checkX, checkY);
     camera_update(1);
     fadeSpeed = -16;
-    music_volume(0x3fff);
+    seq_fade(0x3fff, 30);
 }
 
 static void level_clear(Ent *goal)
@@ -1283,8 +1340,9 @@ static void level_clear(Ent *goal)
     state = ST_CLEAR;
     stateT = 0;
     starsTotal[level] |= starsGot;
-    sfx(&sndFanfare);
-    music_volume(0x1800);
+    curSong = SONG(ASSET_GESCHAFFT);
+    seq_volume(0x3fff);
+    seq_play(curSong, &band, 0);              /* 0 = einmal, ohne Schleife */
     burst((goal->x >> 8) + 16, (goal->y >> 8) + 16, 24, 28, 255, 220, 100);
 }
 
@@ -1390,17 +1448,15 @@ static void load_assets(void)
     sound_load_vag((u_char *)ASSET_JUMP, &sndJump);
     sound_load_vag((u_char *)ASSET_STOMP, &sndStomp);
     sound_load_vag((u_char *)ASSET_SPARK, &sndSpark);
-    sound_load_vag((u_char *)ASSET_STAR, &sndStar);
     sound_load_vag((u_char *)ASSET_HURT, &sndHurt);
     sound_load_vag((u_char *)ASSET_SPLASH, &sndSplash);
     sound_load_vag((u_char *)ASSET_BOING, &sndBoing);
     sound_load_vag((u_char *)ASSET_IGNITE, &sndIgnite);
     sound_load_vag((u_char *)ASSET_CRUMBLE, &sndCrumble);
     sound_load_vag((u_char *)ASSET_POWERUP, &sndOneUp);
-    sound_load_vag((u_char *)ASSET_FANFARE, &sndFanfare);
-    sound_load_vag((u_char *)ASSET_GAMEOVER, &sndGameOver);
     sound_load_vag((u_char *)ASSET_MENU_MOVE, &sndMove);
     sound_load_vag((u_char *)ASSET_MENU_SELECT, &sndSelect);
+    seq_load_bank(SONG(ASSET_BAND), &band);   /* die Samples der Instrumente in den Soundspeicher */
 }
 
 static void tables_init(void)
@@ -1447,8 +1503,9 @@ static void step(void)
             } else {
                 state = ST_OVER;
                 stateT = 0;
-                sfx(&sndGameOver);
-                music_stop();
+                curSong = SONG(ASSET_VORBEI);
+                seq_volume(0x3fff);
+                seq_play(curSong, &band, 0);
             }
         }
         break;
@@ -1463,13 +1520,12 @@ static void step(void)
 
 int main(void)
 {
-    int i, steps, choice;
+    int i, steps, choice, ev;
 
     gfx_init(0);                         /* 0 = NTSC, 1 = PAL */
     gfx_set_clear_color(0, 0, 0);
     pad_init();
     sound_init();
-    music_init();
     tables_init();
     load_assets();
     sText = gfx_text_open(72, 84, 184, 8);
@@ -1477,15 +1533,20 @@ int main(void)
     menu_init(&pauseMenu, "PAUSE", pauseItems, 3, 88, 80, 144);
     level_load(0);                       /* Hintergrund fuer das Titelbild */
     fade = 0;
-    music_play(&song, 1);
+    song(SONG(ASSET_TITEL), 1);
 
     while (1) {
         pad_update();
         jumpEdge = pad_pressed(0, PADRdown);
-        music_update();
-        if (!music_playing() && state != ST_OVER) music_play(&song, 1);
         steps = gfx_frame_vblanks();
         if (steps > 3) steps = 3;
+        seq_update();
+        ev = seq_events();
+        if (ev & SEQ_EV_BEAT) beatGlow = ev & SEQ_EV_BAR ? 40 : 24;
+        if ((ev & SEQ_EV_MARK) && curSong == SONG(ASSET_UHRTURM) && seq_mark() == ASSET_UHRTURM_MARK_GLOCKE) bellGlow = 90;
+        beatGlow = beatGlow > steps * 3 ? beatGlow - steps * 3 : 0;
+        bellGlow = bellGlow > steps ? bellGlow - steps : 0;
+        chime_update(steps);
 
         switch (state) {
         case ST_TITLE:
@@ -1523,7 +1584,7 @@ int main(void)
             if (state == ST_PLAY && pad_pressed(0, PADstart) && mira.state == MS_PLAY) {
                 sfx(&sndSelect);
                 pauseMenu.cursor = 0;
-                music_volume(0x1000);
+                music_pause(1);
                 state = ST_PAUSE;
             }
             world_draw(1);
@@ -1535,14 +1596,16 @@ int main(void)
             if (pauseMenu.moved) sfx(&sndMove);
             if (choice >= 0) sfx(&sndSelect);
             if (choice == 0 || choice == MENU_BACK) {
-                music_volume(0x3fff);
+                music_pause(0);
                 state = ST_PLAY;
             } else if (choice == 1) {
-                music_volume(0x3fff);
+                music_pause(0);
+                curSong = 0;                    /* den Song von vorn */
                 level_start(level);
             } else if (choice == 2) {
-                music_volume(0x3fff);
+                music_pause(0);
                 level_load(0);
+                song(SONG(ASSET_TITEL), 1);
                 state = ST_TITLE;
             }
             if (state == ST_PAUSE) menu_draw(&pauseMenu);
@@ -1555,11 +1618,11 @@ int main(void)
             for (i = 0; i < steps; i++) step();
             if (stateT > 90 && pad_pressed(0, PADRdown | PADstart)) {
                 sfx(&sndSelect);
-                music_volume(0x3fff);
                 if (level + 1 < LEVELS) level_start(level + 1);
                 else {
                     state = ST_END;
                     stateT = 0;
+                    song(SONG(ASSET_ENDE), 1);
                 }
             }
             if (state == ST_CLEAR) clear_draw();
@@ -1576,7 +1639,7 @@ int main(void)
             if (stateT > 60) center("X = ZUM TITEL");
             if (stateT > 60 && pad_pressed(0, PADRdown | PADstart)) {
                 sfx(&sndSelect);
-                music_play(&song, 1);
+                song(SONG(ASSET_TITEL), 1);
                 level_load(0);
                 fade = 0;
                 state = ST_TITLE;
@@ -1596,6 +1659,7 @@ int main(void)
             if (stateT > 90 && pad_pressed(0, PADRdown | PADstart)) {
                 sfx(&sndSelect);
                 level_load(0);
+                song(SONG(ASSET_TITEL), 1);
                 fade = 0;
                 state = ST_TITLE;
             }

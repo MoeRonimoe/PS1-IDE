@@ -1,6 +1,6 @@
 {
   "name": "Jump'n'Run (2D)",
-  "description": "NACHTLICHT: Die Schatten haben die Laternen der Stadt ausgeblasen. Mira läuft durch die Gassen, über die Dächer und auf den Uhrturm und zündet sie wieder an. Drei Level als Text-Karten mit Kacheln (fest, Bretter, Stacheln, Wasser), Sprungphysik in Festkomma mit variabler Sprunghöhe, Rennen, Coyote Time und Sprungpuffer; bewegliche Plattformen, bröckelnde Steine, Sprungfedern, Laternen als Kontrollpunkte, Funken und versteckte Sterne. Gegner: Käfer zum Draufspringen, Stachelkäfer, Fledermäuse und Gespenster, die das Licht scheuen. Parallax-Hintergrund, Lichtschein mit additiver Transparenz, Musik und Sounds sind dabei. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, Musik).",
+  "description": "NACHTLICHT: Die Schatten haben die Laternen der Stadt ausgeblasen. Mira läuft durch die Gassen, über die Dächer und auf den Uhrturm und zündet sie wieder an. Drei Level als Text-Karten mit Kacheln (fest, Bretter, Stacheln, Wasser), Sprungphysik in Festkomma mit variabler Sprunghöhe, Rennen, Coyote Time und Sprungpuffer; bewegliche Plattformen, bröckelnde Steine, Sprungfedern, Laternen als Kontrollpunkte, Funken und versteckte Sterne. Gegner: Käfer zum Draufspringen, Stachelkäfer, Fledermäuse und Gespenster, die das Licht scheuen. Parallax-Hintergrund und Lichtschein mit additiver Transparenz. Die Musik spielt der Soundchip selbst aus einem SoundFont mit eigenen Instrumenten und MIDI-Songs: ein Stück je Level, Jingles, in der Pause schweigen Bass und Schlagzeug, die Laternen leuchten im Takt. Nutzt ps1lib (Grafik, Controller, Menüs, Sound, SoundFont-Musik).",
   "sdks": [
     "psyq",
     "psn00bsdk"
@@ -11,6 +11,6 @@
     "pad",
     "menu",
     "sound",
-    "music"
+    "seq"
   ]
 }

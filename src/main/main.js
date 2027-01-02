@@ -349,9 +349,10 @@ const handlers = {
   'dialog:pickFiles': async (title, kind) => {
     const filters = {
       assets: [
-        { name: tr('Alle unterstützten'), extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim', 'wav', 'mp3', 'ogg', 'flac', 'vag', 'xa', 'mp4', 'avi', 'mkv', 'mov', 'webm', 'str', 'obj', 'psm'] },
+        { name: tr('Alle unterstützten'), extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim', 'wav', 'mp3', 'ogg', 'flac', 'vag', 'xa', 'sf2', 'sbk', 'mid', 'midi', 'sng', 'mp4', 'avi', 'mkv', 'mov', 'webm', 'str', 'obj', 'psm'] },
         { name: tr('Bilder'), extensions: ['png', 'jpg', 'jpeg', 'bmp', 'tim'] },
         { name: tr('Audio'), extensions: ['wav', 'mp3', 'ogg', 'flac', 'vag', 'xa'] },
+        { name: tr('SoundFont und MIDI'), extensions: ['sf2', 'sbk', 'mid', 'midi', 'sng'] },
         { name: tr('Video'), extensions: ['mp4', 'avi', 'mkv', 'mov', 'webm', 'str'] },
         { name: tr('3D-Modelle'), extensions: ['obj', 'psm'] },
         { name: tr('Alle Dateien'), extensions: ['*'] },
@@ -377,7 +378,7 @@ const handlers = {
       if (rel.startsWith('..') || path.isAbsolute(rel)) {
         // copy outside files into assets/<type>/
         const type = assetsLib.suggestType(file);
-        const folder = { tim: 'images', vag: 'sounds', xa: 'music', str: 'video', raw: 'data' }[type];
+        const folder = { tim: 'images', vag: 'sounds', xa: 'music', sfont: 'music', midi: 'music', str: 'video', mesh: 'models', level: 'levels' }[type] || 'data';
         let target = path.join(p.dir, 'assets', folder, path.basename(file));
         for (let i = 2; await exists(target); i++) {
           const ext = path.extname(file);

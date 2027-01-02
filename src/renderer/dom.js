@@ -52,6 +52,8 @@ const ICONS = {
   image: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  keys: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7.5 13v6M12 13v6M16.5 13v6"/><path d="M6.3 5h2.4v8H6.3zM10.8 5h2.4v8h-2.4zM15.3 5h2.4v8h-2.4z" fill="currentColor"/>',
+  notes: '<path d="M3 7h18M3 11h18M3 15h18" stroke-width="1"/><circle cx="8" cy="15" r="2" fill="currentColor"/><path d="M10 15V5"/><circle cx="15" cy="11" r="2" fill="currentColor"/><path d="M17 11V3"/>',
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
   data: '<path d="M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0z"/><path d="M4 6c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>',
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',

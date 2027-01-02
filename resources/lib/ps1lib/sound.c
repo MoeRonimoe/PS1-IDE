@@ -51,43 +51,47 @@ void sound_init(void)
 #endif
 }
 
+/* Rohdaten (SPU-ADPCM ohne Header) in den Soundspeicher: Adresse oder 0 = voll */
+u_long sound_upload(const u_char *data, u_long size)
+{
+#ifdef PSN00BSDK
+    u_long addr;
+    size = (size + 63) & ~63;           /* die DMA uebertraegt 64-Byte-Bloecke */
+    if (!s_ready) sound_init();
+    if (s_next + size > SPU_RAM_END) return 0;   /* Soundspeicher voll */
+    addr = s_next;
+    s_next += size;
+
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
+    SpuSetTransferStartAddr(addr);
+    SpuWrite((const uint32_t *)data, size);
+    SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
+    return addr;
+#else
+    long addr;
+    if (!s_ready) sound_init();
+    addr = SpuMalloc(size);
+    if (addr < 0) return 0;             /* Soundspeicher voll */
+
+    SpuSetTransferMode(SpuTransByDMA);
+    SpuSetTransferStartAddr(addr);
+    SpuWrite((u_char *)data, size);
+    SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
+    return (u_long)addr;
+#endif
+}
+
 int sound_load_vag(const u_char *vag, SoundSample *out)
 {
     u_long freq;
-#ifdef PSN00BSDK
-    u_long size;
-#else
-    long addr;
-#endif
 
     if (vag[0] != 'V' || vag[1] != 'A' || vag[2] != 'G' || vag[3] != 'p') return -1;
 
     out->size = read_be32(vag + 12);
     freq      = read_be32(vag + 16);
     out->pitch = (u_short)((freq << 12) / 44100);
-
-#ifdef PSN00BSDK
-    size = (out->size + 63) & ~63;      /* die DMA uebertraegt 64-Byte-Bloecke */
-    if (!s_ready) sound_init();
-    if (s_next + size > SPU_RAM_END) return -1;   /* Soundspeicher voll */
-    out->addr = s_next;
-    s_next += size;
-
-    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
-    SpuSetTransferStartAddr(out->addr);
-    SpuWrite((const uint32_t *)(vag + VAG_HEADER_SIZE), size);
-    SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
-#else
-    addr = SpuMalloc(out->size);
-    if (addr < 0) return -1;            /* Soundspeicher voll */
-    out->addr = (u_long)addr;
-
-    SpuSetTransferMode(SpuTransByDMA);
-    SpuSetTransferStartAddr(out->addr);
-    SpuWrite((u_char *)vag + VAG_HEADER_SIZE, out->size);
-    SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
-#endif
-    return 0;
+    out->addr = sound_upload(vag + VAG_HEADER_SIZE, out->size);
+    return out->addr ? 0 : -1;
 }
 
 void sound_play(const SoundSample *s, int voice, int volume)

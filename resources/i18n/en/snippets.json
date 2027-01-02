@@ -564,6 +564,116 @@
     "description": "The end of a ball and a game for ps1pin: after each lost ball a window appears with that ball's bonus (pinBonus, filled by the other pinball snippets), the multiplier and the total, which counts up and is added to the score (X skips); after TILT there is no bonus. Then comes the next ball. If the score at the end makes the high score table (five places), the player enters three letters (up/down chooses, X next, circle back), then the table is shown. The snippet uses the ballEnd and gameOver hooks of pin_addon(); the display runs once per frame from the body. pinBest[] can be saved with the memory card snippets. Requires ps1pin; put the code after its code.",
     "category": "Pinball (3D)"
   },
+  "qs-base": {
+    "label": "RPG: village, people and conversations from a script",
+    "description": "Base for a 3D role-playing game, entirely without graphics files: the village of Erlengrund on the day before the harvest festival, seen at an angle from above. The map is text (QsMap, 32 × 24 tiles): grass, meadow, path, cobblestones, planks and water; every rectangle of H becomes a half-timbered house with a gable roof, door and windows, plus deciduous trees, firs, bushes, rocks, fences, a well, a sign, lanterns, barrels and crates. When loading, the ground is built in tiles with baked-in sunlight and shadows. All around grows a belt of forest so the world does not end at the edge of the map. The water shimmers, houses in front of the heroine become see-through, L1 and R1 turn the camera in quarter steps. The people are models made of boxes with bones (QsLook: skin, hair, clothes, skirt, hat, beard, apron, braid, size); they walk, talk, wave, work, kneel and wander about. What they say and do is in a script of text lines that is only read at run time: speakers and narrator, if/elif/else with flags, ask with up to four answers, walk, turn, pose, hide, warp, map, fade, wait, call and ende (end). Long texts are wrapped and split into pages. The D-pad walks, square runs, X talks and looks, START pauses. A short story with eight people is included as an example: Leni delivers a letter, fetches oil for the mill and flour for the festival bread. The other RPG snippets register with qs_addon() (hooks for map, unknown map characters, step, drawing, HUD, buttons, X in front of a tile, hint, script lines and conditions). Lines nobody knows are skipped, so the same script runs with any selection of snippets. qsEvents reports every event for sounds, qs_keep() registers data for the save game.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-items": {
+    "label": "RPG: bag, chests and coins",
+    "description": "Bag, chests and coins (Taler) for ps1quest. qsItems is the catalog with name, one line of description, price and kind (thing, heals, important): herbs, apple, healing potion, rope, lantern, letter, bucket, oil, flour, bread and ball. START opens the bag with coins, count and description; X uses an item, then the script @use_ID runs or your own code via qiUseHook, otherwise it says “DAS HILFT HIER NICHT WEITER.” (that does not help here). Chests are in the legend (QL_CHEST, what and how many; “taler” is money). When opened, the lid flips up, after that they stay empty; if a script is given, it runs afterwards. In the script: give ID [n] and take ID [n] with a message at the top, gold +n and gold -n, conditions has ID [n] and gold n. In the example, Jonas’s ball lies in a chest across the brook. qs_item() and qs_give() are there for your own code, QSE_ITEM, QSE_CHEST and QSE_BAG for sounds; the bag and opened chests go into the save game.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-shop": {
+    "label": "RPG: shop and inn",
+    "description": "Shop and inn for ps1quest (needs ps1questitems). qsShops defines shops: a name and what is for sale, as a list of items. In the script, shop ID opens the shop; the script waits until it is closed again. Left and right switch between buying and selling, X buys or sells one, O leaves. Items sell for half the price, nobody buys important items; the list shows how many are already in the bag, the description is at the bottom, and if coins are missing, the shop says so. inn N stays the night for N coins: fade out, “Z z z” over black, fade in. With ps1questfight everyone is healed afterwards. In the example, Lutz runs the general store, and Ida has a room. QSE_BUY and QSE_INN report purchases and nights at the inn.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-party": {
+    "label": "RPG: companions who come along",
+    "description": "Companions for ps1quest: up to three people walk with the heroine, following her trail at a distance, also onto other maps. When the heroine stops, they keep their distance from each other. In the script: join NAME comes along, leave NAME stays here and wanders about there, conditions party NAME and party (anyone is along). With triangle the heroine talks to her companions in turn: the script @NAME_rat runs, otherwise they say a sentence. In the example, the huntress Rike comes along and gives advice about flour, bread and the ball. ps1questfight takes all companions into battle; who is along goes into the save game. QSE_JOIN reports when someone joins or leaves.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-journal": {
+    "label": "RPG: journal with quests",
+    "description": "Journal (Wanderbuch) for ps1quest: quests with steps. qsQuests defines each quest with a title and steps as text; “ortwin|Bring den Brief …” also names the person the step leads to. A golden marker then floats above that person. In the script, quest ID N sets the quest to step N (1 = new, the last step = done); “NEUER AUFTRAG” (new quest), “WANDERBUCH” (journal) or “ERLEDIGT” (done) appears at the top. Conditions: quest ID N (at least), quest ID < N and quest ID = N. SELECT opens the journal with all quests, finished ones are at the bottom, the current step is shown wrapped. In the example: the letter, flour for the festival and Jonas’s ball. QSE_QUEST and QSE_BOOK report events for sounds; the steps go into the save game.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-fight": {
+    "label": "RPG: turn-based battles",
+    "description": "Turn-based battles for ps1quest (needs ps1questitems). Enemies roam visibly on the map (QL_FOE in the legend with kind, number and range), come closer when the heroine is nearby and attack when they reach her. The battle takes place on the spot, whoever is faster goes first. The heroine chooses ANGRIFF (attack), KRÄUTER (herbs: healing items from the bag) or FLUCHT (flee), then the target, marked with an arrow above it; companions from ps1questparty fight on their own and heal when someone gets weak. Damage pops out of the one hit as a number, enemies have bars, at the bottom are everyone’s hit points and level. Victory brings coins, sometimes an item, experience and levels with more hit points, attack, defense and speed; defeated enemies stay away. Whoever loses wakes up at the start again, with half the coins. qsFoes defines the enemies: young boar, wasp swarm and wild boar, built from boxes in any size. In the script: fight ID [n] (the script waits, fleeing is not possible), heal, condition won. In the example, a wild boar wallows in the mill race. The inn heals everyone; QSE_FIGHT, QSE_HIT, QSE_MISS, QSE_WIN and QSE_LOSE report events for sounds.",
+    "category": "Role-playing game (3D)"
+  },
+  "qs-save": {
+    "label": "RPG: save game on the memory card",
+    "description": "Save game on the memory card for ps1quest. Saved are the flags, the map, the place and facing of the heroine and everything the other snippets register with qs_keep(): bag, opened chests, companions, quests, levels and defeated enemies. In the script, save saves (“SPIELSTAND GESPEICHERT” = game saved, or the card’s error); the condition saved asks whether there is a save game. At startup a window asks “WEITERSPIELEN” (continue) or “NEUES SPIEL” (new game) if there is a save on the card; the start script only runs after that. If the save no longer fits the program (different parts or QV_VERSION), it is not loaded. In the example you can rest and save at the sign, and after a night at the inn the game saves by itself. qv_save() and qv_load() are there for your own code, QSE_SAVE reports saving and loading.",
+    "category": "Role-playing game (3D)"
+  },
+  "rl-base": {
+    "label": "Rally: stage from pace notes, terrain and driving physics",
+    "description": "Base for a 3D rally game, entirely without graphics files. A special stage is a set of pace notes in text, the way a co-driver writes them down (RlStage.notes): “80” is an 80 m straight, “L3” and “R5:40” are curves of grade 1 (very tight) to 6 (almost straight), optionally with the angle in degrees, “LK” and “RK” are hairpins, “L3+” tightens, “L3-” opens. On top of that come the starting altitude (“h780”), gradients (“+8%”, “0%”), crests, dips, jumps (“sprung:1.5” with the edge in m), bumps, the surface (asphalt, kies = gravel, schnee = snow, eis = ice), what lies beside the road (L:wald forest, R:abgrund drop, B:wiese meadow, plus hang slope, wand rock face and wall snow bank), guard rails (“planke:R”, “planke:-”) and start and finish (start, ziel). When loading, sections every 4 m with banking and a cross profile are built from it, and from those terrain in tiles with baked-in sunlight, coarser in the distance, with trees, guard rails, marker posts (orange in winter) and banners over start and finish. Two stages are included: WP 1 Kammweg on gravel and WP 2 Hochalm with snow, ice, rock face, drop and two hairpins at 1200 m. The driving physics works with four wheels, springs, dampers and anti-roll bars, pitch and roll, tires with slip angle and grip limit per surface, handbrake, flight and landing, and an engine with a torque curve and five gears; the driving aids (traction control and ABS) can be switched off in the pause menu. Two cars made of boxes: FALKE with rear-wheel drive and BISON with all-wheel drive. The D-pad steers, X accelerates, square brakes (reverses when stopped), circle pulls the handbrake, triangle switches the camera (close, far, bonnet), SELECT resets (+5 s), START pauses. Also a title screen to choose stage and car, countdown, clock, progress, altitude above sea level, speedometer with gear and a finish board with best time. Everything is drawn around the camera, so nothing disappears even on stages longer than 327 m. The other rally snippets register with rl_addon() (hooks for start, unknown words in the pace notes, build, input, step, drawing, HUD, finish and reset); rlEvents reports every event for sounds, rlCar.rpm and rlCar.throttle are suitable for the engine sound.",
+    "category": "Rally (3D)"
+  },
+  "rl-notes": {
+    "label": "Rally: co-driver with pace notes",
+    "description": "Co-driver for ps1rally. The co-driver calls out every curve, crest and jump from the pace notes in good time depending on the speed (a good 3 s ahead, at least 60 m): at the top of the screen with an arrow along the arc of the curve (a hairpin as a hairpin, crest and jump as a hump), direction and grade (“LINKS 3” = left 3, “KEHRE RECHTS” = hairpin right), additions like “ZIEHT ZU” (tightens), “OEFFNET” (opens) and “LANG” (long) and the distance, which counts down to the curve. If the next call follows right after, it is shown with “>” (“> R4”); before the finish comes “ZIEL” (finish). RLE_NOTE reports every call, rlnCall is then its number in rlMark – so matching voice recordings can be played.",
+    "category": "Rally (3D)"
+  },
+  "rl-fx": {
+    "label": "Rally: dust, snow, clods and sparks",
+    "description": "Dust, snow, clods of earth, tire smoke and sparks for ps1rally. The wheels kick up whatever lies beneath them: dust in the color of the ground on gravel and shoulder, snow on snow and ice, clods on grass and earth, more at speed and when the wheels slide or spin (the front wheels only when sliding). On asphalt, sliding rear tires smoke; sparks fly at guard rails and rock. All without textures: soft clouds of four triangles with a bright core that are added to the image and so fade out by themselves, clods and sparks as small quads. At most 64 particles at once (RLX_MAX); rlx_add() places your own.",
+    "category": "Rally (3D)"
+  },
+  "rl-ghost": {
+    "label": "Rally: ghost car and split times",
+    "description": "Ghost car and split times for ps1rally. Every run is recorded every 0.1 s (section, position and rotation, 12 bytes per sample, up to 4 minutes). The best run on this stage with this car then drives along as a semi-transparent ghost, smoothly blended between the samples. After one and two thirds of the stage the gap to the best run appears on screen (“-1.23” faster, “+0.40” slower), at the finish on the board. Switching stage or car starts with a new ghost. rlgShow = 0 hides it; RLE_SPLIT reports the split times (rlgSplit).",
+    "category": "Rally (3D)"
+  },
+  "rl-gears": {
+    "label": "Rally: rev counter, manual gearbox and launch",
+    "description": "Rev counter, manual gearbox and launch for ps1rally. Left of the speedometer a round gauge shows the revs, above it a shift light glows: green from 6300 rpm, yellow from 6900, and it flashes red at the limiter. R1 or L1 switches from automatic to manual (R1 up, L1 down), L2 back again. During the countdown X holds the revs, and a bar shows them with the green window for the perfect start: whoever is between 4500 and 6000 rpm at “LOS!” (go) gets a good 6 km/h head start, above 6800 the wheels spin, below 2500 the engine stalls and only starts again after a moment. RLE_LAUNCH reports the start, rlmLaunch tells how it went (0 stalled, 1 normal, 2 perfect start, 3 wheelspin); during the countdown rlCar.rpm follows the throttle, for the engine sound.",
+    "category": "Rally (3D)"
+  },
+  "rl-map": {
+    "label": "Rally: map and altitude profile",
+    "description": "Map and altitude profile for ps1rally. Top right shows the whole stage from above (north up) with a green start, a checkered finish and a yellow arrow for the car; the part already driven is yellow. Bottom left shows the altitude profile from start to finish with a dot where the car is right now. Both are converted into screen points once after the stage is built (48 points per line) and then only drawn with lines. R2 toggles both (rlpShow); RLP_X, RLP_Y and RLP_S set the position and size of the map, RLP_PX, RLP_PY, RLP_PW and RLP_PH those of the profile.",
+    "category": "Rally (3D)"
+  },
+  "rl-crowd": {
+    "label": "Rally: spectators along the stage",
+    "description": "Spectators for ps1rally. Groups of blocky figures in colorful jackets stand by themselves at the start, at the finish, behind every jump and on the inside of hairpins, 4 to 8 m beside the road; the words zuschauer:L, zuschauer:R and zuschauer:B (zuschauer = spectators) in the pace notes add more. When the car comes, they turn toward it and throw their arms up cheering; if it heads straight for them, they jump aside across its direction of travel. None stand at rock faces and drops, but they do on snow banks. From 35 m each figure only draws its front sides, from 70 m nothing at all. RLE_CHEER reports when the car passes a group (for cheering).",
+    "category": "Rally (3D)"
+  },
+  "sk-base": {
+    "label": "Skateboarding: park made of pieces, physics and chase camera",
+    "description": "Base for a 3D skateboarding game, entirely without graphics files: the schoolyard behind the gym as a park made of pieces (SkPiece). Boxes, banks, stairs and quarter pipes with radius, vert and deck are turned into meshes when loading, with baked-in sunlight, shadows and patterns (checks, stripes); plus rails on posts (SkRailDef). Boxes with a ledge become grind edges, quarter pipes get copings. In the example: a wooden mini ramp, a big quarter pipe with vert in front of the gym, a funbox with a rail, a platform with stairs, handrails and a bank down, benches, a flower bed and a red kicker. The physics follows the surface over banks and curves, goes straight up at vertical edges and falls back into the ramp, bounces off walls and bails on crooked landings. The D-pad steers, up pushes, down brakes, holding and releasing X jumps (ollie, higher when held longer), in the air left/right or L1/R1 spin. The skater is a model made of boxes with bones and poses for riding, crouching, pushing, jumping and bailing; the board flies off when bailing. Two skaters (SkRider) with values for speed, air, spin, balance and flips; the chase camera is near or far (SELECT). START pauses; in the pause, square changes the skater and circle starts over. The other skate snippets register with sk_addon() (hooks for start, ground, air, custom states, takeoff, landing, bail, pose, board, drawing and HUD). skEvents reports ollie, landing, bail, wall and push for sounds.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-tricks": {
+    "label": "Skateboarding: flips, grabs, spins and combos",
+    "description": "Tricks and combos for ps1skate. In the air, square with a direction does a flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); square again during the flip makes a double flip. Circle with a direction grabs the board (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); holding longer scores more. Spins count in half turns (180, 360, 540 …) frontside or backside and raise the first trick of the jump. Tricks add up to a combo that scores sum times count; the same tricks are worth less each time within one combo. Riding calmly for a moment banks the combo; landing in the middle of a flip or grab is a bail, and the combo is lost. The tricks of the combo and the sum are shown at the bottom, the score at the top. sktFlips and sktGrabs are tables with name, value, duration, board rotation and pose; skt_add() and skt_hold() are there for your own tricks, skt_meter() draws the balance for grinds, manuals and lip tricks. SKE_TRICK reports a banked or lost combo.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-grind": {
+    "label": "Skateboarding: grinds and slides on rails and ledges",
+    "description": "Grinds and slides for ps1skate on rails, ledges of boxes and copings. Triangle near a rail (in the air or while riding) puts the board on it; each direction gives a different trick: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide and noseslide, each with its own pose and board angle. The board slides along the rail, across bends and ends onto the next piece, slowing down and throwing sparks. The balance tips more and more and is held with left and right (bar at the top); if it tips over completely, the skater bails. X jumps off; at the end of the rail the skater rides on. Triangle is remembered for a moment so a grind after a jump is easy to hit, and over a quarter pipe it only catches when the speed along the edge is high enough. Grinds score over time in the combo. SKE_GRIND reports the start, SKE_SPARK the sparks.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-manual": {
+    "label": "Skateboarding: manuals and reverts",
+    "description": "Manuals and reverts for ps1skate, so combos continue on the ground. Up then down (or down then up) rides on the back wheels (manual) or the front wheels (nose manual), also right after a landing if the buttons were already pressed in the air. The balance tips forward and backward and is held with up and down (bar on the right); if it tips over completely, the skater bails. X jumps out of the manual. Landing on a ramp and pressing R2 right away turns the board with a revert and keeps the combo alive. Manuals score over time in the combo. SKE_REVERT reports a revert.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-lip": {
+    "label": "Skateboarding: lip tricks on the coping",
+    "description": "Lip tricks for ps1skate: arriving slowly and straight up at the edge of a quarter pipe and pressing triangle makes the skater stand on the edge, upright above the coping. Each direction gives a different trick: rock to fakie, nose stall, blunt stall and axle stall. The balance is held with up and down; X, or waiting a while, drops back into the ramp, riding on backwards. The figure turns upright smoothly and back towards the ramp. Lip tricks score over time in the combo. SKE_LIP reports the start.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-goals": {
+    "label": "Skateboarding: runs, letters, gaps and goals",
+    "description": "Goals for ps1skate: two-minute runs with the time at the top. Above the park float the letters K-A-N-T-E (German for “ledge”) as spinning golden lines (a stroke font for A–Z, skoFont): over the funbox, the edge of the big quarter pipe, the mini ramp, the stairs and the rail; passing through one with the middle of the body collects it. Gaps (SkoGap) are two areas: take off in one, land cleanly in the other; in the example over the funbox, from the kicker to the wall, over the stairs, off the platform and over the rail. They count as a trick in the combo and stay found. Six goals (SkoGoal) stay completed: points in one run, a big combo, all letters, three gaps in one run and a 360 spin off the kicker; each one is announced with “ZIEL GESCHAFFT!” (goal done). When time is up, the last combo may still land; then the game stops with points, best combo, goals, gaps and a note about a new record; START begins the next run. The pause shows the goal list with the record. SKE_GOAL, SKE_ITEM and SKE_GAP report every goal, letter and gap.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-save": {
+    "label": "Skateboarding: records on the memory card",
+    "description": "Records for ps1skate on the memory card in slot 1: highest points of a run, best combo, completed goals, found gaps and the skater last used. They are loaded at start (without a card, checking takes up to two seconds) and saved at the end of every run while the result is shown; a line at the bottom tells whether it worked. The save carries an ID and a version (SKS_VERSION) so an old layout is not read wrongly. sks_save() and sks_load() are there for your own code.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-fx": {
+    "label": "Skateboarding: sparks, dust and grass",
+    "description": "Effects for ps1skate: yellow sparks as short streaks when a grind starts and while it sparks, dust clouds at both trucks when landing (more after high jumps, plus a small jolt of the camera), when bailing and at walls, dust at the tail when braking, and bits of grass instead of dust on the lawn. The particles are small rectangles, half transparent, that grow and fade, sorted by depth between the 3D faces. skx_emit() and skx_puff() are there for your own effects.",
+    "category": "Skateboarding (3D)"
+  },
   "hs-base": {
     "label": "Hack and slash: arena, hero, camera, combat and fog walkers",
     "description": "Base for a third-person hack and slash, entirely without graphics files. The arena is text with 24 × 30 tiles (# wall, B block, . paving, , earth, L lantern, S start, letters for creatures). At startup floor and wall meshes are built from it in tiles, with baked moonlight, warm lantern glow and fog. Hero and fog walkers are figures with bones, built from box lists (hs_figure). The hero has a halberd and performs a three-hit combo (square), a heavy blow and after the combo a sweeping strike (triangle), a dodge roll with invulnerability (X) and a block (L1). Everything costs stamina. The camera follows with a delay, avoids walls and lines up behind the hero with L2. R1 locks on to a target, then the hero strafes around it. Hits freeze the image briefly and shake the camera. Fog walkers notice the hero, wake their pack, wind up (with flashing eyes) and strike from above or sideways. Your own creature types are registered with hs_kind(), with their own AI and poses. The other hack and slash snippets register with hs_addon() (hooks for start, tiles, step, draw, HUD, buttons, hits on the hero and on creatures, death and restart). hsEvents reports every event for sounds.",
@@ -759,6 +869,36 @@
     "description": "Streams an XA music asset from the CD and loops it endlessly. Adds the ps1lib/music module. Only works with a disc image (asset type “Music → XA”).",
     "category": "Audio"
   },
+  "seq-music": {
+    "label": "Music from SoundFont and MIDI",
+    "description": "Loads the instruments of a SoundFont asset into sound memory and plays a MIDI song with them. The sound chip plays the notes itself: no CD needed, hardly any CPU time, loop from the marker “loopStart”. Adds the ps1lib/seq module. Assets: “SoundFont (SF2) → instruments” and “MIDI → song”.",
+    "category": "Audio"
+  },
+  "seq-switch": {
+    "label": "Switch songs with a fade",
+    "description": "Fades out the current song in half a second and then starts the next one, e.g. when going from the level into a fight. Builds on “Music from SoundFont and MIDI”.",
+    "category": "Audio"
+  },
+  "seq-layers": {
+    "label": "Music in layers (fade channels in)",
+    "description": "Dynamic music: single MIDI channels get louder or quieter without the song starting over, e.g. drums and bass join as soon as enemies are near. Builds on “Music from SoundFont and MIDI”.",
+    "category": "Audio"
+  },
+  "seq-beat": {
+    "label": "To the beat of the music",
+    "description": "Makes something pulse to the beat: seq_events reports every beat, every new bar and every marker from the MIDI (as ASSET_<SONG>_MARK_<NAME> in assets.h). Call it after seq_update. Builds on “Music from SoundFont and MIDI”.",
+    "category": "Audio"
+  },
+  "seq-jingle": {
+    "label": "Jingle from single notes",
+    "description": "Plays a short run of notes with an instrument of the bank using seq_note_on, independent of the song, e.g. when picking something up. Afterwards the notes are released and fade out. Builds on “Music from SoundFont and MIDI”.",
+    "category": "Audio"
+  },
+  "seq-tempo": {
+    "label": "Music faster and higher",
+    "description": "When time runs short, the music plays faster (seq_speed) and a semitone higher (seq_transpose; the drums stay). Builds on “Music from SoundFont and MIDI”.",
+    "category": "Audio"
+  },
   "video-play": {
     "label": "Play a video (STR) from the CD",
     "description": "Plays a video asset (Video → STR) from the CD, e.g. as an intro. Frame size and frame count come automatically from the build. Adds the ps1lib/video module. Only works with a disc image.",
@@ -768,115 +908,5 @@
     "label": "Save and load game",
     "description": "A save game struct with load_game()/save_game() for the memory card in slot 1. Adds the ps1lib/card module. Icon: TIM asset with 16x16 pixels and 4 bits, e.g. (u_long *)ASSET_ICON.",
     "category": "Memory card"
-  },
-  "rl-base": {
-    "label": "Rally: stage from pace notes, terrain and driving physics",
-    "description": "Base for a 3D rally game, entirely without graphics files. A special stage is a set of pace notes in text, the way a co-driver writes them down (RlStage.notes): “80” is an 80 m straight, “L3” and “R5:40” are curves of grade 1 (very tight) to 6 (almost straight), optionally with the angle in degrees, “LK” and “RK” are hairpins, “L3+” tightens, “L3-” opens. On top of that come the starting altitude (“h780”), gradients (“+8%”, “0%”), crests, dips, jumps (“sprung:1.5” with the edge in m), bumps, the surface (asphalt, kies = gravel, schnee = snow, eis = ice), what lies beside the road (L:wald forest, R:abgrund drop, B:wiese meadow, plus hang slope, wand rock face and wall snow bank), guard rails (“planke:R”, “planke:-”) and start and finish (start, ziel). When loading, sections every 4 m with banking and a cross profile are built from it, and from those terrain in tiles with baked-in sunlight, coarser in the distance, with trees, guard rails, marker posts (orange in winter) and banners over start and finish. Two stages are included: WP 1 Kammweg on gravel and WP 2 Hochalm with snow, ice, rock face, drop and two hairpins at 1200 m. The driving physics works with four wheels, springs, dampers and anti-roll bars, pitch and roll, tires with slip angle and grip limit per surface, handbrake, flight and landing, and an engine with a torque curve and five gears; the driving aids (traction control and ABS) can be switched off in the pause menu. Two cars made of boxes: FALKE with rear-wheel drive and BISON with all-wheel drive. The D-pad steers, X accelerates, square brakes (reverses when stopped), circle pulls the handbrake, triangle switches the camera (close, far, bonnet), SELECT resets (+5 s), START pauses. Also a title screen to choose stage and car, countdown, clock, progress, altitude above sea level, speedometer with gear and a finish board with best time. Everything is drawn around the camera, so nothing disappears even on stages longer than 327 m. The other rally snippets register with rl_addon() (hooks for start, unknown words in the pace notes, build, input, step, drawing, HUD, finish and reset); rlEvents reports every event for sounds, rlCar.rpm and rlCar.throttle are suitable for the engine sound.",
-    "category": "Rally (3D)"
-  },
-  "rl-notes": {
-    "label": "Rally: co-driver with pace notes",
-    "description": "Co-driver for ps1rally. The co-driver calls out every curve, crest and jump from the pace notes in good time depending on the speed (a good 3 s ahead, at least 60 m): at the top of the screen with an arrow along the arc of the curve (a hairpin as a hairpin, crest and jump as a hump), direction and grade (“LINKS 3” = left 3, “KEHRE RECHTS” = hairpin right), additions like “ZIEHT ZU” (tightens), “OEFFNET” (opens) and “LANG” (long) and the distance, which counts down to the curve. If the next call follows right after, it is shown with “>” (“> R4”); before the finish comes “ZIEL” (finish). RLE_NOTE reports every call, rlnCall is then its number in rlMark – so matching voice recordings can be played.",
-    "category": "Rally (3D)"
-  },
-  "rl-fx": {
-    "label": "Rally: dust, snow, clods and sparks",
-    "description": "Dust, snow, clods of earth, tire smoke and sparks for ps1rally. The wheels kick up whatever lies beneath them: dust in the color of the ground on gravel and shoulder, snow on snow and ice, clods on grass and earth, more at speed and when the wheels slide or spin (the front wheels only when sliding). On asphalt, sliding rear tires smoke; sparks fly at guard rails and rock. All without textures: soft clouds of four triangles with a bright core that are added to the image and so fade out by themselves, clods and sparks as small quads. At most 64 particles at once (RLX_MAX); rlx_add() places your own.",
-    "category": "Rally (3D)"
-  },
-  "rl-ghost": {
-    "label": "Rally: ghost car and split times",
-    "description": "Ghost car and split times for ps1rally. Every run is recorded every 0.1 s (section, position and rotation, 12 bytes per sample, up to 4 minutes). The best run on this stage with this car then drives along as a semi-transparent ghost, smoothly blended between the samples. After one and two thirds of the stage the gap to the best run appears on screen (“-1.23” faster, “+0.40” slower), at the finish on the board. Switching stage or car starts with a new ghost. rlgShow = 0 hides it; RLE_SPLIT reports the split times (rlgSplit).",
-    "category": "Rally (3D)"
-  },
-  "rl-gears": {
-    "label": "Rally: rev counter, manual gearbox and launch",
-    "description": "Rev counter, manual gearbox and launch for ps1rally. Left of the speedometer a round gauge shows the revs, above it a shift light glows: green from 6300 rpm, yellow from 6900, and it flashes red at the limiter. R1 or L1 switches from automatic to manual (R1 up, L1 down), L2 back again. During the countdown X holds the revs, and a bar shows them with the green window for the perfect start: whoever is between 4500 and 6000 rpm at “LOS!” (go) gets a good 6 km/h head start, above 6800 the wheels spin, below 2500 the engine stalls and only starts again after a moment. RLE_LAUNCH reports the start, rlmLaunch tells how it went (0 stalled, 1 normal, 2 perfect start, 3 wheelspin); during the countdown rlCar.rpm follows the throttle, for the engine sound.",
-    "category": "Rally (3D)"
-  },
-  "rl-map": {
-    "label": "Rally: map and altitude profile",
-    "description": "Map and altitude profile for ps1rally. Top right shows the whole stage from above (north up) with a green start, a checkered finish and a yellow arrow for the car; the part already driven is yellow. Bottom left shows the altitude profile from start to finish with a dot where the car is right now. Both are converted into screen points once after the stage is built (48 points per line) and then only drawn with lines. R2 toggles both (rlpShow); RLP_X, RLP_Y and RLP_S set the position and size of the map, RLP_PX, RLP_PY, RLP_PW and RLP_PH those of the profile.",
-    "category": "Rally (3D)"
-  },
-  "rl-crowd": {
-    "label": "Rally: spectators along the stage",
-    "description": "Spectators for ps1rally. Groups of blocky figures in colorful jackets stand by themselves at the start, at the finish, behind every jump and on the inside of hairpins, 4 to 8 m beside the road; the words zuschauer:L, zuschauer:R and zuschauer:B (zuschauer = spectators) in the pace notes add more. When the car comes, they turn toward it and throw their arms up cheering; if it heads straight for them, they jump aside across its direction of travel. None stand at rock faces and drops, but they do on snow banks. From 35 m each figure only draws its front sides, from 70 m nothing at all. RLE_CHEER reports when the car passes a group (for cheering).",
-    "category": "Rally (3D)"
-  },
-  "qs-base": {
-    "label": "RPG: village, people and conversations from a script",
-    "description": "Base for a 3D role-playing game, entirely without graphics files: the village of Erlengrund on the day before the harvest festival, seen at an angle from above. The map is text (QsMap, 32 × 24 tiles): grass, meadow, path, cobblestones, planks and water; every rectangle of H becomes a half-timbered house with a gable roof, door and windows, plus deciduous trees, firs, bushes, rocks, fences, a well, a sign, lanterns, barrels and crates. When loading, the ground is built in tiles with baked-in sunlight and shadows. All around grows a belt of forest so the world does not end at the edge of the map. The water shimmers, houses in front of the heroine become see-through, L1 and R1 turn the camera in quarter steps. The people are models made of boxes with bones (QsLook: skin, hair, clothes, skirt, hat, beard, apron, braid, size); they walk, talk, wave, work, kneel and wander about. What they say and do is in a script of text lines that is only read at run time: speakers and narrator, if/elif/else with flags, ask with up to four answers, walk, turn, pose, hide, warp, map, fade, wait, call and ende (end). Long texts are wrapped and split into pages. The D-pad walks, square runs, X talks and looks, START pauses. A short story with eight people is included as an example: Leni delivers a letter, fetches oil for the mill and flour for the festival bread. The other RPG snippets register with qs_addon() (hooks for map, unknown map characters, step, drawing, HUD, buttons, X in front of a tile, hint, script lines and conditions). Lines nobody knows are skipped, so the same script runs with any selection of snippets. qsEvents reports every event for sounds, qs_keep() registers data for the save game.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-items": {
-    "label": "RPG: bag, chests and coins",
-    "description": "Bag, chests and coins (Taler) for ps1quest. qsItems is the catalog with name, one line of description, price and kind (thing, heals, important): herbs, apple, healing potion, rope, lantern, letter, bucket, oil, flour, bread and ball. START opens the bag with coins, count and description; X uses an item, then the script @use_ID runs or your own code via qiUseHook, otherwise it says “DAS HILFT HIER NICHT WEITER.” (that does not help here). Chests are in the legend (QL_CHEST, what and how many; “taler” is money). When opened, the lid flips up, after that they stay empty; if a script is given, it runs afterwards. In the script: give ID [n] and take ID [n] with a message at the top, gold +n and gold -n, conditions has ID [n] and gold n. In the example, Jonas’s ball lies in a chest across the brook. qs_item() and qs_give() are there for your own code, QSE_ITEM, QSE_CHEST and QSE_BAG for sounds; the bag and opened chests go into the save game.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-shop": {
-    "label": "RPG: shop and inn",
-    "description": "Shop and inn for ps1quest (needs ps1questitems). qsShops defines shops: a name and what is for sale, as a list of items. In the script, shop ID opens the shop; the script waits until it is closed again. Left and right switch between buying and selling, X buys or sells one, O leaves. Items sell for half the price, nobody buys important items; the list shows how many are already in the bag, the description is at the bottom, and if coins are missing, the shop says so. inn N stays the night for N coins: fade out, “Z z z” over black, fade in. With ps1questfight everyone is healed afterwards. In the example, Lutz runs the general store, and Ida has a room. QSE_BUY and QSE_INN report purchases and nights at the inn.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-party": {
-    "label": "RPG: companions who come along",
-    "description": "Companions for ps1quest: up to three people walk with the heroine, following her trail at a distance, also onto other maps. When the heroine stops, they keep their distance from each other. In the script: join NAME comes along, leave NAME stays here and wanders about there, conditions party NAME and party (anyone is along). With triangle the heroine talks to her companions in turn: the script @NAME_rat runs, otherwise they say a sentence. In the example, the huntress Rike comes along and gives advice about flour, bread and the ball. ps1questfight takes all companions into battle; who is along goes into the save game. QSE_JOIN reports when someone joins or leaves.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-journal": {
-    "label": "RPG: journal with quests",
-    "description": "Journal (Wanderbuch) for ps1quest: quests with steps. qsQuests defines each quest with a title and steps as text; “ortwin|Bring den Brief …” also names the person the step leads to. A golden marker then floats above that person. In the script, quest ID N sets the quest to step N (1 = new, the last step = done); “NEUER AUFTRAG” (new quest), “WANDERBUCH” (journal) or “ERLEDIGT” (done) appears at the top. Conditions: quest ID N (at least), quest ID < N and quest ID = N. SELECT opens the journal with all quests, finished ones are at the bottom, the current step is shown wrapped. In the example: the letter, flour for the festival and Jonas’s ball. QSE_QUEST and QSE_BOOK report events for sounds; the steps go into the save game.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-fight": {
-    "label": "RPG: turn-based battles",
-    "description": "Turn-based battles for ps1quest (needs ps1questitems). Enemies roam visibly on the map (QL_FOE in the legend with kind, number and range), come closer when the heroine is nearby and attack when they reach her. The battle takes place on the spot, whoever is faster goes first. The heroine chooses ANGRIFF (attack), KRÄUTER (herbs: healing items from the bag) or FLUCHT (flee), then the target, marked with an arrow above it; companions from ps1questparty fight on their own and heal when someone gets weak. Damage pops out of the one hit as a number, enemies have bars, at the bottom are everyone’s hit points and level. Victory brings coins, sometimes an item, experience and levels with more hit points, attack, defense and speed; defeated enemies stay away. Whoever loses wakes up at the start again, with half the coins. qsFoes defines the enemies: young boar, wasp swarm and wild boar, built from boxes in any size. In the script: fight ID [n] (the script waits, fleeing is not possible), heal, condition won. In the example, a wild boar wallows in the mill race. The inn heals everyone; QSE_FIGHT, QSE_HIT, QSE_MISS, QSE_WIN and QSE_LOSE report events for sounds.",
-    "category": "Role-playing game (3D)"
-  },
-  "qs-save": {
-    "label": "RPG: save game on the memory card",
-    "description": "Save game on the memory card for ps1quest. Saved are the flags, the map, the place and facing of the heroine and everything the other snippets register with qs_keep(): bag, opened chests, companions, quests, levels and defeated enemies. In the script, save saves (“SPIELSTAND GESPEICHERT” = game saved, or the card’s error); the condition saved asks whether there is a save game. At startup a window asks “WEITERSPIELEN” (continue) or “NEUES SPIEL” (new game) if there is a save on the card; the start script only runs after that. If the save no longer fits the program (different parts or QV_VERSION), it is not loaded. In the example you can rest and save at the sign, and after a night at the inn the game saves by itself. qv_save() and qv_load() are there for your own code, QSE_SAVE reports saving and loading.",
-    "category": "Role-playing game (3D)"
-  },
-  "sk-base": {
-    "label": "Skateboarding: park made of pieces, physics and chase camera",
-    "description": "Base for a 3D skateboarding game, entirely without graphics files: the schoolyard behind the gym as a park made of pieces (SkPiece). Boxes, banks, stairs and quarter pipes with radius, vert and deck are turned into meshes when loading, with baked-in sunlight, shadows and patterns (checks, stripes); plus rails on posts (SkRailDef). Boxes with a ledge become grind edges, quarter pipes get copings. In the example: a wooden mini ramp, a big quarter pipe with vert in front of the gym, a funbox with a rail, a platform with stairs, handrails and a bank down, benches, a flower bed and a red kicker. The physics follows the surface over banks and curves, goes straight up at vertical edges and falls back into the ramp, bounces off walls and bails on crooked landings. The D-pad steers, up pushes, down brakes, holding and releasing X jumps (ollie, higher when held longer), in the air left/right or L1/R1 spin. The skater is a model made of boxes with bones and poses for riding, crouching, pushing, jumping and bailing; the board flies off when bailing. Two skaters (SkRider) with values for speed, air, spin, balance and flips; the chase camera is near or far (SELECT). START pauses; in the pause, square changes the skater and circle starts over. The other skate snippets register with sk_addon() (hooks for start, ground, air, custom states, takeoff, landing, bail, pose, board, drawing and HUD). skEvents reports ollie, landing, bail, wall and push for sounds.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-tricks": {
-    "label": "Skateboarding: flips, grabs, spins and combos",
-    "description": "Tricks and combos for ps1skate. In the air, square with a direction does a flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); square again during the flip makes a double flip. Circle with a direction grabs the board (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); holding longer scores more. Spins count in half turns (180, 360, 540 …) frontside or backside and raise the first trick of the jump. Tricks add up to a combo that scores sum times count; the same tricks are worth less each time within one combo. Riding calmly for a moment banks the combo; landing in the middle of a flip or grab is a bail, and the combo is lost. The tricks of the combo and the sum are shown at the bottom, the score at the top. sktFlips and sktGrabs are tables with name, value, duration, board rotation and pose; skt_add() and skt_hold() are there for your own tricks, skt_meter() draws the balance for grinds, manuals and lip tricks. SKE_TRICK reports a banked or lost combo.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-grind": {
-    "label": "Skateboarding: grinds and slides on rails and ledges",
-    "description": "Grinds and slides for ps1skate on rails, ledges of boxes and copings. Triangle near a rail (in the air or while riding) puts the board on it; each direction gives a different trick: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide and noseslide, each with its own pose and board angle. The board slides along the rail, across bends and ends onto the next piece, slowing down and throwing sparks. The balance tips more and more and is held with left and right (bar at the top); if it tips over completely, the skater bails. X jumps off; at the end of the rail the skater rides on. Triangle is remembered for a moment so a grind after a jump is easy to hit, and over a quarter pipe it only catches when the speed along the edge is high enough. Grinds score over time in the combo. SKE_GRIND reports the start, SKE_SPARK the sparks.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-manual": {
-    "label": "Skateboarding: manuals and reverts",
-    "description": "Manuals and reverts for ps1skate, so combos continue on the ground. Up then down (or down then up) rides on the back wheels (manual) or the front wheels (nose manual), also right after a landing if the buttons were already pressed in the air. The balance tips forward and backward and is held with up and down (bar on the right); if it tips over completely, the skater bails. X jumps out of the manual. Landing on a ramp and pressing R2 right away turns the board with a revert and keeps the combo alive. Manuals score over time in the combo. SKE_REVERT reports a revert.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-lip": {
-    "label": "Skateboarding: lip tricks on the coping",
-    "description": "Lip tricks for ps1skate: arriving slowly and straight up at the edge of a quarter pipe and pressing triangle makes the skater stand on the edge, upright above the coping. Each direction gives a different trick: rock to fakie, nose stall, blunt stall and axle stall. The balance is held with up and down; X, or waiting a while, drops back into the ramp, riding on backwards. The figure turns upright smoothly and back towards the ramp. Lip tricks score over time in the combo. SKE_LIP reports the start.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-goals": {
-    "label": "Skateboarding: runs, letters, gaps and goals",
-    "description": "Goals for ps1skate: two-minute runs with the time at the top. Above the park float the letters K-A-N-T-E (German for “ledge”) as spinning golden lines (a stroke font for A–Z, skoFont): over the funbox, the edge of the big quarter pipe, the mini ramp, the stairs and the rail; passing through one with the middle of the body collects it. Gaps (SkoGap) are two areas: take off in one, land cleanly in the other; in the example over the funbox, from the kicker to the wall, over the stairs, off the platform and over the rail. They count as a trick in the combo and stay found. Six goals (SkoGoal) stay completed: points in one run, a big combo, all letters, three gaps in one run and a 360 spin off the kicker; each one is announced with “ZIEL GESCHAFFT!” (goal done). When time is up, the last combo may still land; then the game stops with points, best combo, goals, gaps and a note about a new record; START begins the next run. The pause shows the goal list with the record. SKE_GOAL, SKE_ITEM and SKE_GAP report every goal, letter and gap.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-save": {
-    "label": "Skateboarding: records on the memory card",
-    "description": "Records for ps1skate on the memory card in slot 1: highest points of a run, best combo, completed goals, found gaps and the skater last used. They are loaded at start (without a card, checking takes up to two seconds) and saved at the end of every run while the result is shown; a line at the bottom tells whether it worked. The save carries an ID and a version (SKS_VERSION) so an old layout is not read wrongly. sks_save() and sks_load() are there for your own code.",
-    "category": "Skateboarding (3D)"
-  },
-  "sk-fx": {
-    "label": "Skateboarding: sparks, dust and grass",
-    "description": "Effects for ps1skate: yellow sparks as short streaks when a grind starts and while it sparks, dust clouds at both trucks when landing (more after high jumps, plus a small jolt of the camera), when bailing and at walls, dust at the tail when braking, and bits of grass instead of dust on the lawn. The particles are small rectangles, half transparent, that grow and fade, sorted by depth between the 3D faces. skx_emit() and skx_puff() are there for your own effects.",
-    "category": "Skateboarding (3D)"
   }
 }
