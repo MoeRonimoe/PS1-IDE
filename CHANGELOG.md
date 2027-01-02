@@ -489,6 +489,23 @@ sie zusammen mit der Liste der einzelnen Änderungen.
     und jeden Park, Geräusche.
 
   Mit PSYQ oder PSn00bSDK.
+- Snippets **Skateboard (3D)**: ein Skateboard-Spiel ganz ohne Grafik-Dateien (`ps1skate`).
+  - Der Schulhof hinter der Turnhalle als Park aus Bauteilen im Code: Kästen, Schrägen, Treppen und
+    Quarterpipes mit Vert und Deck, Rohre, Kanten und Copings. Beim Laden entstehen Meshes mit
+    eingebackenem Sonnenlicht und Schatten.
+  - Physik, die der Oberfläche folgt, Ollie, Drehungen und Stürze, zwei Skater aus Quadern mit Bones,
+    Verfolgerkamera nah oder weit.
+
+  Darauf bauen auf:
+  - Flips, Grabs, Drehungen und Combos (`ps1skatetricks`).
+  - Grinds und Slides mit Gleichgewicht (`ps1skategrind`).
+  - Manuals und Reverts (`ps1skatemanual`).
+  - Lip-Tricks auf der Kante (`ps1skatelip`).
+  - Runden zu zwei Minuten, Buchstaben K-A-N-T-E, Lücken und sechs Ziele (`ps1skategoals`).
+  - Rekorde auf der Memory Card (`ps1skatesave`).
+  - Funken, Staub und Gras (`ps1skatefx`).
+
+  Mit PSYQ oder PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 

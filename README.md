@@ -698,6 +698,32 @@ Tabelle `tricks`, `combo_bank` schreibt eine gelandete Combo gut. Ziele und Lüc
 zeichnet `hud_run`. Modelle kommen aus `tools/gen-assets/models.js`, Atlas, Schrift und Bilder aus
 `tools/gen-assets/skate-art.js`, Musik und Geräusche aus `tools/gen-assets/skate-sound.js`.
 
+Die Snippets „Skateboard (3D)“ bauen ein Skateboard-Spiel ohne Grafik-Dateien und ohne Generator, alles
+steht im Code. Die Grundlage `ps1skate` zeigt den Schulhof hinter der Turnhalle:
+- Der Park ist eine Liste von Bauteilen (`SkPiece`, Maße in cm): `SKP_BOX` Kasten, `SKP_BANK` Schräge,
+  `SKP_STAIRS` Treppe, `SKP_QP` Quarterpipe mit Radius, Höhe und Deck, dazu Rohre (`SkRailDef`). Kästen
+  mit `SKF_LEDGE` bekommen Grind-Kanten, Quarterpipes ein Coping. Beim Laden entstehen Meshes in Kacheln
+  von 8 × 8 m mit eingebackenem Sonnenlicht, Schatten und Mustern.
+- Im Beispiel: Mini-Rampe aus Holz, große Quarterpipe mit Vert, Funbox mit Rohr, Podest mit Treppe,
+  Geländern und Abfahrt, Bänke, ein Beet und ein roter Kicker.
+- Die Physik folgt der Oberfläche, geht an senkrechten Kanten gerade hinauf und zurück und stürzt bei
+  schiefen Landungen. Der Skater ist ein Modell aus Quadern mit Bones, zwei Skater (`SkRider`) haben
+  eigene Werte. Die Verfolgerkamera ist nah oder weit (SELECT).
+
+Darauf bauen auf:
+- `ps1skatetricks`: Flips (Viereck), Grabs (Kreis), Drehungen und Combos (Summe mal Anzahl).
+- `ps1skategrind`: Grinds und Slides auf Rohren, Kanten und Copings (Dreieck), mit Gleichgewicht.
+- `ps1skatemanual`: Manuals (oben, unten) und Reverts (R2), damit Combos am Boden weitergehen.
+- `ps1skatelip`: Lip-Tricks aufrecht auf der Kante einer Quarterpipe (Dreieck).
+- `ps1skategoals`: Runden zu zwei Minuten, die Buchstaben K-A-N-T-E in einer Strichschrift, Lücken
+  (`SkoGap`) und sechs Ziele (`SkoGoal`), Ergebnis am Ende, Zielliste in der Pause.
+- `ps1skatesave`: Rekorde, Ziele und Lücken auf der Memory Card.
+- `ps1skatefx`: Funken, Staub und Gras.
+
+Die Zusätze melden sich mit `sk_addon()` an. Es gibt Haken für Start, Boden, Luft, eigene Zustände
+(Grind, Manual, Lip), Absprung, Landung, Sturz, Pose, Brett, Zeichnen und HUD. `skEvents` sagt, was im
+Bild passiert ist.
+
 ## Debuggen
 
 **F6** (oder „Debuggen“ in der Werkzeugleiste) baut das Projekt und startet es im Emulator mit GDB.

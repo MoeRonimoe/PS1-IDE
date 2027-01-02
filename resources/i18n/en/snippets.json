@@ -838,5 +838,45 @@
     "label": "RPG: save game on the memory card",
     "description": "Save game on the memory card for ps1quest. Saved are the flags, the map, the place and facing of the heroine and everything the other snippets register with qs_keep(): bag, opened chests, companions, quests, levels and defeated enemies. In the script, save saves (“SPIELSTAND GESPEICHERT” = game saved, or the card’s error); the condition saved asks whether there is a save game. At startup a window asks “WEITERSPIELEN” (continue) or “NEUES SPIEL” (new game) if there is a save on the card; the start script only runs after that. If the save no longer fits the program (different parts or QV_VERSION), it is not loaded. In the example you can rest and save at the sign, and after a night at the inn the game saves by itself. qv_save() and qv_load() are there for your own code, QSE_SAVE reports saving and loading.",
     "category": "Role-playing game (3D)"
+  },
+  "sk-base": {
+    "label": "Skateboarding: park made of pieces, physics and chase camera",
+    "description": "Base for a 3D skateboarding game, entirely without graphics files: the schoolyard behind the gym as a park made of pieces (SkPiece). Boxes, banks, stairs and quarter pipes with radius, vert and deck are turned into meshes when loading, with baked-in sunlight, shadows and patterns (checks, stripes); plus rails on posts (SkRailDef). Boxes with a ledge become grind edges, quarter pipes get copings. In the example: a wooden mini ramp, a big quarter pipe with vert in front of the gym, a funbox with a rail, a platform with stairs, handrails and a bank down, benches, a flower bed and a red kicker. The physics follows the surface over banks and curves, goes straight up at vertical edges and falls back into the ramp, bounces off walls and bails on crooked landings. The D-pad steers, up pushes, down brakes, holding and releasing X jumps (ollie, higher when held longer), in the air left/right or L1/R1 spin. The skater is a model made of boxes with bones and poses for riding, crouching, pushing, jumping and bailing; the board flies off when bailing. Two skaters (SkRider) with values for speed, air, spin, balance and flips; the chase camera is near or far (SELECT). START pauses; in the pause, square changes the skater and circle starts over. The other skate snippets register with sk_addon() (hooks for start, ground, air, custom states, takeoff, landing, bail, pose, board, drawing and HUD). skEvents reports ollie, landing, bail, wall and push for sounds.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-tricks": {
+    "label": "Skateboarding: flips, grabs, spins and combos",
+    "description": "Tricks and combos for ps1skate. In the air, square with a direction does a flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); square again during the flip makes a double flip. Circle with a direction grabs the board (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); holding longer scores more. Spins count in half turns (180, 360, 540 …) frontside or backside and raise the first trick of the jump. Tricks add up to a combo that scores sum times count; the same tricks are worth less each time within one combo. Riding calmly for a moment banks the combo; landing in the middle of a flip or grab is a bail, and the combo is lost. The tricks of the combo and the sum are shown at the bottom, the score at the top. sktFlips and sktGrabs are tables with name, value, duration, board rotation and pose; skt_add() and skt_hold() are there for your own tricks, skt_meter() draws the balance for grinds, manuals and lip tricks. SKE_TRICK reports a banked or lost combo.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-grind": {
+    "label": "Skateboarding: grinds and slides on rails and ledges",
+    "description": "Grinds and slides for ps1skate on rails, ledges of boxes and copings. Triangle near a rail (in the air or while riding) puts the board on it; each direction gives a different trick: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide and noseslide, each with its own pose and board angle. The board slides along the rail, across bends and ends onto the next piece, slowing down and throwing sparks. The balance tips more and more and is held with left and right (bar at the top); if it tips over completely, the skater bails. X jumps off; at the end of the rail the skater rides on. Triangle is remembered for a moment so a grind after a jump is easy to hit, and over a quarter pipe it only catches when the speed along the edge is high enough. Grinds score over time in the combo. SKE_GRIND reports the start, SKE_SPARK the sparks.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-manual": {
+    "label": "Skateboarding: manuals and reverts",
+    "description": "Manuals and reverts for ps1skate, so combos continue on the ground. Up then down (or down then up) rides on the back wheels (manual) or the front wheels (nose manual), also right after a landing if the buttons were already pressed in the air. The balance tips forward and backward and is held with up and down (bar on the right); if it tips over completely, the skater bails. X jumps out of the manual. Landing on a ramp and pressing R2 right away turns the board with a revert and keeps the combo alive. Manuals score over time in the combo. SKE_REVERT reports a revert.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-lip": {
+    "label": "Skateboarding: lip tricks on the coping",
+    "description": "Lip tricks for ps1skate: arriving slowly and straight up at the edge of a quarter pipe and pressing triangle makes the skater stand on the edge, upright above the coping. Each direction gives a different trick: rock to fakie, nose stall, blunt stall and axle stall. The balance is held with up and down; X, or waiting a while, drops back into the ramp, riding on backwards. The figure turns upright smoothly and back towards the ramp. Lip tricks score over time in the combo. SKE_LIP reports the start.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-goals": {
+    "label": "Skateboarding: runs, letters, gaps and goals",
+    "description": "Goals for ps1skate: two-minute runs with the time at the top. Above the park float the letters K-A-N-T-E (German for “ledge”) as spinning golden lines (a stroke font for A–Z, skoFont): over the funbox, the edge of the big quarter pipe, the mini ramp, the stairs and the rail; passing through one with the middle of the body collects it. Gaps (SkoGap) are two areas: take off in one, land cleanly in the other; in the example over the funbox, from the kicker to the wall, over the stairs, off the platform and over the rail. They count as a trick in the combo and stay found. Six goals (SkoGoal) stay completed: points in one run, a big combo, all letters, three gaps in one run and a 360 spin off the kicker; each one is announced with “ZIEL GESCHAFFT!” (goal done). When time is up, the last combo may still land; then the game stops with points, best combo, goals, gaps and a note about a new record; START begins the next run. The pause shows the goal list with the record. SKE_GOAL, SKE_ITEM and SKE_GAP report every goal, letter and gap.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-save": {
+    "label": "Skateboarding: records on the memory card",
+    "description": "Records for ps1skate on the memory card in slot 1: highest points of a run, best combo, completed goals, found gaps and the skater last used. They are loaded at start (without a card, checking takes up to two seconds) and saved at the end of every run while the result is shown; a line at the bottom tells whether it worked. The save carries an ID and a version (SKS_VERSION) so an old layout is not read wrongly. sks_save() and sks_load() are there for your own code.",
+    "category": "Skateboarding (3D)"
+  },
+  "sk-fx": {
+    "label": "Skateboarding: sparks, dust and grass",
+    "description": "Effects for ps1skate: yellow sparks as short streaks when a grind starts and while it sparks, dust clouds at both trucks when landing (more after high jumps, plus a small jolt of the camera), when bailing and at walls, dust at the tail when braking, and bits of grass instead of dust on the lawn. The particles are small rectangles, half transparent, that grow and fade, sorted by depth between the 3D faces. skx_emit() and skx_puff() are there for your own effects.",
+    "category": "Skateboarding (3D)"
   }
 }

@@ -838,5 +838,45 @@
     "label": "Rol: partida guardada en la memory card",
     "description": "Partida guardada en la memory card para ps1quest. Se guardan los marcadores, el mapa, el lugar y la orientación de la heroína y todo lo que los demás snippets registran con qs_keep(): bolsa, cofres abiertos, compañeros, misiones, niveles y enemigos vencidos. En el guion, save guarda («SPIELSTAND GESPEICHERT» = partida guardada, o el error de la tarjeta); la condición saved pregunta si hay una partida guardada. Al arrancar, una ventana pregunta «WEITERSPIELEN» (continuar) o «NEUES SPIEL» (nueva partida) si hay una partida en la tarjeta; el guion de inicio solo se ejecuta después. Si la partida ya no encaja con el programa (otras partes o QV_VERSION), no se carga. En el ejemplo se puede descansar y guardar junto al letrero, y tras una noche en la posada se guarda solo. qv_save() y qv_load() sirven para tu propio código, QSE_SAVE informa de guardado y carga.",
     "category": "Juego de rol (3D)"
+  },
+  "sk-base": {
+    "label": "Skateboard: parque de piezas, física y cámara de seguimiento",
+    "description": "Base para un juego de skateboard en 3D, sin ningún archivo gráfico: el patio del colegio detrás del gimnasio como parque hecho de piezas (SkPiece). Cajones, rampas inclinadas, escaleras y quarter pipes con radio, vert y plataforma se convierten al cargar en meshes con luz solar precalculada, sombras y dibujos (cuadros, rayas); además barandillas sobre postes (SkRailDef). Los cajones con borde se convierten en bordes de grind y los quarter pipes reciben coping. En el ejemplo: una mini rampa de madera, un gran quarter pipe con vert delante del gimnasio, una funbox con barandilla, una plataforma con escalera, pasamanos y bajada, bancos, un parterre y un kicker rojo. La física sigue la superficie por rampas y curvas, sube recto en los bordes verticales y vuelve a caer en la rampa, rebota en las paredes y se cae al aterrizar torcido. La cruceta dirige, arriba impulsa, abajo frena, mantener y soltar X salta (ollie, más alto cuanto más se mantiene), en el aire izquierda/derecha o L1/R1 giran. El skater es un modelo de bloques con bones y poses para rodar, agacharse, impulsarse, saltar y caerse; la tabla sale volando al caerse. Dos skaters (SkRider) con valores de velocidad, salto, giro, equilibrio y flips; la cámara de seguimiento está cerca o lejos (SELECT). START pausa; en la pausa, cuadrado cambia de skater y círculo empieza de nuevo. Los demás snippets de skate se registran con sk_addon() (ganchos para inicio, suelo, aire, estados propios, despegue, aterrizaje, caída, pose, tabla, dibujo y HUD). skEvents avisa de ollie, aterrizaje, caída, pared e impulso para los sonidos.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-tricks": {
+    "label": "Skateboard: flips, grabs, giros y combos",
+    "description": "Trucos y combos para ps1skate. En el aire, cuadrado con una dirección hace un flip (kickflip, heelflip, impossible, hardflip, varial, shove-it, 360 flip …); cuadrado otra vez durante el flip hace un doble flip. Círculo con una dirección agarra la tabla (indy, melon, nosegrab, tailgrab, japan, benihana, stalefish, method …); cuanto más se mantiene, más puntos. Los giros cuentan en medias vueltas (180, 360, 540 …) frontside o backside y aumentan el primer truco del salto. Los trucos se suman en un combo que vale la suma por el número; los mismos trucos valen menos cada vez dentro de un combo. Rodar tranquilo un momento cobra el combo; aterrizar en medio de un flip o un grab es una caída y el combo se pierde. Abajo se ven los trucos del combo y la suma, arriba los puntos. sktFlips y sktGrabs son tablas con nombre, valor, duración, giro de la tabla y pose; skt_add() y skt_hold() sirven para trucos propios, skt_meter() dibuja el equilibrio para grinds, manuals y lip tricks. SKE_TRICK avisa de un combo cobrado o perdido.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-grind": {
+    "label": "Skateboard: grinds y slides en barandillas y bordes",
+    "description": "Grinds y slides para ps1skate en barandillas, bordes de cajones y copings. Triángulo cerca de una barandilla (en el aire o rodando) pone la tabla encima; cada dirección da otro truco: 50-50, nosegrind, crooked, boardslide, feeble, 5-0, smith, lipslide y noseslide, cada uno con su pose y posición de la tabla. La tabla se desliza a lo largo de la barandilla, pasando codos y extremos hasta la siguiente pieza, mientras frena y echa chispas. El equilibrio se inclina cada vez más y se mantiene con izquierda y derecha (barra arriba); si se vuelca del todo, el skater se cae. X salta fuera; al final de la barandilla sigue rodando. Triángulo se recuerda un momento para que un grind tras un salto salga fácil, y sobre un quarter pipe solo engancha si la velocidad a lo largo del borde es suficiente. Los grinds cuentan por tiempo en el combo. SKE_GRIND avisa del inicio, SKE_SPARK de las chispas.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-manual": {
+    "label": "Skateboard: manuals y reverts",
+    "description": "Manuals y reverts para ps1skate, para que los combos sigan en el suelo. Arriba y luego abajo (o abajo y luego arriba) rueda sobre las ruedas traseras (manual) o delanteras (nose manual), también justo después de aterrizar si los botones ya se pulsaron en el aire. El equilibrio se inclina hacia delante y hacia atrás y se mantiene con arriba y abajo (barra a la derecha); si se vuelca del todo, el skater se cae. X salta fuera del manual. Aterrizar en una rampa y pulsar enseguida R2 gira la tabla con un revert y mantiene vivo el combo. Los manuals cuentan por tiempo en el combo. SKE_REVERT avisa de un revert.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-lip": {
+    "label": "Skateboard: lip tricks en el coping",
+    "description": "Lip tricks para ps1skate: quien llega despacio y en vertical al borde de un quarter pipe y pulsa triángulo se queda de pie sobre el borde, erguido encima del coping. Cada dirección da otro truco: rock to fakie, nose stall, blunt stall y axle stall. El equilibrio se mantiene con arriba y abajo; X, o esperar un rato, lo deja caer de nuevo en la rampa, rodando hacia atrás. La figura se endereza suavemente y vuelve a girarse hacia la rampa. Los lip tricks cuentan por tiempo en el combo. SKE_LIP avisa del inicio.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-goals": {
+    "label": "Skateboard: rondas, letras, gaps y objetivos",
+    "description": "Objetivos para ps1skate: rondas de dos minutos con el tiempo arriba. Sobre el parque flotan las letras K-A-N-T-E («borde» en alemán) como líneas doradas que giran (una fuente de trazos para A–Z, skoFont): sobre la funbox, el borde del gran quarter pipe, la mini rampa, la escalera y la barandilla; pasar a través con el centro del cuerpo la recoge. Los gaps (SkoGap) son dos zonas: despegar en una y aterrizar limpiamente en la otra; en el ejemplo por encima de la funbox, del kicker a la pared, por encima de la escalera, desde la plataforma y por encima de la barandilla. Cuentan como truco en el combo y quedan encontrados. Seis objetivos (SkoGoal) quedan cumplidos: puntos en una ronda, un gran combo, todas las letras, tres gaps en una ronda y un giro de 360 desde el kicker; cada uno se anuncia con «ZIEL GESCHAFFT!» (objetivo cumplido). Cuando se acaba el tiempo, el último combo aún puede aterrizar; luego el juego se detiene con puntos, mejor combo, objetivos, gaps y un aviso de nuevo récord; START empieza la siguiente ronda. La pausa muestra la lista de objetivos con el récord. SKE_GOAL, SKE_ITEM y SKE_GAP avisan de cada objetivo, letra y gap.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-save": {
+    "label": "Skateboard: récords en la Memory Card",
+    "description": "Récords para ps1skate en la Memory Card de la ranura 1: más puntos en una ronda, mejor combo, objetivos cumplidos, gaps encontrados y el último skater usado. Se cargan al inicio (sin tarjeta, la comprobación tarda hasta dos segundos) y se guardan al final de cada ronda mientras se muestra el resultado; una línea abajo indica si ha funcionado. La partida guardada lleva un identificador y una versión (SKS_VERSION) para que una estructura antigua no se lea mal. sks_save() y sks_load() sirven para código propio.",
+    "category": "Skateboard (3D)"
+  },
+  "sk-fx": {
+    "label": "Skateboard: chispas, polvo y hierba",
+    "description": "Efectos para ps1skate: chispas amarillas como trazos cortos cuando empieza un grind y mientras echa chispas, nubes de polvo en los dos ejes al aterrizar (más tras saltos altos, con una pequeña sacudida de la cámara), al caerse y en las paredes, polvo en la cola al frenar y briznas de hierba en lugar de polvo sobre el césped. Las partículas son pequeños rectángulos semitransparentes que crecen y se desvanecen, ordenados por profundidad entre las caras 3D. skx_emit() y skx_puff() sirven para efectos propios.",
+    "category": "Skateboard (3D)"
   }
 }
