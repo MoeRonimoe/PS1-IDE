@@ -1,0 +1,9 @@
+# p_tonne materials
+newmtl b
+Kd 0.200 0.420 0.240
+
+newmtl b2
+Kd 0.140 0.300 0.180
+
+newmtl lid
+Kd 0.180 0.180 0.200

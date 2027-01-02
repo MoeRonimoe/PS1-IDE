@@ -5948,6 +5948,332 @@ function qForge() {
   return o;
 }
 
+// ------------------------------------------------------------------------------------------
+// BRETTSPIEL (skateboard): the skaters NELE, KALLE and HORST have the 11 bones of MONDKLINGE and
+// all share the joints of rpgJoints() (the C code needs one table of pivots per skater, models.js
+// prints them). The boards lie along z (nose at -z, the converter turns it to +z) with the wheels
+// on y = 0; the props of the parks stand on y = 0 around their origin.
+// ------------------------------------------------------------------------------------------
+
+const SK_SKIN = [0.93, 0.74, 0.6];
+
+/**
+ * A skater. s: skin, hair, style (zopf, mullet, glatze), cap (col: turned backwards), band (headband),
+ * shirt, stripe (across the chest), sleeve (short sleeves), shorts (to the knees), socks (high, with
+ * a stripe), shoes, belly, stache, whistle, pads (knee pads)
+ */
+function skSkater(name, s, { k = 1, J = rpgJoints() } = {}) {
+  const o = new Obj(name)
+    .material('skin', s.skin || SK_SKIN).material('skin2', dim(s.skin || SK_SKIN, 0.86)).material('eye', [0.1, 0.07, 0.06])
+    .material('hair', s.hair).material('hair2', dim(s.hair, 0.78))
+    .material('shirt', s.shirt).material('shirt2', dim(s.shirt, 0.84))
+    .material('pants', s.shorts).material('pants2', dim(s.shorts, 0.8))
+    .material('sock', s.socks || [0.95, 0.95, 0.92]).material('sockband', s.sockband || [0.85, 0.15, 0.15])
+    .material('shoe', s.shoes).material('shoe2', dim(s.shoes, 0.75)).material('sole', [0.95, 0.94, 0.9]);
+  if (s.stripe) o.material('stripe', s.stripe);
+  if (s.cap) o.material('cap', s.cap).material('cap2', dim(s.cap, 0.78));
+  if (s.band) o.material('band', s.band);
+  if (s.pads) o.material('pad', s.pads);
+  if (s.whistle) o.material('gold', [0.96, 0.82, 0.2]).material('cord', [0.9, 0.2, 0.15]);
+  const sx = J.sx, lx = J.lx;
+  const W = s.belly ? 0.36 : 0.3, D = s.belly ? 0.26 : 0.2;
+  return rpgFigure(o, J, k, {
+    hips: () => box(o, [0, 0.86, 0], [W - 0.02, 0.16, D], { front: 'pants', back: 'pants2', left: 'pants2', right: 'pants', bottom: 'pants2', top: 'pants2' }),
+    torso: () => {
+      box(o, [0, 1.0, 0], [W - 0.04, 0.1, D - 0.02], 'shirt');
+      box(o, [0, 1.19, 0], [W, 0.3, D], { front: 'shirt', back: 'shirt2', left: 'shirt2', right: 'shirt', top: 'shirt' }, { taper: [1.08, 1] });
+      if (s.belly) box(o, [0, 1.1, -D / 2 - 0.03], [W * 0.8, 0.2, 0.06], { front: 'shirt', left: 'shirt', right: 'shirt', bottom: 'shirt2' });
+      if (s.stripe) box(o, [0, 1.22, -D / 2 - 0.004], [W + 0.004, 0.07, 0.01], { front: 'stripe' });
+      if (s.stripe) box(o, [0, 1.22, D / 2 + 0.004], [W + 0.004, 0.07, 0.01], { back: 'stripe' });
+      if (s.whistle) {
+        o.poly([[-0.08, 1.34, -D / 2 - 0.006], [0.08, 1.34, -D / 2 - 0.006], [0.015, 1.16, -D / 2 - 0.01], [-0.015, 1.16, -D / 2 - 0.01]], { inside: [0, 1.2, 0], mat: 'cord' });
+        box(o, [0, 1.14, -D / 2 - (s.belly ? 0.07 : 0.02)], [0.05, 0.03, 0.03], 'gold');
+      }
+      box(o, [0, 1.38, 0], [0.08, 0.07, 0.08], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    head: () => {
+      const hy = 1.54, hw = 0.2, hh = 0.24, hd = 0.21, top = hy + hh / 2;
+      const bald = s.style === 'glatze';
+      box(o, [0, hy, 0], [hw, hh, hd], { front: 'skin', left: 'skin2', right: 'skin', back: bald ? 'skin2' : 'hair', top: bald || s.cap ? 'skin' : 'hair', bottom: 'skin2' });
+      eyes(o, hy + 0.015, -hd / 2 - 0.001, 0.048, [0.034, 0.03], 'eye');
+      if (bald) for (const x of [-1, 1]) box(o, [x * (hw / 2 + 0.005), hy - 0.01, 0.04], [0.012, 0.08, 0.12], { left: 'hair', right: 'hair' });
+      else box(o, [0, top - 0.04, 0.012], [hw + 0.016, 0.1, hd + 0.02], { top: 'hair', back: 'hair2', left: 'hair', right: 'hair2', front: 'hair' });
+      if (s.style === 'mullet') box(o, [0, hy - 0.06, hd / 2 + 0.015], [hw + 0.01, 0.26, 0.04], { back: 'hair2', left: 'hair', right: 'hair', bottom: 'hair2' });
+      if (s.style === 'zopf') limb(o, [0, hy - 0.02, hd / 2 + 0.01], [0, hy - 0.26, hd / 2 + 0.07], 0.06, 0.05, { side: 'hair', b: 'hair2' }, { taper: 0.6 });
+      if (s.stache) box(o, [0, hy - 0.045, -hd / 2 - 0.004], [0.12, 0.028, 0.01], { front: 'hair2' });
+      if (s.cap) {
+        // cap turned backwards: the visor points to the back
+        box(o, [0, top + 0.01, 0.004], [hw + 0.024, 0.07, hd + 0.024], { top: 'cap', front: 'cap', back: 'cap2', left: 'cap2', right: 'cap' }, { taper: [0.94, 0.94] });
+        box(o, [0, top - 0.01, hd / 2 + 0.05], [hw - 0.02, 0.018, 0.1], { top: 'cap2', back: 'cap2', bottom: 'cap2', left: 'cap2', right: 'cap2' });
+      }
+      if (s.band) box(o, [0, top - 0.055, 0], [hw + 0.02, 0.035, hd + 0.02], { front: 'band', back: 'band', left: 'band', right: 'band' });
+    },
+    uarm: (o2, side) => {
+      box(o, [side * sx, 1.28, 0], [0.11, 0.12, 0.12], { front: 'shirt', back: 'shirt2', left: side < 0 ? 'shirt2' : 'shirt', right: side < 0 ? 'shirt' : 'shirt2', top: 'shirt', bottom: 'shirt2' });
+      box(o, [side * sx, 1.15, 0], [0.085, 0.16, 0.095], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    larm: (o2, side) => {
+      box(o, [side * sx, 0.96, 0], [0.08, 0.22, 0.09], { front: 'skin', back: 'skin2', left: 'skin', right: 'skin2' });
+      box(o, [side * sx, 0.81, 0], [0.075, 0.08, 0.085], { front: 'skin', back: 'skin2', left: 'skin', right: 'skin2', bottom: 'skin2' });
+      if (s.band) box(o, [side * sx, 0.87, 0], [0.09, 0.03, 0.1], { front: 'band', back: 'band', left: 'band', right: 'band' });
+    },
+    thigh: (o2, side) => {
+      const x = side * lx, long = s.short ? 0.2 : 0.34;
+      box(o, [x, 0.86 - long / 2 - 0.02, 0], [0.135, long, 0.15], { front: 'pants', back: 'pants2', left: side < 0 ? 'pants2' : 'pants', right: side < 0 ? 'pants' : 'pants2', bottom: 'pants2' }, { taper: [0.92, 0.92] });
+      if (s.short) box(o, [x, 0.56, 0], [0.095, 0.2, 0.105], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+    },
+    shin: (o2, side) => {
+      const x = side * lx;
+      if (s.pads) box(o, [x, 0.45, -0.01], [0.11, 0.1, 0.12], { front: 'pad', left: 'pad', right: 'pad', top: 'pad' });
+      box(o, [x, 0.33, 0], [0.09, 0.22, 0.1], { front: 'skin', back: 'skin2', left: 'skin2', right: 'skin' });
+      box(o, [x, 0.16, 0], [0.095, 0.14, 0.105], { front: 'sock', back: 'sock', left: 'sock', right: 'sock' });
+      box(o, [x, 0.21, 0], [0.1, 0.025, 0.11], { front: 'sockband', back: 'sockband', left: 'sockband', right: 'sockband' });
+      // big sneakers with a white sole
+      box(o, [x, 0.065, -0.035], [0.12, 0.08, 0.24], { top: 'shoe', front: 'shoe', left: 'shoe2', right: 'shoe', back: 'shoe2' }, { taper: [0.92, 0.85] });
+      box(o, [x, 0.013, -0.035], [0.125, 0.026, 0.25], { front: 'sole', back: 'sole', left: 'sole', right: 'sole', bottom: 'sole' });
+    },
+  });
+}
+
+const SK_SKATERS = {
+  nele: [{ hair: [0.42, 0.24, 0.13], style: 'zopf', cap: [0.86, 0.14, 0.16], shirt: [0.96, 0.95, 0.92], stripe: [0.16, 0.7, 0.74],
+    shorts: [0.36, 0.18, 0.56], socks: [0.96, 0.96, 0.94], sockband: [0.16, 0.7, 0.74], shoes: [0.88, 0.18, 0.26], pads: [0.18, 0.18, 0.2] }, { k: 0.95 }],
+  kalle: [{ hair: [0.92, 0.8, 0.44], style: 'mullet', band: [0.16, 0.74, 0.82], shirt: [0.98, 0.84, 0.16], stripe: [0.1, 0.1, 0.12],
+    shorts: [0.32, 0.44, 0.66], socks: [0.96, 0.96, 0.94], sockband: [0.14, 0.2, 0.7], shoes: [0.2, 0.2, 0.22] }, { k: 0.97 }],
+  horst: [{ skin: [0.86, 0.64, 0.48], hair: [0.5, 0.46, 0.42], style: 'glatze', stache: true, shirt: [0.96, 0.96, 0.96], stripe: [0.88, 0.14, 0.12],
+    shorts: [0.86, 0.14, 0.12], short: true, socks: [0.98, 0.98, 0.98], sockband: [0.88, 0.14, 0.12], shoes: [0.96, 0.96, 0.96], belly: true, whistle: true },
+  { k: 1.02, J: rpgJoints({ sx: 0.25 }) }],
+};
+
+/** the board: kicked nose and tail, grip tape on top, the skater's colour below, trucks, wheels */
+function skBoard(name, deck, deck2, wheel) {
+  const o = new Obj(name).material('grip', [0.16, 0.16, 0.17]).material('deck', deck).material('deck2', deck2)
+    .material('truck', [0.72, 0.74, 0.78]).material('truck2', [0.5, 0.52, 0.56]).material('wheel', wheel).material('wheel2', dim(wheel, 0.8));
+  const y0 = 0.085, t = 0.014, w = 0.2, L = 0.28, kick = 0.13, a = 0.3;
+  // middle of the deck
+  box(o, [0, y0 + t / 2, 0], [w, t, 2 * L], { top: 'grip', bottom: 'deck', left: 'deck2', right: 'deck2' });
+  for (const sgn of [-1, 1]) {
+    const z0 = sgn * L, z1 = sgn * (L + kick * Math.cos(a)), yy = y0 + kick * Math.sin(a), n = 0.9;
+    const P = (x, y, z) => [x, y, z];
+    const topA = [P(-w / 2, y0 + t, z0), P(w / 2, y0 + t, z0), P(w / 2 * n, yy + t, z1), P(-w / 2 * n, yy + t, z1)];
+    const botA = [P(-w / 2, y0, z0), P(w / 2, y0, z0), P(w / 2 * n, yy, z1), P(-w / 2 * n, yy, z1)];
+    const c = [0, (y0 + yy) / 2 + t / 2, (z0 + z1) / 2];
+    o.poly(topA, { inside: [0, c[1] - 0.05, c[2]], mat: 'grip' });
+    o.poly(botA, { inside: [0, c[1] + 0.05, c[2]], mat: 'deck' });
+    o.poly([botA[2], botA[3], topA[3], topA[2]], { inside: c, mat: 'deck2' });
+    o.poly([botA[1], botA[2], topA[2], topA[1]], { inside: c, mat: 'deck2' });
+    o.poly([botA[0], botA[3], topA[3], topA[0]], { inside: c, mat: 'deck2' });
+    // truck and wheels
+    const tz = sgn * 0.2;
+    box(o, [0, 0.07, tz], [0.06, 0.03, 0.08], { front: 'truck', back: 'truck2', left: 'truck2', right: 'truck', bottom: 'truck2' });
+    box(o, [0, 0.045, tz], [0.19, 0.02, 0.02], { front: 'truck', back: 'truck2', top: 'truck', bottom: 'truck2' });
+    for (const x of [-0.095, 0.095]) box(o, [x, 0.027, tz], [0.034, 0.054, 0.054], { front: 'wheel', back: 'wheel2', top: 'wheel', bottom: 'wheel2', left: x < 0 ? 'wheel2' : 'wheel', right: x < 0 ? 'wheel' : 'wheel2' });
+  }
+  return o;
+}
+
+function skBench() {
+  const o = new Obj('p_bank').material('wood', [0.66, 0.44, 0.24]).material('wood2', [0.5, 0.32, 0.18]).material('stone', [0.7, 0.68, 0.64]).material('stone2', [0.54, 0.52, 0.5]);
+  for (const z of [-0.14, 0, 0.14]) box(o, [0, 0.43, z], [1.8, 0.04, 0.12], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2' });
+  for (const x of [-0.7, 0.7]) box(o, [x, 0.2, 0], [0.12, 0.4, 0.4], { top: 'stone', front: 'stone', back: 'stone2', left: 'stone2', right: 'stone' });
+  return o;
+}
+
+function skShower() {
+  const o = new Obj('p_dusche').material('steel', [0.78, 0.8, 0.84]).material('steel2', [0.56, 0.58, 0.62]).material('tap', [0.2, 0.46, 0.86]).material('plate', [0.5, 0.52, 0.5]);
+  box(o, [0, 1.1, 0], [0.07, 2.2, 0.07], { front: 'steel', back: 'steel2', left: 'steel2', right: 'steel' });
+  box(o, [0, 2.17, 0.2], [0.05, 0.05, 0.42], { top: 'steel', front: 'steel', back: 'steel2', left: 'steel2', right: 'steel', bottom: 'steel2' });
+  cylinder(o, [0, 2.1, 0.4], 0.09, 0.06, 6, 'y', 'steel2', 'steel');
+  box(o, [0, 1.0, 0.07], [0.05, 0.05, 0.08], { top: 'steel', back: 'steel', left: 'steel2', right: 'steel' });
+  box(o, [0, 1.0, 0.12], [0.16, 0.04, 0.03], { top: 'tap', back: 'tap', left: 'tap', right: 'tap', bottom: 'tap' });
+  box(o, [0, 0.01, 0.2], [0.6, 0.02, 0.6], { top: 'plate' });
+  return o;
+}
+
+function skParasol() {
+  const o = new Obj('p_schirm').material('pole', [0.92, 0.92, 0.9]).material('a', [0.9, 0.2, 0.18]).material('b', [0.96, 0.94, 0.88])
+    .material('a2', [0.6, 0.14, 0.12]).material('b2', [0.66, 0.64, 0.6]).material('foot', [0.36, 0.36, 0.38]);
+  box(o, [0, 1.1, 0], [0.05, 2.2, 0.05], { front: 'pole', back: 'pole', left: 'pole', right: 'pole' });
+  box(o, [0, 0.06, 0], [0.4, 0.12, 0.4], { top: 'foot', front: 'foot', back: 'foot', left: 'foot', right: 'foot' });
+  const n = 8, R = 1.15, yb = 1.9, ya = 2.3;
+  const rim = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * R, yb, Math.sin(a) * R]; });
+  const apex = [0, ya, 0];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    o.poly([rim[i], rim[j], apex], { inside: [0, 1.5, 0], mat: i % 2 ? 'a' : 'b' });
+    o.poly([rim[j], rim[i], apex], { inside: [0, 3.0, 0], mat: i % 2 ? 'a2' : 'b2' });
+  }
+  return o;
+}
+
+function skLounger() {
+  const o = new Obj('p_liege').material('w', [0.95, 0.95, 0.93]).material('w2', [0.76, 0.76, 0.74]).material('pad', [0.2, 0.52, 0.84]);
+  box(o, [0, 0.26, 0.2], [0.62, 0.05, 1.3], { top: 'pad', front: 'w2', back: 'w2', left: 'w2', right: 'w2', bottom: 'w2' });
+  const b = [[-0.31, 0.3, -0.45], [0.31, 0.3, -0.45], [0.31, 0.62, -0.86], [-0.31, 0.62, -0.86]];
+  o.poly(b, { inside: [0, 0.2, 0], mat: 'pad' });
+  o.poly(b.slice().reverse(), { inside: [0, 1, -1.2], mat: 'w2' });
+  for (const [x, z] of [[-0.28, 0.8], [0.28, 0.8], [-0.28, -0.4], [0.28, -0.4]]) box(o, [x, 0.12, z], [0.04, 0.24, 0.04], { front: 'w', back: 'w2', left: 'w2', right: 'w' });
+  return o;
+}
+
+function skLifebuoy() {
+  const o = new Obj('p_rettung').material('post', [0.94, 0.94, 0.92]).material('post2', [0.7, 0.7, 0.68]).material('o', [0.98, 0.42, 0.1]).material('w', [0.96, 0.96, 0.94]);
+  box(o, [0, 0.7, 0], [0.08, 1.4, 0.08], { front: 'post', back: 'post2', left: 'post2', right: 'post', top: 'post' });
+  box(o, [0, 1.36, 0], [0.3, 0.05, 0.05], { front: 'post', back: 'post2', top: 'post', bottom: 'post2' });
+  const n = 8, R = 0.3, r = 0.065, cy = 1.05, cz = -0.07;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    const P = (a, rr, dz) => [Math.cos(a) * rr, cy + Math.sin(a) * rr, cz + dz];
+    const m = i % 2 ? 'o' : 'w';
+    o.poly([P(a0, R + r, -r), P(a1, R + r, -r), P(a1, R - r, -r), P(a0, R - r, -r)], { inside: [0, cy, cz + 1], mat: m });
+    o.poly([P(a0, R + r, -r), P(a1, R + r, -r), P(a1, R + r, r), P(a0, R + r, r)], { inside: [0, cy, cz], mat: m });
+    o.poly([P(a0, R - r, -r), P(a1, R - r, -r), P(a1, R - r, r), P(a0, R - r, r)], { inside: P((a0 + a1) / 2, R + 0.5, 0), mat: m });
+  }
+  return o;
+}
+
+function skTree() {
+  const o = new Obj('p_baum').material('bark', [0.42, 0.3, 0.2]).material('bark2', [0.3, 0.22, 0.14])
+    .material('leaf', [0.3, 0.56, 0.22]).material('leaf2', [0.2, 0.42, 0.16]).material('leaf3', [0.38, 0.64, 0.26]);
+  box(o, [0, 1.0, 0], [0.24, 2.0, 0.24], { front: 'bark', back: 'bark2', left: 'bark2', right: 'bark' }, { taper: [0.7, 0.7] });
+  blob(o, [0, 2.6, 0], 1.5, 1.3, 0.9, 7, 'leaf', 'leaf2');
+  blob(o, [0.5, 3.3, 0.3], 0.9, 0.8, 0.5, 6, 'leaf3', 'leaf2');
+  return o;
+}
+
+function skFir() {
+  const o = new Obj('p_tanne').material('bark', [0.4, 0.28, 0.18]).material('n', [0.16, 0.38, 0.2]).material('n2', [0.1, 0.28, 0.14]);
+  box(o, [0, 0.4, 0], [0.18, 0.8, 0.18], 'bark');
+  cone(o, [0, 0.6, 0], 1.1, 1.6, 7, 'n', 'n2');
+  cone(o, [0, 1.5, 0], 0.8, 1.5, 7, 'n', 'n2');
+  return o;
+}
+
+function skLamp() {
+  const o = new Obj('p_laterne').material('iron', [0.24, 0.26, 0.28]).material('iron2', [0.16, 0.17, 0.18]).material('glass', [1, 0.92, 0.66]);
+  box(o, [0, 1.8, 0], [0.1, 3.6, 0.1], { front: 'iron', back: 'iron2', left: 'iron2', right: 'iron' }, { taper: [0.6, 0.6] });
+  box(o, [0, 3.55, 0], [0.32, 0.36, 0.32], { front: 'glass', back: 'glass', left: 'glass', right: 'glass', bottom: 'glass' }, { taper: [1.2, 1.2] });
+  cone(o, [0, 3.73, 0], 0.26, 0.2, 4, 'iron', 'iron2');
+  return o;
+}
+
+function skBin() {
+  const o = new Obj('p_tonne').material('b', [0.2, 0.42, 0.24]).material('b2', [0.14, 0.3, 0.18]).material('lid', [0.18, 0.18, 0.2]);
+  cylinder(o, [0, 0.46, 0], 0.3, 0.92, 7, 'y', 'b', null);
+  cylinder(o, [0, 0.94, 0], 0.32, 0.04, 7, 'y', 'lid', 'lid');
+  return o;
+}
+
+// GÜTERBAHNHOF: buffer stop (the beam across local x, buffers towards +z) and a light signal
+function skBufferStop() {
+  const o = new Obj('p_prellbock').material('steel', [0.3, 0.3, 0.32]).material('steel2', [0.2, 0.2, 0.22])
+    .material('red', [0.82, 0.16, 0.12]).material('red2', [0.6, 0.1, 0.08]).material('white', [0.94, 0.94, 0.9]).material('white2', [0.72, 0.72, 0.68])
+    .material('buf', [0.5, 0.5, 0.52]).material('buf2', [0.36, 0.36, 0.38]);
+  for (let i = 0; i < 5; i++) {
+    const r = i % 2 === 0;
+    box(o, [-0.8 + i * 0.4, 0.95, 0], [0.4, 0.26, 0.3], { top: r ? 'red' : 'white', front: r ? 'red2' : 'white2', back: r ? 'red' : 'white',
+      left: i === 0 ? 'red2' : null, right: i === 4 ? 'red' : null, bottom: r ? 'red2' : 'white2' });
+  }
+  for (const x of [-0.62, 0.62]) {
+    box(o, [x, 0.42, -0.05], [0.14, 0.84, 0.14], { front: 'steel2', back: 'steel', left: 'steel2', right: 'steel' });
+    box(o, [x, 0.36, -0.42], [0.12, 0.72, 0.12], { top: 'steel', front: 'steel2', back: 'steel', left: 'steel2', right: 'steel' }, { shiftTop: [0, 0.3] });
+    cylinder(o, [x * 1.2, 0.95, 0.3], 0.11, 0.3, 6, 'z', 'buf', 'buf2');
+    cylinder(o, [x * 1.2, 0.95, 0.47], 0.17, 0.04, 6, 'z', 'buf2', 'buf');
+  }
+  return o;
+}
+
+function skSignal() {
+  const o = new Obj('p_signal').material('pole', [0.62, 0.64, 0.66]).material('pole2', [0.44, 0.46, 0.48]).material('black', [0.1, 0.1, 0.12])
+    .material('black2', [0.06, 0.06, 0.07]).material('red', [1, 0.2, 0.16]).material('green', [0.3, 1, 0.5]).material('foot', [0.5, 0.5, 0.48]);
+  box(o, [0, 0.15, 0], [0.4, 0.3, 0.4], { top: 'foot', front: 'foot', back: 'foot', left: 'foot', right: 'foot' });
+  box(o, [0, 2.25, 0], [0.12, 4.2, 0.12], { front: 'pole2', back: 'pole', left: 'pole2', right: 'pole' });
+  box(o, [0, 4.15, 0.1], [0.46, 0.96, 0.1], { top: 'black', front: 'black2', back: 'black', left: 'black2', right: 'black', bottom: 'black2' });
+  box(o, [0, 4.4, 0.16], [0.18, 0.18, 0.04], { back: 'red' });
+  box(o, [0, 3.95, 0.16], [0.18, 0.18, 0.04], { back: 'green' });
+  box(o, [0, 4.72, 0.1], [0.5, 0.06, 0.2], { top: 'black', front: 'black2', back: 'black', left: 'black2', right: 'black' });
+  return o;
+}
+
+// MARKTPLATZ: fountain column (stands on the floor of the dry basin), market stall, tram shelter,
+// advertising column
+function skFountain() {
+  const o = new Obj('p_brunnen').material('stone', [0.74, 0.7, 0.62]).material('stone2', [0.56, 0.52, 0.46]).material('water', [0.36, 0.56, 0.74])
+    .material('bronze', [0.42, 0.52, 0.36]).material('bronze2', [0.3, 0.38, 0.26]);
+  cylinder(o, [0, 0.22, 0], 0.9, 0.44, 8, 'y', 'stone2', 'stone');
+  cylinder(o, [0, 1.3, 0], 0.18, 1.8, 6, 'y', 'stone', 'stone2', 0.14);
+  cone(o, [0, 2.2, 0], 0.6, -0.34, 8, 'stone2', 'water');
+  box(o, [0, 2.45, 0], [0.16, 0.5, 0.16], { front: 'bronze2', back: 'bronze', left: 'bronze2', right: 'bronze' }, { taper: [0.6, 0.6] });
+  blob(o, [0, 2.78, 0], 0.13, 0.14, 0.1, 5, 'bronze', 'bronze2');
+  return o;
+}
+
+function skStall() {
+  const o = new Obj('p_stand').material('wood', [0.62, 0.42, 0.24]).material('wood2', [0.46, 0.3, 0.16]).material('a', [0.9, 0.86, 0.78])
+    .material('b', [0.2, 0.5, 0.3]).material('a2', [0.66, 0.62, 0.56]).material('b2', [0.14, 0.34, 0.2])
+    .material('o', [0.96, 0.56, 0.14]).material('g', [0.5, 0.74, 0.2]).material('r', [0.82, 0.16, 0.14]).material('crate', [0.72, 0.58, 0.38]);
+  box(o, [0, 0.86, 0], [2.0, 0.08, 0.9], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2', bottom: 'wood2' });
+  box(o, [0, 0.45, -0.44], [2.0, 0.74, 0.03], { front: 'b', back: 'b2' });
+  for (const [x, z] of [[-0.95, -0.4], [0.95, -0.4], [-0.95, 0.4], [0.95, 0.4]]) box(o, [x, 0.41, z], [0.06, 0.82, 0.06], { front: 'wood2', back: 'wood', left: 'wood2', right: 'wood' });
+  for (const [x, z] of [[-1.05, -0.62], [1.05, -0.62], [-1.05, 0.62], [1.05, 0.62]]) box(o, [x, 1.38 + (z < 0 ? 0 : 0.15), z], [0.05, 2.76 + (z < 0 ? 0 : 0.3), 0.05], { front: 'wood2', back: 'wood', left: 'wood2', right: 'wood' });
+  // the awning in stripes, sloping down to the front
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const x0 = -1.15 + (2.3 * i) / n, x1 = -1.15 + (2.3 * (i + 1)) / n, m = i % 2 ? 'a' : 'b';
+    const q = [[x0, 2.76, -0.8], [x1, 2.76, -0.8], [x1, 3.06, 0.75], [x0, 3.06, 0.75]];
+    o.poly(q, { inside: [(x0 + x1) / 2, 1.5, 0], mat: m });
+    o.poly(q.slice().reverse(), { inside: [(x0 + x1) / 2, 4.5, 0], mat: m + '2' });
+    o.poly([[x0, 2.76, -0.8], [x1, 2.76, -0.8], [x1, 2.56, -0.8], [x0, 2.56, -0.8]], { inside: [(x0 + x1) / 2, 2.66, 0], mat: m });
+  }
+  // crates with fruit
+  for (const [x, m] of [[-0.6, 'o'], [0, 'g'], [0.6, 'r']]) {
+    box(o, [x, 1.0, 0.1], [0.5, 0.2, 0.4], { front: 'crate', back: 'crate', left: 'crate', right: 'crate' });
+    box(o, [x, 1.08, 0.1], [0.44, 0.08, 0.34], { top: m });
+  }
+  return o;
+}
+
+function skShelter() {
+  const o = new Obj('p_haltestelle').material('steel', [0.56, 0.6, 0.62]).material('steel2', [0.4, 0.43, 0.46]).material('roof', [0.3, 0.36, 0.4])
+    .material('roof2', [0.2, 0.24, 0.28]).material('glass', [0.52, 0.66, 0.72]).material('glass2', [0.4, 0.52, 0.58])
+    .material('wood', [0.7, 0.5, 0.3]).material('wood2', [0.52, 0.36, 0.2]).material('sign', [0.98, 0.82, 0.16]).material('green', [0.16, 0.5, 0.3]);
+  box(o, [0, 2.65, 0], [4.2, 0.1, 1.7], { top: 'roof', front: 'roof2', back: 'roof2', left: 'roof2', right: 'roof2', bottom: 'roof2' });
+  box(o, [0, 1.3, 0.7], [4.0, 2.2, 0.06], { front: 'glass', back: 'glass2', left: 'steel2', right: 'steel' });
+  box(o, [0, 0.1, 0.7], [4.0, 0.2, 0.1], { top: 'steel', front: 'steel', back: 'steel2' });
+  for (const x of [-1.9, 1.9]) box(o, [x, 1.3, -0.7], [0.08, 2.6, 0.08], { front: 'steel2', back: 'steel', left: 'steel2', right: 'steel' });
+  box(o, [0, 0.43, 0.38], [3.0, 0.06, 0.4], { top: 'wood', front: 'wood2', back: 'wood2', left: 'wood2', right: 'wood2' });
+  for (const x of [-1.3, 1.3]) box(o, [x, 0.2, 0.42], [0.06, 0.4, 0.3], { front: 'steel2', left: 'steel2', right: 'steel' });
+  box(o, [2.3, 1.4, 0], [0.07, 2.8, 0.07], { front: 'steel2', back: 'steel', left: 'steel2', right: 'steel' });
+  box(o, [2.3, 2.6, 0], [0.5, 0.5, 0.05], { front: 'green', back: 'green', left: 'green', right: 'green', top: 'green' });
+  box(o, [2.3, 2.6, -0.03], [0.34, 0.34, 0.01], { front: 'sign' });
+  return o;
+}
+
+function skPillar() {
+  const o = new Obj('p_litfass').material('g', [0.2, 0.36, 0.28]).material('g2', [0.14, 0.26, 0.2])
+    .material('p1', [0.92, 0.82, 0.3]).material('p2', [0.82, 0.3, 0.24]).material('p3', [0.9, 0.9, 0.86]).material('p4', [0.3, 0.5, 0.8]);
+  cylinder(o, [0, 0.15, 0], 0.6, 0.3, 8, 'y', 'g2', null);
+  ['p1', 'p3', 'p2', 'p4'].forEach((m, i) => cylinder(o, [0, 0.55 + i * 0.52, 0], 0.55, 0.52, 8, 'y', m, null));
+  cylinder(o, [0, 2.69, 0], 0.62, 0.14, 8, 'y', 'g', 'g');
+  cone(o, [0, 2.76, 0], 0.5, 0.36, 8, 'g', null);
+  blob(o, [0, 3.16, 0], 0.08, 0.1, 0.06, 5, 'g', 'g2');
+  return o;
+}
+
+function skModels() {
+  return {
+    nele: () => skSkater('nele', ...SK_SKATERS.nele),
+    kalle: () => skSkater('kalle', ...SK_SKATERS.kalle),
+    horst: () => skSkater('horst', ...SK_SKATERS.horst),
+    brett_nele: () => skBoard('brett_nele', [0.16, 0.7, 0.74], [0.86, 0.14, 0.16], [0.96, 0.94, 0.86]),
+    brett_kalle: () => skBoard('brett_kalle', [0.98, 0.84, 0.16], [0.1, 0.1, 0.12], [0.3, 0.7, 0.9]),
+    brett_horst: () => skBoard('brett_horst', [0.86, 0.14, 0.12], [0.96, 0.96, 0.96], [0.98, 0.9, 0.2]),
+    p_bank: skBench, p_dusche: skShower, p_schirm: skParasol, p_liege: skLounger, p_rettung: skLifebuoy,
+    p_baum: skTree, p_tanne: skFir, p_laterne: skLamp, p_tonne: skBin,
+    p_prellbock: skBufferStop, p_signal: skSignal, p_brunnen: skFountain, p_stand: skStall, p_haltestelle: skShelter, p_litfass: skPillar,
+  };
+}
+
 const MODELS = {
   car_red: () => car('car_red', [0.85, 0.08, 0.06], [0.95, 0.95, 0.95]),
   car_blue: () => car('car_blue', [0.1, 0.3, 0.85], [1, 0.85, 0.1]),
@@ -6302,6 +6628,7 @@ const MODELS = {
   kamin: qFireplace,
   amboss: qAnvil,
   esse: qForge,
+  ...skModels(),
 };
 
 const outDir = process.argv[2];

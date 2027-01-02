@@ -1,0 +1,12 @@
+# p_rettung materials
+newmtl post
+Kd 0.940 0.940 0.920
+
+newmtl post2
+Kd 0.700 0.700 0.680
+
+newmtl o
+Kd 0.980 0.420 0.100
+
+newmtl w
+Kd 0.960 0.960 0.940

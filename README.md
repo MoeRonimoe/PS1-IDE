@@ -24,6 +24,7 @@ Schleichspiel (Park, Villa und Galerie im Jahr 1928 schräg von oben, Wachen mit
 Beat'em up (Hafen, Markthalle und Jahrmarkt im Jahr 1986 von vorn, allein oder zu zweit, Schlagketten, Griffe und Würfe, drei Endgegner, Kisten mit Essen),
 Rallye (drei Wertungsprüfungen auf Schotter, Asphalt und Schnee zwischen 420 und 1314 m Höhe, Fahrphysik mit Federn, Wanken und Reifen je Untergrund, Sprünge, Beifahrer mit Aufschrieb, Gesamtwertung gegen sieben Konkurrenten),
 Rollenspiel (zwei Dörfer, Wald und Moor in 3D schräg von oben, Welt und Dialoge als Text mit einer kleinen Skriptsprache, acht Aufträge, Läden und Ausrüstung, Gruppe aus drei Helden, Kämpfe rundenweise nach Tempo, Memory Card),
+Skateboard (Freibad, Güterbahnhof und Marktplatz am Abend, Parks als Bauteile mit Quarterpipes, Becken, Treppen und Geländern, Ollies, Flips, Grabs, Grinds, Lip-Tricks und Manuals in Combos, je Park neun Ziele, Memory Card),
 Spiel auf zwei CDs (eine Bildergeschichte, Kapitel 2 liegt auf CD 2, mit Bildschirm „Bitte CD 2 einlegen“).
 
 Neben PSYQ unterstützt die IDE auch das freie **PSn00bSDK** (Vorlage „Hallo Welt (PSn00bSDK)“, eigene
@@ -664,6 +665,38 @@ Die Zusätze melden sich mit `qs_addon()` an. Es gibt Haken für Karte, fremde Z
 Zeichnen, HUD, Tasten, X vor einem Feld, Hinweis, Skriptzeilen und Bedingungen. Was in den Spielstand
 gehört, meldet ein Zusatz mit `qs_keep()` an. `qsEvents` sagt, was im Bild passiert ist, eigene
 Ereignisse beginnen bei `QSE_USER`.
+
+## Skateboard: Parks aus Bauteilen, Physik und Tricks
+
+Die Vorlage „Skateboard (3D)“ (BRETTSPIEL) spielt im Sommer 1989 in Kesselheim. Nele, Kalle und Horst
+fahren in drei Parks: im leeren FREIBAD (großes Becken, Planschbecken, Sprungbrett, Rutsche, Kiosk), am
+GÜTERBAHNHOF (Halfpipe aus Paletten, Container, Gleise mit Wagen, Bahnsteig, Stellwerk mit Treppe und
+Geländer, Laderampe) und abends auf dem MARKTPLATZ (Rathaustreppe mit Geländern, trockener Brunnen als
+flaches Becken, Bühne, Marktstände, Blumenkübel, Straßenbahn, Laternen). Eine Runde dauert zwei Minuten.
+
+Die Parks stehen als Liste von Bauteilen in `tools/gen-assets/skate-parks.js`, Maße in Metern:
+- `ground` Boden in einem Material, `box` Kasten (Kanten, Podeste, Häuser, Bänke), `bank` Schräge,
+  mit `steps` als Treppe, `qp` Quarterpipe mit Radius und Höhe (höher als der Radius = senkrecht,
+  „Vert“; niedriger = Schanze), `corner` runde Ecke, `pool` leeres Becken mit Rand, `track` Gleis.
+- `rail` und `handrail` zum Grinden, `grind` macht Kanten eines Kastens oder einer Schräge grindbar.
+- `prop` Modell aus `tools/gen-assets/models.js` mit Kollision, `item` Buchstabe, Aufkleber oder
+  Sammelding, `gap` Lücke (Sprung, Flug über etwas, Grind, Drehung, von Schiene zu Schiene), `goal` Ziel.
+- `look` Himmel, Nebel, Sonne, Schatten, Musik, Art der Sammeldinge und Abend mit Laternen.
+
+Der Generator prüft die Parks (im Park, Quarterpipes mit Deck dahinter, Dinge nicht im Boden, Ziele
+verweisen auf Vorhandenes) und schreibt `src/parks.h`. Beim Laden baut `world_build` daraus Meshes in
+Kacheln von 8 × 8 m (`chunk_build`) mit Texturatlas und eingebackenem Sonnenlicht, `park_load` legt
+ein Raster für die Kollision an.
+
+Die Physik rechnet in cm mit 120 Schritten pro Sekunde. `park_contact` liefert für jedes Bauteil den
+nächsten Punkt der Oberfläche und die Normale (Quarterpipes als hohler Zylinder, Ecken als hohle Kugel).
+`sk_sub_ground` lässt das Brett der Oberfläche folgen, `sk_sub_air` fliegt und landet (`sk_land`),
+`sk_grind_start` und `sk_lip_start` setzen auf Schienen und Kanten. Tricks und Combos stehen in der
+Tabelle `tricks`, `combo_bank` schreibt eine gelandete Combo gut. Ziele und Lücken prüft
+`session_step`, `gap_award` vergibt Lücken. Die Figur hat elf Bones und Posen für jeden Trick
+(`fig_update`), die Kamera (`cam_update`) steigt über Kanten und rückt bei Wänden heran, das HUD
+zeichnet `hud_run`. Modelle kommen aus `tools/gen-assets/models.js`, Atlas, Schrift und Bilder aus
+`tools/gen-assets/skate-art.js`, Musik und Geräusche aus `tools/gen-assets/skate-sound.js`.
 
 ## Debuggen
 

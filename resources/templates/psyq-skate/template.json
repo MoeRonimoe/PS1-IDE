@@ -1,0 +1,19 @@
+{
+  "name": "Skateboard (3D)",
+  "description": "BRETTSPIEL: Sommer 1989 in Kesselheim. Nele, Kalle und Horst skaten, wo es eben geht: im leeren Freibad, am Güterbahnhof mit der Halfpipe aus Paletten und abends auf dem Marktplatz. Drei Parks, zwei Minuten je Runde und je neun Ziele: Punkte, die Buchstaben B-R-E-T-T, Duschen aufdrehen, verlorene Pakete finden, Tauben aufscheuchen, Lücken springen und grinden, ein versteckter Aufkleber; geschaffte Ziele schalten die nächsten Parks frei, alle drei Aufkleber den dritten Skater. Tricks wie in der Spielhalle: Ollie (je länger X gehalten, desto höher), Flips und Grabs je nach Richtung, Drehungen, Grinds und Slides an Kanten, Rohren und Geländern mit Gleichgewicht, Lip-Tricks auf der Kante, Manuals, Reverts und Spezialtricks bei vollem Balken; eine Combo zählt Summe mal Anzahl, wer schief landet, stürzt und verliert sie. Die Physik folgt der Oberfläche über Schrägen, Treppen, Quarterpipes mit Vert, runde Ecken und leere Becken, an der senkrechten Kante geht es gerade hinauf und zurück. Die Parks stehen als Liste von Bauteilen in tools/gen-assets/skate-parks.js (Kästen, Schrägen, Treppen, Quarterpipes, Becken, Gleise, Geländer, Modelle, Buchstaben, Lücken und Ziele); der Generator prüft sie und schreibt src/parks.h, beim Laden entstehen daraus Meshes mit Texturatlas und eingebackenem Sonnenlicht, am Abend mit tief stehender Sonne und leuchtenden Laternen. Figuren mit Bones in Posen für jeden Trick, das Brett dreht sich bei Flips um die eigene Achse; die Verfolgerkamera (nah oder weit) steigt über Kanten und rückt bei Wänden heran; Funken, Staub, Wasser und davonfliegende Tauben. HUD in eigener Schrift mit Combo, Gleichgewicht und Zielmeldungen, Pause mit Zielliste, Ergebnisse, Rekorde und Fortschritt auf der Memory Card, Musik für Titel und jeden Park, Geräusche sind dabei. Nutzt ps1lib (Grafik, Controller, 3D, Bones, HUD, Sound, Musik, Memory Card).",
+  "sdks": [
+    "psyq",
+    "psn00bsdk"
+  ],
+  "order": 29,
+  "modules": [
+    "gfx",
+    "pad",
+    "r3d",
+    "skel",
+    "hud",
+    "sound",
+    "music",
+    "card"
+  ]
+}

@@ -1,0 +1,18 @@
+# p_schirm materials
+newmtl pole
+Kd 0.920 0.920 0.900
+
+newmtl a
+Kd 0.900 0.200 0.180
+
+newmtl b
+Kd 0.960 0.940 0.880
+
+newmtl a2
+Kd 0.600 0.140 0.120
+
+newmtl b2
+Kd 0.660 0.640 0.600
+
+newmtl foot
+Kd 0.360 0.360 0.380

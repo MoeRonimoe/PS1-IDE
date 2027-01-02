@@ -1,0 +1,48 @@
+# kalle materials
+newmtl skin
+Kd 0.930 0.740 0.600
+
+newmtl skin2
+Kd 0.800 0.636 0.516
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl hair
+Kd 0.920 0.800 0.440
+
+newmtl hair2
+Kd 0.718 0.624 0.343
+
+newmtl shirt
+Kd 0.980 0.840 0.160
+
+newmtl shirt2
+Kd 0.823 0.706 0.134
+
+newmtl pants
+Kd 0.320 0.440 0.660
+
+newmtl pants2
+Kd 0.256 0.352 0.528
+
+newmtl sock
+Kd 0.960 0.960 0.940
+
+newmtl sockband
+Kd 0.140 0.200 0.700
+
+newmtl shoe
+Kd 0.200 0.200 0.220
+
+newmtl shoe2
+Kd 0.150 0.150 0.165
+
+newmtl sole
+Kd 0.950 0.940 0.900
+
+newmtl stripe
+Kd 0.100 0.100 0.120
+
+newmtl band
+Kd 0.160 0.740 0.820

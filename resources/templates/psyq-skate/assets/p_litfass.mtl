@@ -1,0 +1,18 @@
+# p_litfass materials
+newmtl g
+Kd 0.200 0.360 0.280
+
+newmtl g2
+Kd 0.140 0.260 0.200
+
+newmtl p1
+Kd 0.920 0.820 0.300
+
+newmtl p2
+Kd 0.820 0.300 0.240
+
+newmtl p3
+Kd 0.900 0.900 0.860
+
+newmtl p4
+Kd 0.300 0.500 0.800

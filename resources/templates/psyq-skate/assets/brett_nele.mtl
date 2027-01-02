@@ -1,0 +1,21 @@
+# brett_nele materials
+newmtl grip
+Kd 0.160 0.160 0.170
+
+newmtl deck
+Kd 0.160 0.700 0.740
+
+newmtl deck2
+Kd 0.860 0.140 0.160
+
+newmtl truck
+Kd 0.720 0.740 0.780
+
+newmtl truck2
+Kd 0.500 0.520 0.560
+
+newmtl wheel
+Kd 0.960 0.940 0.860
+
+newmtl wheel2
+Kd 0.768 0.752 0.688

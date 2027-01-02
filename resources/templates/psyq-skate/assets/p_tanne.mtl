@@ -1,0 +1,9 @@
+# p_tanne materials
+newmtl bark
+Kd 0.400 0.280 0.180
+
+newmtl n
+Kd 0.160 0.380 0.200
+
+newmtl n2
+Kd 0.100 0.280 0.140

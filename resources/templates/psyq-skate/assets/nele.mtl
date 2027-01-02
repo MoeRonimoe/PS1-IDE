@@ -1,0 +1,54 @@
+# nele materials
+newmtl skin
+Kd 0.930 0.740 0.600
+
+newmtl skin2
+Kd 0.800 0.636 0.516
+
+newmtl eye
+Kd 0.100 0.070 0.060
+
+newmtl hair
+Kd 0.420 0.240 0.130
+
+newmtl hair2
+Kd 0.328 0.187 0.101
+
+newmtl shirt
+Kd 0.960 0.950 0.920
+
+newmtl shirt2
+Kd 0.806 0.798 0.773
+
+newmtl pants
+Kd 0.360 0.180 0.560
+
+newmtl pants2
+Kd 0.288 0.144 0.448
+
+newmtl sock
+Kd 0.960 0.960 0.940
+
+newmtl sockband
+Kd 0.160 0.700 0.740
+
+newmtl shoe
+Kd 0.880 0.180 0.260
+
+newmtl shoe2
+Kd 0.660 0.135 0.195
+
+newmtl sole
+Kd 0.950 0.940 0.900
+
+newmtl stripe
+Kd 0.160 0.700 0.740
+
+newmtl cap
+Kd 0.860 0.140 0.160
+
+newmtl cap2
+Kd 0.671 0.109 0.125
+
+newmtl pad
+Kd 0.180 0.180 0.200

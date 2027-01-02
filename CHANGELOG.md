@@ -468,6 +468,27 @@ sie zusammen mit der Liste der einzelnen Änderungen.
 
 
 
+- Neue Vorlage **Skateboard (3D)** „Brettspiel“: Sommer 1989 in Kesselheim. Das Freibad ist geschlossen
+  und das Becken leer, am Güterbahnhof haben die Skater aus Paletten eine Halfpipe gebaut, und abends
+  gehört der Marktplatz ihnen. Nele, Kalle und Horst (Horst erst mit allen drei Aufklebern).
+  - Drei Parks: FREIBAD mit großem Becken, Sprungbrett und Rutsche, GÜTERBAHNHOF mit Halfpipe aus
+    Paletten, Containern, Gleisen, Wagen und Stellwerk, MARKTPLATZ am Abend mit Rathaustreppe, trockenem
+    Brunnen, Bühne, Marktständen, Straßenbahn und leuchtenden Laternen.
+  - Parks als Bauteile: Kästen, Schrägen, Treppen, Quarterpipes mit Vert, runde Ecken, leere Becken,
+    Gleise, Geländer, Modelle, Buchstaben, Lücken und Ziele stehen in `tools/gen-assets/skate-parks.js`.
+    Der Generator prüft sie und schreibt `src/parks.h`, beim Laden entstehen Meshes mit Texturatlas
+    und eingebackenem Sonnenlicht.
+  - Physik: Das Brett folgt der Oberfläche über Rampen und Becken, an senkrechten Kanten geht es gerade
+    hinauf und zurück.
+  - Tricks: Ollie, Flips, Grabs, Drehungen, Grinds und Slides mit Gleichgewicht, Lip-Tricks auf der
+    Kante, Manuals, Reverts und Spezialtricks. Combos zählen Summe mal Anzahl, wer schief landet, stürzt.
+  - Karriere: zwei Minuten je Runde, je Park neun Ziele (Punkte, B-R-E-T-T, Duschen, Pakete, Tauben,
+    Lücken, Combos, ein versteckter Aufkleber), neue Parks werden frei.
+  - Figuren mit Bones in Posen für jeden Trick, Verfolgerkamera nah oder weit, Funken, Staub und Wasser.
+  - Außerdem: HUD in eigener Schrift, Pause mit Zielliste, Rekorde auf der Memory Card, Musik für Titel
+    und jeden Park, Geräusche.
+
+  Mit PSYQ oder PSn00bSDK.
 
 ## 0.4.0 – 10.12.2026
 

@@ -1,0 +1,15 @@
+# p_baum materials
+newmtl bark
+Kd 0.420 0.300 0.200
+
+newmtl bark2
+Kd 0.300 0.220 0.140
+
+newmtl leaf
+Kd 0.300 0.560 0.220
+
+newmtl leaf2
+Kd 0.200 0.420 0.160
+
+newmtl leaf3
+Kd 0.380 0.640 0.260

@@ -1,0 +1,9 @@
+# p_liege materials
+newmtl w
+Kd 0.950 0.950 0.930
+
+newmtl w2
+Kd 0.760 0.760 0.740
+
+newmtl pad
+Kd 0.200 0.520 0.840

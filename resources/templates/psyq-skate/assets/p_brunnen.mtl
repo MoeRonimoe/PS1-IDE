@@ -1,0 +1,15 @@
+# p_brunnen materials
+newmtl stone
+Kd 0.740 0.700 0.620
+
+newmtl stone2
+Kd 0.560 0.520 0.460
+
+newmtl water
+Kd 0.360 0.560 0.740
+
+newmtl bronze
+Kd 0.420 0.520 0.360
+
+newmtl bronze2
+Kd 0.300 0.380 0.260
